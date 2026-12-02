@@ -1,5 +1,6 @@
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
+import { leerTarifas } from '../../../../supabase/functions/_shared/siigoVenta'
 import type { AjustesSiigo, Configuracion } from '../types'
 
 type Fila = Database['public']['Tables']['configuracion']['Row']
@@ -13,6 +14,9 @@ const aAjustesSiigo = (d: Fila): AjustesSiigo => ({
   direccion: d.siigo_direccion ?? '',
   departamento: d.siigo_departamento ?? '',
   ciudad: d.siigo_ciudad ?? '',
+  tarifas: leerTarifas({ torrefaccion: d.iva_torrefaccion, empaque: d.iva_empaque, cafe_tostado: d.iva_cafe_tostado }),
+  iva19Id: d.siigo_iva19_id ?? null,
+  iva5Id: d.siigo_iva5_id ?? null,
 })
 
 export async function obtenerConfiguracion(): Promise<Configuracion> {
@@ -38,6 +42,11 @@ export async function guardarAjustesSiigo(id: string, a: AjustesSiigo): Promise<
       siigo_direccion: a.direccion.trim(),
       siigo_departamento: a.departamento.trim(),
       siigo_ciudad: a.ciudad.trim(),
+      iva_torrefaccion: a.tarifas.torrefaccion,
+      iva_empaque: a.tarifas.empaque,
+      iva_cafe_tostado: a.tarifas.cafe_tostado,
+      siigo_iva19_id: a.iva19Id,
+      siigo_iva5_id: a.iva5Id,
     })
     .eq('id', id)
   if (error) throw error

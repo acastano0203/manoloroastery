@@ -11,7 +11,7 @@ import type { DatosPaso } from '../services/registrosService'
 import type { Etapa, Registro } from '../types'
 import { aGramos, calcularCobro } from '../utils'
 import { AlmacenamientoCampos, leerCantidad, textoCantidad, validarAlmacen, type AlmacenBorrador } from './form/AlmacenamientoCampos'
-import { EmpaqueCampos, type EmpaqueBorrador } from './form/BolsasSelector'
+import { BolsasContadores, EmpaqueCampos, type EmpaqueBorrador } from './form/BolsasSelector'
 import { DescripcionCampo } from './form/DescripcionCampo'
 import { PresentacionCampos, validarPresentacion, type PresentacionBorrador } from './form/PresentacionCampos'
 import { GramosInput } from './form/GramosInput'
@@ -110,13 +110,16 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
   }, [onCerrar])
 
   const tg = parseKgAG(empaque.gramosTostado)
-  // Mientras no se escriba el peso tostado, el cobro se estima con la almendra.
+  // Peso tostado escrito al empacar (o el que ya tenía el lote).
   const tostadoValido = tg !== null && !isNaN(tg) && tg > 0 ? tg : null
   const g = parseKgAG(gramos)
   const gValidos = g !== null && !isNaN(g) && g > 0 ? g : 0
   const cobro = esTostar
     ? calcularCobro({ ...r, gramos: gValidos }, r.precios)
     : calcularCobro({ ...r, ...empaque, gramosTostado: tostadoValido }, r.precios)
+  // La tostión se cobra por el peso del café tostado: hasta que se anote (al empacar) no se sabe cuánto queda,
+  // así que solo se muestran las bolsas y drips cargados. Al entregar se deja como está (los lotes de antes no tienen tostado).
+  const tostionPendiente = tostadoValido === null && !esEntregar
   const aviso = esTostar && gValidos > r.kilos * 1000
     ? `Es más de lo recibido (${kg(r.kilos)} kg). Revisa las cantidades.`
     : null
@@ -130,7 +133,9 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
     e.preventDefault()
     if (esEntregar) {
       if (Object.keys(erroresAlmacen).length) return setIntentado(true)
+      const { bolsas, n340, n500, n2500, nDrip } = empaque
       return onConfirmar({
+        bolsas, n340, n500, n2500, nDrip,
         almacenamiento: almacen.requiere
           ? { dias: almacen.dias, gramos: aGramos(leerCantidad(almacen.cantidad, almacen.unidad)!, almacen.unidad), unidad: almacen.unidad,
             marcado: almacen.marcado, foto: almacen.foto! }
@@ -166,7 +171,14 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
         </div>
 
         {esEntregar ? (
+          <>
           <AlmacenamientoCampos valores={almacen} cambiar={(p) => setAlmacen((v) => ({ ...v, ...p }))} errores={intentado ? erroresAlmacen : {}} />
+          <section aria-label="Café tostado, bolsas y drips" className="flex flex-col gap-2">
+            <h3 className="m-0 text-lg font-bold">Café tostado, bolsas y drips</h3>
+            <p className="m-0 -mt-1 text-[14px] text-pizarra-suave">Si el cliente lleva algo más al entregar, agrégalo aquí y va en la cotización.</p>
+            <BolsasContadores valores={empaque} cambiar={(p) => setEmpaque((v) => ({ ...v, ...p }))} precios={r.precios} sinBolsa={r.bolsasCliente} />
+          </section>
+          </>
         ) : esTostar ? (
           <GramosInput id={idGramos} value={gramos} onChange={setGramos} autoFocus aviso={aviso} librasTxt={cobro.librasTxt}
             error={intentado && validarGramos(gramos)}>
@@ -186,9 +198,13 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
         <div className="flex flex-col gap-0.5 rounded-xl bg-rocio-claro px-4 py-3">
           <span className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">Cobro hasta ahora</span>
-            <span className="font-display text-2xl font-bold text-esmeralda-oscuro tabular-nums">{cobro.totalTxt}</span>
+            <span className="font-display text-2xl font-bold text-esmeralda-oscuro tabular-nums">{tostionPendiente ? cobro.bolsasTxt : cobro.totalTxt}</span>
           </span>
-          <span className="text-[13px] text-pizarra-suave">{cobro.fTotal}</span>
+          <span className="text-[13px] text-pizarra-suave">
+            {tostionPendiente
+              ? `Bolsas y drips: ${cobro.nb ? cobro.fBolsas : 'ninguno cargado'}. La tostión se suma al empacar, con el peso del café tostado.`
+              : cobro.fTotal}
+          </span>
         </div>
 
         <div className="grid grid-cols-[1fr_2fr] gap-2">

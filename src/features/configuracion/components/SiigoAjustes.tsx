@@ -7,12 +7,20 @@ import { TextInput } from '../../../components/ui/TextInput'
 import { mensajeError } from '../../../lib/errores'
 import { guardarAjustesSiigo } from '../services/configService'
 import { consultarCatalogoSiigo, type CatalogoSiigo } from '../services/siigoService'
-import type { AjustesSiigo, Configuracion } from '../types'
+import { TARIFAS_VALIDAS } from '../../../../supabase/functions/_shared/siigoVenta'
+import type { AjustesSiigo, Configuracion, TarifasIva } from '../types'
 
 const selectClass = 'h-12 w-full min-w-0 rounded-[10px] border border-verde-salvia bg-white px-3 text-[16px]'
 
+/** Tipos de línea de la cotización y su tarifa de IVA. En la Fase 3 pasan al catálogo de productos. */
+const LINEAS_IVA: ReadonlyArray<{ k: keyof TarifasIva; nombre: string }> = [
+  { k: 'torrefaccion', nombre: 'Torrefacción (servicio)' },
+  { k: 'empaque', nombre: 'Bolsa (empaque)' },
+  { k: 'cafe_tostado', nombre: 'Bolsa de café tostado' },
+]
+
 /**
- * Lo fijo de la cotización en Siigo: el servicio de torrefacción y el cliente (consumidor final y cómo crear
+ * Lo fijo de la cotización en Siigo: el servicio de torrefacción, el IVA y el cliente (cómo crear
  * los que no existan). Las bolsas no van aquí: se eligen en cada lote de los productos de Siigo.
  * Comprobante y vendedor solo se piden si en Siigo hay más de uno; si hay uno, la función lo usa solo.
  */
@@ -104,13 +112,51 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
       )}
 
       <div className="flex flex-col gap-3 border-t border-linea pt-3.5">
+        <h3 className="m-0 text-[15px] font-bold">IVA</h3>
+        <p className="m-0 text-sm text-pizarra-suave">
+          Los precios de la app y de Siigo traen el IVA incluido. Al cotizar se envía cada línea con su impuesto y Siigo lo descuenta del precio.
+          Cada lote guarda las tarifas vigentes al guardarlo.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {LINEAS_IVA.map((l) => (
+            <Field key={l.k} label={l.nombre} htmlFor={`iva-${l.k}`}>
+              <select id={`iva-${l.k}`} className={selectClass} value={a.tarifas[l.k]}
+                onChange={(e) => cambiar({ tarifas: { ...a.tarifas, [l.k]: Number(e.target.value) } })}>
+                {TARIFAS_VALIDAS.map((t) => <option key={t} value={t}>{t} %</option>)}
+              </select>
+            </Field>
+          ))}
+        </div>
+        {catalogo?.impuestos?.error && <Alert kind="error">No se pudieron leer los impuestos de Siigo. {catalogo.impuestos.error}</Alert>}
+        {([[19, 'iva19', 'iva19Id'], [5, 'iva5', 'iva5Id']] as const).map(([t, lista, campo]) => {
+          const ivas = catalogo?.impuestos?.[lista] ?? []
+          if (!catalogo?.impuestos) return null
+          if (ivas.length === 1) {
+            return <p key={t} className="m-0 text-sm text-pizarra-suave">IVA {t} % en Siigo: {ivas[0].id} · {ivas[0].name}</p>
+          }
+          if (!ivas.length) {
+            return <p key={t} className="m-0 text-sm text-amber-800">No hay un IVA del {t} % activo en Siigo: los lotes que lo usen no se podrán enviar.</p>
+          }
+          return (
+            <Field key={t} label={`Impuesto de Siigo para el IVA del ${t} %`} htmlFor={`siigo-${lista}`} hint="En Siigo hay varios: elige cuál usar.">
+              <select id={`siigo-${lista}`} className={selectClass} value={a[campo] ?? ''}
+                onChange={(e) => cambiar({ [campo]: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Sin elegir</option>
+                {ivas.map((d) => <option key={d.id} value={d.id}>{d.id} · {d.name}</option>)}
+              </select>
+            </Field>
+          )
+        })}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-linea pt-3.5">
         <h3 className="m-0 text-[15px] font-bold">Cliente</h3>
-        <Field label="Identificación de consumidor final" htmlFor="siigo-cf" hint="Para los lotes sin factura a nombre propio. Debe existir en Siigo.">
-          <TextInput id="siigo-cf" inputMode="numeric" value={a.consumidorFinal} onChange={(e) => cambiar({ consumidorFinal: e.target.value })} />
-        </Field>
+        <p className="m-0 text-sm text-pizarra-suave">
+          La cotización va siempre a nombre del cliente del lote, con su documento (nunca como consumidor final).
+        </p>
         <label className="flex items-center gap-3 text-[15px] font-semibold">
           <input type="checkbox" className="h-5 w-5" checked={a.crearClientes} onChange={(e) => cambiar({ crearClientes: e.target.checked })} />
-          Crear en Siigo los clientes con factura que no existan
+          Crear en Siigo los clientes que no existan
         </label>
         {a.crearClientes && (
           <>

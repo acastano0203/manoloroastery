@@ -16,8 +16,9 @@ export function useResumenHoy() {
       count: deHoy.length,
       libras: dec(deHoy.reduce((a, x) => a + x.c.libras, 0), 2) + ' lb',
       efectivo: money(total('Efectivo')),
-      banco: money(total('Banco')),
+      bancolombia: money(total('Bancolombia')),
       bold: money(total('Bold')),
+      credito: money(total('Crédito')),
     }
   }, [registros])
 }

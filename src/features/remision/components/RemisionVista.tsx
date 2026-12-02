@@ -17,7 +17,7 @@ function Remision({ r }: { r: Registro }) {
   const { datos } = rem
   return (
     <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col gap-4 px-3 pb-32 pt-6 md:pb-8">
-      <PageHeading title={`Remisión ${r.codigo}`} back={{ to: `/registros/${r.id}`, label: 'Detalle del lote' }} />
+      <PageHeading title={`Remisión ${r.codigo}`} back={{ to: `/registros/${r.id}`, label: 'Volver al lote' }} />
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="PDF de la remisión" className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3">

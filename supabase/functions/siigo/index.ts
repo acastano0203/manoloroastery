@@ -3,17 +3,21 @@
 //   accion "enviar"     → crea (o actualiza, si se reabrió) la cotización del lote entregado. No es factura:
 //                         la contadora la revisa en Siigo y la pasa a factura con «Facturar».
 //   accion "productos"  → bolsas y drips para elegir en el lote: productos de Siigo con inventario, precio y existencias.
-//   accion "catalogo"   → opciones de Configuración › Siigo (comprobantes, vendedores, productos).
+//   accion "catalogo"   → opciones de Configuración › Siigo (comprobantes, vendedores, productos, impuestos).
+//   accion "clientes"   → clientes activos de Siigo, para buscarlos al registrar un lote.
+//   accion "facturas"   → si la cotización de cada lote ya se facturó: la última factura del cliente creada después
+//                         de enviar la cotización (Siigo no enlaza la factura con la cotización). Se anota en el lote.
 // Variables de entorno (secretos de Supabase; en local, supabase/functions/.env — ver .env.example):
 //   SIIGO_API_URL, SIIGO_PARTNER_ID, SIIGO_USUARIO y SIIGO_LLAVE. Los ids de la cotización (comprobante, vendedor,
-//   productos) y los datos para crear clientes están en public.configuracion: se editan en Configuración › Siigo.
-//   Si el cliente de un lote con factura no existe en Siigo, se crea (POST /v1/customers).
+//   productos, impuestos de IVA) y los datos para crear clientes están en public.configuracion: se editan en
+//   Configuración › Siigo. La cotización va siempre a nombre del cliente del lote; si no existe en Siigo, se crea (POST /v1/customers).
 // Las columnas lotes.siigo_factura_id / siigo_factura guardan el id y el nombre de la cotización.
+// El token (24 h) se guarda en public.siigo_sesion (solo la llave de servicio lo ve) y se renueva al vencer.
 // Desplegar: npx supabase functions deploy siigo
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, llaveIdempotencia, productosParaBolsas,
-  type AjustesSiigo, type LoteVenta, type ProductoSiigoApi,
+  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, productosParaBolsas, tarifaBolsa,
+  type AjustesSiigo, type ClienteSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type ProductoSiigoApi,
 } from '../_shared/siigoVenta.ts'
 
 /** Error para mostrarle al equipo tal cual. `status` es el de Siigo cuando el error viene de allá. */
@@ -49,20 +53,50 @@ function partnerId(): string {
   return v
 }
 
-// El token dura 24 h: se guarda mientras viva la función para no pedir uno en cada envío.
+/** Siigo suele responder en menos de 2 s, pero recomienda esperar hasta 120 s al crear documentos. */
+const ESPERA_LECTURA_MS = 30_000
+const ESPERA_DOCUMENTO_MS = 120_000
+
+/** fetch con límite de tiempo: si Siigo no responde, se avisa claro en vez de quedarse esperando. */
+async function pedir(url: string, init: RequestInit, ms: number): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(ms) })
+  } catch (e) {
+    if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+      throw new Aviso('Siigo no respondió a tiempo. Intenta de nuevo en unos minutos.')
+    }
+    throw new Aviso('No se pudo conectar con Siigo. Revisa la conexión e intenta de nuevo.')
+  }
+}
+
+// El token dura 24 h. Se guarda en memoria mientras viva la función y en public.siigo_sesion para que las demás
+// instancias (y la siguiente vez que arranque la función) no pidan uno nuevo. Se renueva 10 min antes de vencer.
 let cache: { usuario: string; token: string; vence: number } | null = null
 
-async function token(usuario: string, llave: string, nuevo = false): Promise<string> {
+async function token(admin: SupabaseClient, usuario: string, llave: string, nuevo = false): Promise<string> {
   if (!nuevo && cache && cache.usuario === usuario && cache.vence > Date.now()) return cache.token
-  const res = await fetch(`${api()}/auth`, {
+  if (!nuevo) {
+    const { data } = await admin.from('siigo_sesion').select('token, vence').eq('usuario', usuario).maybeSingle()
+    const vence = data ? new Date(data.vence).getTime() : 0
+    if (data?.token && vence > Date.now()) {
+      cache = { usuario, token: data.token, vence }
+      return data.token
+    }
+  }
+  const res = await pedir(`${api()}/auth`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Partner-Id': partnerId() },
     body: JSON.stringify({ username: usuario, access_key: llave }),
-  })
+  }, ESPERA_LECTURA_MS)
   const cuerpo = await res.json().catch(() => ({}))
   if (!res.ok || !cuerpo.access_token) throw new Aviso('Siigo no aceptó el usuario API o la llave de acceso.')
   const segundos = Number(cuerpo.expires_in) || 86_400
   cache = { usuario, token: cuerpo.access_token, vence: Date.now() + (segundos - 600) * 1000 }
+  // Si no se puede guardar, igual sirve en memoria: no se frena el envío por eso.
+  const { error } = await admin.from('siigo_sesion').upsert({
+    usuario, token: cache.token, vence: new Date(cache.vence).toISOString(), updated_at: new Date().toISOString(),
+  })
+  if (error) console.error('No se pudo guardar el token de Siigo:', error.message)
   return cache.token
 }
 
@@ -78,19 +112,19 @@ function errorSiigo(cuerpo: unknown, status: number): string {
 
 type Siigo = <T = Record<string, unknown>>(metodo: string, ruta: string, cuerpo?: unknown, extra?: Record<string, string>) => Promise<T>
 
-function cliente(usuario: string, llave: string): Siigo {
+function cliente(admin: SupabaseClient, usuario: string, llave: string): Siigo {
   return async (metodo, ruta, cuerpo, extra = {}) => {
     for (let intento = 0; intento < 2; intento++) {
-      const res = await fetch(`${api()}${ruta}`, {
+      const res = await pedir(`${api()}${ruta}`, {
         method: metodo,
         headers: {
-          Authorization: `Bearer ${await token(usuario, llave, intento > 0)}`,
+          Authorization: `Bearer ${await token(admin, usuario, llave, intento > 0)}`,
           'Partner-Id': partnerId(),
           'Content-Type': 'application/json',
           ...extra,
         },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      })
+      }, metodo === 'GET' ? ESPERA_LECTURA_MS : ESPERA_DOCUMENTO_MS)
       // Token vencido antes de tiempo: se pide otro una vez.
       if (res.status === 401 && intento === 0) continue
       const datos = await res.json().catch(() => ({}))
@@ -135,6 +169,26 @@ const vendedores = async (siigo: Siigo): Promise<Lista<{ id: number; name?: stri
   return { ...r, datos: r.datos.map((u) => ({ id: u.id, name: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, active: u.active })) }
 }
 
+const impuestos = (siigo: Siigo) => intentar<ImpuestoSiigoApi>(siigo, '/v1/taxes')
+
+/** Impuesto de Siigo de cada tarifa que usa la cotización: el configurado, o el único IVA activo de esa tarifa. */
+async function impuestosDe(siigo: Siigo, a: AjustesSiigo, tarifas: number[]): Promise<ImpuestosSiigo> {
+  const configurado: ImpuestosSiigo = { 19: a.iva19Id ?? undefined, 5: a.iva5Id ?? undefined }
+  const faltan = tarifas.filter((t) => !configurado[t])
+  if (!faltan.length) return configurado
+  const l = await impuestos(siigo)
+  const r: ImpuestosSiigo = { ...configurado }
+  for (const t of faltan) {
+    const ivas = ivasDeTarifa(l.datos, t)
+    if (ivas.length === 1) { r[t] = ivas[0].id; continue }
+    if (l.error) throw new Aviso(`No se pudieron leer los impuestos de Siigo. ${l.error}`)
+    throw new Aviso(ivas.length
+      ? `En Siigo hay varios IVA del ${t} %: elige cuál usar en Configuración › Siigo.`
+      : `No hay ningún IVA del ${t} % activo en Siigo.`)
+  }
+  return r
+}
+
 /** El id configurado, o el único activo en Siigo. Si hay varios, hay que elegirlo en Configuración › Siigo. */
 function unico(configurado: number | null, l: Lista<{ id: number; active?: boolean }>, que: string): number {
   if (configurado) return configurado
@@ -159,10 +213,14 @@ async function enviar(admin: SupabaseClient, siigo: Siigo, a: AjustesSiigo, lote
     a.documentoId ? null : comprobantes(siigo),
     a.vendedorId ? null : vendedores(siigo),
   ])
+  // Tarifas que usa el lote (las suyas, o las de la configuración en los lotes de antes).
+  const tarifas = leerTarifas(l.tarifas_iva, a.tarifas)
+  const usadas = [...new Set([tarifas.torrefaccion, ...(l.bolsas ?? []).map((b) => tarifaBolsa(b, tarifas))])]
   const resueltos = {
     ...a,
     documentoId: unico(a.documentoId, docs ?? { datos: [] }, 'comprobante de cotización'),
     vendedorId: unico(a.vendedorId, usuarios ?? { datos: [] }, 'vendedor'),
+    impuestos: await impuestosDe(siigo, a, usadas),
   }
   let venta: ReturnType<typeof armarCotizacion>
   try {
@@ -171,14 +229,13 @@ async function enviar(admin: SupabaseClient, siigo: Siigo, a: AjustesSiigo, lote
     throw new Aviso(e instanceof Error ? e.message : 'Faltan datos para la cotización.')
   }
 
-  // El cliente debe existir en Siigo; los que tienen factura a nombre propio se crean si no están.
+  // La cotización va siempre a nombre del cliente: debe existir en Siigo. Si no está, se crea (si está activado).
   const { identification } = venta.cotizacion.customer
   const clientes = await siigo<{ results?: Array<{ identification: string; active?: boolean }> }>(
     'GET', `/v1/customers?identification=${encodeURIComponent(identification)}`)
   const c = clientes.results?.find((x) => x.identification === identification)
   if (!c) {
-    // Consumidor final o creación apagada: se crea a mano en Siigo.
-    if (!l.factura) throw new Aviso(`El cliente de consumidor final (${identification}) no existe en Siigo. Créalo allá y reenvía.`)
+    // Creación apagada: se crea a mano en Siigo.
     if (!a.crearClientes) throw new Aviso(`El cliente con identificación ${identification} no existe en Siigo. Créalo allá y reenvía.`)
     let nuevo: ReturnType<typeof armarCliente>
     try {
@@ -218,10 +275,12 @@ async function enviar(admin: SupabaseClient, siigo: Siigo, a: AjustesSiigo, lote
   const { error: errGuardar } = await admin.from('lotes').update({
     estado: 'Enviado', enviado_at: new Date().toISOString(),
     siigo_factura_id: cot.id, siigo_factura: cot.name ?? null, siigo_error: null, siigo_bolsas: l.bolsas ?? [],
+    // Las tarifas con que se cotizó quedan en el lote (los de antes no las tenían).
+    tarifas_iva: venta.tarifas,
   }).eq('id', loteId)
   // La cotización ya quedó en Siigo: si no se pudo anotar, se avisa con su número para no crear otra.
   if (errGuardar) throw new Aviso(`La cotización ${cot.name} quedó en Siigo, pero no se pudo anotar en el lote. Reenvía: no se duplica.`)
-  return { cotizacion: cot.name, total: venta.total }
+  return { cotizacion: cot.name, total: venta.total, totalUsd: venta.totalUsd }
 }
 
 /** Bolsas y drips para elegir al recibir o empacar: productos de Siigo con inventario, su precio y cuántas hay. */
@@ -229,18 +288,84 @@ async function productos(siigo: Siigo) {
   return { productos: productosParaBolsas(await todosLosProductos(siigo)) }
 }
 
-/** Opciones de Configuración › Siigo: comprobantes de cotización, vendedores y productos (para la torrefacción). */
+/** Clientes de Siigo: la primera página dice cuántas hay; las demás se piden de a 5 a la vez (máximo 5.000 clientes). */
+async function clientes(siigo: Siigo) {
+  type Pagina = { results?: ClienteSiigoApi[]; pagination?: { total_results?: number } }
+  const ruta = (pagina: number) => `/v1/customers?page=${pagina}&page_size=100`
+  const primera = await siigo<Pagina>('GET', ruta(1))
+  const todos = [...(primera.results ?? [])]
+  const paginas = Math.min(50, Math.ceil((primera.pagination?.total_results ?? 0) / 100))
+  for (let desde = 2; desde <= paginas; desde += 5) {
+    const grupo = Array.from({ length: Math.min(5, paginas - desde + 1) }, (_, i) => siigo<Pagina>('GET', ruta(desde + i)))
+    for (const p of await Promise.all(grupo)) todos.push(...(p.results ?? []))
+  }
+  return { clientes: clientesDeSiigo(todos) }
+}
+
+/** Hora de Colombia (UTC-5) sin zona, como la que trae Siigo en metadata.created: "2026-12-02T15:41:34". */
+const horaColombia = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3_600_000).toISOString().slice(0, 19)
+
+type FacturaApi = { id: string; name?: string; metadata?: { created?: string } }
+type Venta = { id: string; nombre: string }
+type LoteFactura = { id: string; num_doc: string | null; estado: string; enviado_at: string | null; siigo_factura_id: string | null; siigo_venta_id: string | null; siigo_venta: string | null }
+
+/**
+ * Factura de cada lote enviado. Siigo no dice de qué cotización salió una factura: se toma la última factura del
+ * cliente (mismo documento) creada después de enviar la cotización. La encontrada se anota en el lote y no se vuelve a buscar.
+ */
+async function facturas(admin: SupabaseClient, siigo: Siigo, loteIds: string[]) {
+  const ids = [...new Set(loteIds)].slice(0, 100)
+  const r: Record<string, Venta | null> = {}
+  if (!ids.length) return { facturas: r }
+  const { data, error } = await admin.from('lotes')
+    .select('id, num_doc, estado, enviado_at, siigo_factura_id, siigo_venta_id, siigo_venta').in('id', ids)
+  if (error) throw new Aviso('No se pudieron leer los lotes.')
+
+  // Una consulta por cliente, desde su envío más viejo.
+  const porCliente = new Map<string, LoteFactura[]>()
+  for (const l of (data ?? []) as LoteFactura[]) {
+    if (l.siigo_venta) { r[l.id] = { id: l.siigo_venta_id ?? '', nombre: l.siigo_venta }; continue }
+    const doc = identificacion(l.num_doc ?? '')
+    r[l.id] = null
+    if (l.estado !== 'Enviado' || !l.siigo_factura_id || !l.enviado_at || !doc) continue
+    porCliente.set(doc, [...(porCliente.get(doc) ?? []), l])
+  }
+
+  const grupos = [...porCliente]
+  for (let i = 0; i < grupos.length; i += 5) {
+    await Promise.all(grupos.slice(i, i + 5).map(async ([doc, lotes]) => {
+      const desde = lotes.map((l) => horaColombia(l.enviado_at!)).sort()[0]
+      const lista = await siigo<{ results?: FacturaApi[] }>('GET',
+        `/v1/invoices?customer_identification=${encodeURIComponent(doc)}&created_start=${desde.slice(0, 10)}&page_size=100`)
+      // La más reciente primero.
+      const recientes = (lista.results ?? []).filter((f) => f.metadata?.created)
+        .sort((a, b) => b.metadata!.created!.localeCompare(a.metadata!.created!))
+      for (const l of lotes) {
+        const f = recientes.find((x) => x.metadata!.created! >= horaColombia(l.enviado_at!))
+        if (!f) continue
+        r[l.id] = { id: f.id, nombre: f.name ?? f.id }
+        const { error: e } = await admin.from('lotes').update({ siigo_venta_id: f.id, siigo_venta: f.name ?? null }).eq('id', l.id)
+        if (e) console.error('No se pudo anotar la factura en el lote:', e.message)
+      }
+    }))
+  }
+  return { facturas: r }
+}
+
+/** Opciones de Configuración › Siigo: comprobantes de cotización, vendedores, productos (para la torrefacción) e IVA. */
 async function catalogo(siigo: Siigo) {
-  const [cotizaciones, usuarios, todos] = await Promise.all([comprobantes(siigo), vendedores(siigo), todosLosProductos(siigo)])
+  const [cotizaciones, usuarios, todos, taxes] = await Promise.all([comprobantes(siigo), vendedores(siigo), todosLosProductos(siigo), impuestos(siigo)])
+  const ivas = (t: number) => ivasDeTarifa(taxes.datos, t).map((x) => ({ id: x.id, name: x.name, active: x.active }))
   return {
     cotizaciones, vendedores: usuarios,
+    impuestos: { error: taxes.error, iva19: ivas(19), iva5: ivas(5) },
     productos: todos.filter((p) => p.active !== false).map((p) => ({ code: p.code, name: p.name, stock_control: p.stock_control })),
   }
 }
 
 // ---------- entrada ----------
 
-interface Pedido { accion?: 'probar' | 'enviar' | 'productos' | 'catalogo'; loteId?: string }
+interface Pedido { accion?: 'probar' | 'enviar' | 'productos' | 'catalogo' | 'clientes' | 'facturas'; loteId?: string; loteIds?: string[] }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -259,10 +384,17 @@ Deno.serve(async (req) => {
     return responder(400, { error: 'Pedido no válido.' })
   }
 
-  // Permisos con la sesión de quien llama: enviar y la lista de bolsas son del tablero; probar y el catálogo, de configuración.
-  const permiso = pedido.accion === 'enviar' || pedido.accion === 'productos' ? 'tablero' : 'configuracion'
-  const { data: puede, error: errPermiso } = await comoUsuario.rpc('tiene_permiso', { p: permiso })
-  if (errPermiso) return responder(401, { error: 'Inicia sesión de nuevo.' })
+  // Permisos con la sesión de quien llama: enviar y la lista de bolsas son del tablero; los clientes, de quien registra
+  // o edita lotes; las facturas, del historial; probar y el catálogo, de configuración. Basta con uno de la lista.
+  const permisos = pedido.accion === 'enviar' || pedido.accion === 'productos' ? ['tablero']
+    : pedido.accion === 'clientes' ? ['nuevo_lote', 'tablero']
+    : pedido.accion === 'facturas' ? ['historial', 'tablero'] : ['configuracion']
+  let puede = false
+  for (const p of permisos) {
+    const { data, error: errPermiso } = await comoUsuario.rpc('tiene_permiso', { p })
+    if (errPermiso) return responder(401, { error: 'Inicia sesión de nuevo.' })
+    if (data) { puede = true; break }
+  }
   if (!puede) return responder(403, { error: 'Tu rol no puede hacer esto.' })
 
   // Usuario y llave solo desde los secretos: nunca llegan desde el navegador.
@@ -274,14 +406,16 @@ Deno.serve(async (req) => {
 
   try {
     if (!usuario || !llave) throw new Aviso('Falta el usuario API o la llave de acceso de Siigo (secretos SIIGO_USUARIO y SIIGO_LLAVE).')
-    const siigo = cliente(usuario, llave)
+    const siigo = cliente(admin, usuario, llave)
 
     if (pedido.accion === 'probar') {
-      await token(usuario, llave, true)
+      await token(admin, usuario, llave, true)
       return responder(200, { ok: true })
     }
     if (pedido.accion === 'productos') return responder(200, await productos(siigo))
     if (pedido.accion === 'catalogo') return responder(200, await catalogo(siigo))
+    if (pedido.accion === 'clientes') return responder(200, await clientes(siigo))
+    if (pedido.accion === 'facturas') return responder(200, await facturas(admin, siigo, Array.isArray(pedido.loteIds) ? pedido.loteIds : []))
     if (pedido.accion === 'enviar') {
       if (!pedido.loteId) throw new Aviso('Falta el lote.')
       try {

@@ -3,7 +3,7 @@ import { Button } from '../../../components/ui/Button'
 import { FieldError } from '../../../components/ui/FieldError'
 import { Icon } from '../../../components/ui/Icon'
 import { cx } from '../../../lib/cx'
-import { dec, kg, miles, parseG, parseKg } from '../../../lib/format'
+import { dec, kg, parseG, parseKg, parseKgAG } from '../../../lib/format'
 import type { Registro } from '../../registros/types'
 import type { TostionesApi } from '../hooks/useTostiones'
 import { construirReporteTostion } from '../services/reportePdf'
@@ -60,15 +60,16 @@ export function TostionManual({ r, t, numero, editable, api }: Props) {
 /** Datos con los que arranca la tostión. Se guardan al salir de cada campo. */
 function Arranque({ t, api }: { t: Tostion; api: TostionesApi }) {
   const id = useId()
-  const [verde, setVerde] = useState(miles(t.gramosVerde))
+  // En kilos con 2 decimales (11,50 kg); se guarda en gramos.
+  const [verde, setVerde] = useState(dec(t.gramosVerde / 1000, 2))
   const [carga, setCarga] = useState(t.tempCarga === null ? '' : kg(t.tempCarga))
   const [llama, setLlama] = useState(t.llamaInicial === null ? '' : String(t.llamaInicial))
   const guardar = (c: Parameters<typeof actualizarTostion>[1]) => void api.ejecutar(() => actualizarTostion(t.id, c))
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Campo id={`${id}-verde`} label="Café verde del bache" sufijo="g" value={verde} onChange={setVerde}
-        onBlur={() => { const g = parseG(verde); if (g && g > 0 && g !== t.gramosVerde) guardar({ gramosVerde: g }) }} />
+      <Campo id={`${id}-verde`} label="Café verde del bache" sufijo="kg" value={verde} onChange={setVerde} inputMode="decimal"
+        onBlur={() => { const g = parseKgAG(verde); if (g && g > 0 && g !== t.gramosVerde) guardar({ gramosVerde: g }) }} />
       <Campo id={`${id}-carga`} label="Temperatura de carga" sufijo="°C" value={carga} onChange={setCarga} inputMode="decimal"
         onBlur={() => { const c = parseKg(carga); if (c === null || (!isNaN(c) && c >= -50 && c <= 400)) guardar({ tempCarga: c }) }} />
       <Opciones label="Aire inicial" opciones={AIRES} valor={t.aireInicial} sufijo="%" onElegir={(v) => guardar({ aireInicial: v })} />
@@ -272,7 +273,7 @@ function Resumen({ t }: { t: Tostion }) {
   const fases = fasesTostion(t)
   const marca = (s: number | null) => (s === null ? '—' : mmss(s))
   const datos: Array<[string, string]> = [
-    ['Café verde', `${miles(t.gramosVerde)} g`],
+    ['Café verde', `${dec(t.gramosVerde / 1000, 2)} kg`],
     ['Carga', t.tempCarga === null ? '—' : `${kg(t.tempCarga)} °C`],
     ['Fin de secado', marca(t.secadoSeg)],
     ['1er crack', marca(t.crackSeg)],

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, digitoVerificacion, hoyColombia, identificacion,
-  librasDelLote, llaveIdempotencia, partirNombre, productosParaBolsas,
-  type AjustesSiigo, type LoteVenta,
+  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, desglosarIva, digitoVerificacion, hoyColombia, identificacion,
+  ivasDeTarifa, leerTarifas, librasDelLote, llaveIdempotencia, numeroTxt, partirNombre, productosParaBolsas,
+  type AjustesSiigo, type ImpuestosSiigo, type LoteVenta,
 } from '../../../supabase/functions/_shared/siigoVenta'
 
-const ajustes: AjustesSiigo & { documentoId: number; vendedorId: number } = {
+const ajustes: AjustesSiigo & { documentoId: number; vendedorId: number; impuestos: ImpuestosSiigo } = {
   ...ajustesDeConfig(null),
-  documentoId: 9042, vendedorId: 233,
+  documentoId: 9042, vendedorId: 233, impuestos: { 19: 13156, 5: 13157 },
   direccion: 'Calle 1 # 2-3', departamento: '05', ciudad: '05001',
 }
 
@@ -19,24 +19,70 @@ const lote = (p: Partial<LoteVenta> = {}): LoteVenta => ({
     { codigo: 'ME05', nombre: 'BOLSA 340GR CON VALVULA 4 P', cantidad: 2, precio: 1500 },
     { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 5, precio: 2500 },
   ],
-  n340: 0, n500: 0, n2500: 0, n_drip: 0, bolsas_cliente: false, reabierto_at: null, ...p,
+  n340: 0, n500: 0, n2500: 0, n_drip: 0, bolsas_cliente: false, reabierto_at: null,
+  tipo_factura: null, moneda: 'COP', tasa_cambio: null, tarifas_iva: null, ...p,
 })
 
 describe('armarCotizacion', () => {
-  it('cotiza la torrefacción por libras y cada bolsa de Siigo con su precio; la forma de pago va en la descripción', () => {
+  it('torrefacción por libras y cada bolsa, con su IVA; el precio va sin IVA y Siigo lo suma', () => {
     const v = armarCotizacion(lote(), ajustes, '2026-11-11')
     expect(v.cotizacion.items).toEqual([
-      { code: 'STORRE', description: 'Torrefacción lote L-0013 · Pergamino · 26 lb · Pago: Efectivo', quantity: 26, price: 3000 },
-      { code: 'ME05', description: 'BOLSA 340GR CON VALVULA 4 P', quantity: 2, price: 1500 },
-      { code: 'ME16', description: 'BOLSA DRIPBAG', quantity: 5, price: 2500 },
+      {
+        code: 'STORRE', quantity: 26, price: 2521.008403, taxes: [{ id: 13156 }],
+        description: 'Torrefacción lote L-0013 · Pergamino · 26 lb · Pago: Efectivo',
+      },
+      { code: 'ME05', description: 'BOLSA 340GR CON VALVULA 4 P', quantity: 2, price: 1260.504202, taxes: [{ id: 13156 }] },
+      { code: 'ME16', description: 'BOLSA DRIPBAG', quantity: 5, price: 2100.840336, taxes: [{ id: 13156 }] },
     ])
+    // El total es el de la app (los precios traen el IVA incluido).
     expect(v.total).toBe(26 * 3000 + 3000 + 12500)
+    expect(v.totalUsd).toBeNull()
+    // Con el IVA que suma Siigo, cada línea vuelve al precio de la app (±1 peso por redondeo).
+    for (const [i, precio] of [[0, 3000], [1, 1500], [2, 2500]] as const) {
+      expect(Math.abs(v.cotizacion.items[i].price * 1.19 - precio)).toBeLessThan(0.01)
+    }
     expect(v.cotizacion.document).toEqual({ id: 9042 })
     expect(v.cotizacion.seller).toBe(233)
     expect(v.cotizacion.customer).toEqual({ identification: '900123456', branch_office: 0 })
     expect(v.cotizacion.date).toBe('2026-11-11')
-    // Solo los campos que acepta POST /v1/quotations: sin pagos, impuestos ni DIAN.
+    // Solo los campos que acepta POST /v1/quotations. En pesos no va la moneda.
     expect(Object.keys(v.cotizacion).sort()).toEqual(['customer', 'date', 'document', 'items', 'seller'])
+  })
+
+  it('las tres tarifas: torrefacción y bolsa al 19 %, bolsa de café tostado al 5 %', () => {
+    const v = armarCotizacion(lote({
+      bolsas: [
+        { codigo: 'ME05', nombre: 'BOLSA 340GR', cantidad: 2, precio: 1500, tipo: 'empaque' },
+        { codigo: 'CT340', nombre: 'CAFÉ TOSTADO 340 G', cantidad: 3, precio: 21000, tipo: 'cafe_tostado' },
+      ],
+    }), ajustes)
+    expect(v.cotizacion.items.map((i) => [i.code, i.taxes[0].id, i.price])).toEqual([
+      ['STORRE', 13156, 2521.008403], ['ME05', 13156, 1260.504202], ['CT340', 13157, 20000],
+    ])
+    expect(v.tarifas).toEqual({ torrefaccion: 19, empaque: 19, cafe_tostado: 5 })
+  })
+
+  it('el tipo de factura ya no se pide; si un lote lo alcanzó a guardar, va en la descripción', () => {
+    expect(armarCotizacion(lote({ tipo_factura: 'FV-1' }), ajustes).cotizacion.items[0].description)
+      .toContain('Facturar FV-1 (Factura de venta no electrónica)')
+  })
+
+  it('en dólares: moneda USD con la tasa, precios en USD y el aviso para la contadora', () => {
+    const v = armarCotizacion(lote({ moneda: 'USD', tasa_cambio: 4000, pago: 'Bancolombia' }), ajustes)
+    expect(v.cotizacion.currency).toEqual({ code: 'USD', exchange_rate: 4000 })
+    // 3000 COP ÷ 4000 = 0,75 USD con IVA → 0,630252 sin IVA.
+    expect(v.cotizacion.items[0].price).toBe(0.630252)
+    expect(v.total).toBe(93500)
+    expect(v.totalUsd).toBe(23.38)
+    expect(v.cotizacion.items[0].description).toMatch(/^FACTURAR EN USD · Tasa 4\.000,00 · Total USD 23,38 · Torrefacción lote L-0013/)
+    expect(v.cotizacion.items[0].description).toContain('Pago: Bancolombia')
+  })
+
+  it('usa las tarifas guardadas en el lote; si no tiene (lotes de antes), las de la configuración', () => {
+    const conLote = armarCotizacion(lote({ tarifas_iva: { torrefaccion: 5, empaque: 19, cafe_tostado: 5 }, bolsas: [] }), ajustes)
+    expect(conLote.cotizacion.items[0].taxes).toEqual([{ id: 13157 }])
+    const conConfig = armarCotizacion(lote({ tarifas_iva: null, bolsas: [] }), { ...ajustes, tarifas: { torrefaccion: 19, empaque: 19, cafe_tostado: 5 } })
+    expect(conConfig.cotizacion.items[0].taxes).toEqual([{ id: 13156 }])
   })
 
   it('sin bolsas: solo la torrefacción', () => {
@@ -54,8 +100,9 @@ describe('armarCotizacion', () => {
     expect(v.total).toBe(7410)
   })
 
-  it('sin factura a nombre propio: consumidor final', () => {
-    expect(armarCotizacion(lote({ factura: false, num_doc: '' }), ajustes).cotizacion.customer.identification).toBe('222222222222')
+  it('siempre a nombre del cliente con su documento, nunca como consumidor final', () => {
+    expect(armarCotizacion(lote({ factura: false, num_doc: '1.020.304.050' }), ajustes).cotizacion.customer.identification).toBe('1020304050')
+    expect(() => armarCotizacion(lote({ factura: false, num_doc: '' }), ajustes)).toThrow(/documento del cliente/)
   })
 
   it('no arma la cotización si falta algo (para no mandarle a Siigo algo que va a rechazar)', () => {
@@ -64,6 +111,10 @@ describe('armarCotizacion', () => {
     expect(() => armarCotizacion(lote({ pago: null }), ajustes)).toThrow(/forma de pago/)
     expect(() => armarCotizacion(lote({ num_doc: '' }), ajustes)).toThrow(/número de documento/)
     expect(() => armarCotizacion(lote({ gramos: null, gramos_tostado: null }), ajustes)).toThrow(/libras/)
+    expect(() => armarCotizacion(lote({ moneda: 'USD', tasa_cambio: null }), ajustes)).toThrow(/tasa de cambio/)
+    // Solo hacen falta los impuestos de las tarifas que usa el lote (aquí todo es del 19 %).
+    expect(() => armarCotizacion(lote(), { ...ajustes, impuestos: { 19: 13156 } })).not.toThrow()
+    expect(() => armarCotizacion(lote(), { ...ajustes, impuestos: {} })).toThrow(/IVA 19 %/)
   })
 
   it('lotes de antes con bolsas por tamaño: pide elegirlas de Siigo', () => {
@@ -71,6 +122,42 @@ describe('armarCotizacion', () => {
     // «Sin bolsa»: las bolsas de antes no cuentan, los drips sí.
     expect(() => armarCotizacion(lote({ n340: 2, bolsas_cliente: true }), ajustes)).not.toThrow()
     expect(() => armarCotizacion(lote({ n_drip: 1, bolsas_cliente: true }), ajustes)).toThrow(/Siigo/)
+  })
+})
+
+describe('IVA', () => {
+  it('saca el IVA de los valores con IVA incluido y lo agrupa por tarifa', () => {
+    expect(desglosarIva([
+      { valor: 78000, tarifa: 19 }, { valor: 3000, tarifa: 19 }, { valor: 12500, tarifa: 19 }, { valor: 21000, tarifa: 5 }, { valor: 0, tarifa: 5 },
+    ])).toEqual({
+      tarifas: [
+        { tarifa: 19, base: 78571.43, iva: 14928.57, total: 93500 },
+        { tarifa: 5, base: 20000, iva: 1000, total: 21000 },
+      ],
+      subtotal: 98571.43, iva: 15928.57, total: 114500,
+    })
+    expect(desglosarIva([])).toEqual({ tarifas: [], subtotal: 0, iva: 0, total: 0 })
+  })
+
+  it('tarifas: solo 19 o 5; lo que falte o no sirva queda con la de por defecto', () => {
+    expect(leerTarifas(null)).toEqual({ torrefaccion: 19, empaque: 19, cafe_tostado: 5 })
+    expect(leerTarifas({ torrefaccion: 5, empaque: 8 })).toEqual({ torrefaccion: 5, empaque: 19, cafe_tostado: 5 })
+  })
+
+  it('IVA de Siigo por tarifa: solo los activos', () => {
+    const lista = [
+      { id: 1, name: 'IVA 19%', type: 'IVA', percentage: 19 },
+      { id: 2, name: 'IVA 5%', type: 'IVA', percentage: 5 },
+      { id: 3, name: 'IVA 19% viejo', type: 'IVA', percentage: 19, active: false },
+      { id: 4, name: 'Retefuente 19', type: 'Retefuente', percentage: 19 },
+    ]
+    expect(ivasDeTarifa(lista, 19).map((t) => t.id)).toEqual([1])
+    expect(ivasDeTarifa(lista, 5).map((t) => t.id)).toEqual([2])
+  })
+
+  it('números como en Colombia para la descripción', () => {
+    expect(numeroTxt(4012.5)).toBe('4.012,50')
+    expect(numeroTxt(23.375)).toBe('23,38')
   })
 })
 
@@ -154,5 +241,39 @@ describe('cliente nuevo en Siigo', () => {
   it('no lo arma si falta la ciudad o el apellido', () => {
     expect(() => armarCliente(lote(), { ...ajustes, ciudad: '' })).toThrow(/ciudad/)
     expect(() => armarCliente(lote({ cliente: 'Juan' }), ajustes)).toThrow(/nombre y apellido/)
+  })
+})
+
+describe('clientesDeSiigo', () => {
+  it('arma nombre, documento, celular y correo; descarta inactivos y repetidos', () => {
+    const r = clientesDeSiigo([
+      { id_type: { code: '13' }, identification: '1020304050', name: ['Ana María', 'Pérez'], phones: [{ indicative: '57', number: '573001234567' }],
+        contacts: [{ email: ' ana@correo.co ' }] },
+      { id_type: { code: '31' }, identification: '900123456', check_digit: '7', name: ['Café La Loma S.A.S.'], phones: [{ number: '6044440000' }] },
+      { id_type: { code: '13' }, identification: '1020304050', name: ['Repetida'] },
+      { id_type: { code: '13' }, identification: '111', name: ['Inactivo'], active: false },
+      { id_type: { code: '13' }, identification: '', name: ['Sin documento'] },
+    ])
+    expect(r).toEqual([
+      { identificacion: '1020304050', nombre: 'Ana María Pérez', tipoDoc: 'CC', numDoc: '1020304050', celular: '3001234567', correo: 'ana@correo.co' },
+      { identificacion: '900123456', nombre: 'Café La Loma S.A.S.', tipoDoc: 'NIT', numDoc: '900123456-7', celular: '', correo: '' },
+    ])
+  })
+
+  it('solo deja los terceros tipo cliente: descarta proveedores y «otros»', () => {
+    const r = clientesDeSiigo([
+      { type: 'Customer', id_type: { code: '13' }, identification: '1', name: ['Cliente'] },
+      { type: 'Supplier', id_type: { code: '31' }, identification: '2', name: ['Proveedor'] },
+      { type: 'Other', id_type: { code: '13' }, identification: '3', name: ['Otro'] },
+    ])
+    expect(r.map((c) => c.nombre)).toEqual(['Cliente'])
+  })
+
+  it('si Siigo no trae el tipo de documento, la empresa es NIT y la persona CC', () => {
+    const r = clientesDeSiigo([
+      { person_type: 'Company', id_type: {}, identification: '900123456', check_digit: '7', name: ['Café S.A.S.'] },
+      { person_type: 'Person', identification: '1020304050', name: ['Ana'] },
+    ])
+    expect(r.map((c) => [c.tipoDoc, c.numDoc])).toEqual([['CC', '1020304050'], ['NIT', '900123456-7']])
   })
 })

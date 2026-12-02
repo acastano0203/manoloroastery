@@ -26,6 +26,13 @@ await db.exec(`
   create publication supabase_realtime;
   alter default privileges in schema public grant all on tables to authenticated;
   grant usage on schema public to authenticated;
+  grant usage on schema public to anon;
+  -- pg_net de mentiras: anota los envíos en vez de llamar a internet.
+  create schema net;
+  create table net.llamadas (id bigserial primary key, url text, params jsonb);
+  create table net._http_response (id bigint, status_code int, content text, error_msg text);
+  create function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+    returns bigint language sql as $$ insert into net.llamadas (url, params) values (url, params) returning id $$;
 `)
 
 const archivos = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
@@ -58,14 +65,18 @@ console.log('\nDatos existentes')
 const lotes = await q(`select * from lotes order by numero`)
 ok(lotes.length === 3, `siguen los 3 registros (${lotes.length})`)
 ok(lotes.map((l) => l.codigo).join() === 'L-0001,L-0002,L-0003', `códigos L-: ${lotes.map((l) => l.codigo).join(', ')}`)
-ok(lotes.every((l, i) => l.id === antes[i].id && l.gramos === antes[i].gramos && l.pago === antes[i].pago && l.estado === antes[i].estado),
-  'ids, gramos, forma de pago y estado de envío sin cambios')
+// «Banco» se renombró a «Bancolombia» (20261126000000): mismo valor del enum, otro nombre.
+const pagoHoy = (p) => (p === 'Banco' ? 'Bancolombia' : p)
+ok(lotes.every((l, i) => l.id === antes[i].id && l.gramos === antes[i].gramos && l.pago === pagoHoy(antes[i].pago) && l.estado === antes[i].estado),
+  'ids, gramos, forma de pago (Banco → Bancolombia) y estado de envío sin cambios')
+ok(lotes.every((l) => l.moneda === 'COP' && l.tasa_cambio === null && l.tipo_factura === null && l.tarifas_iva === null),
+  'lotes de antes: en COP, sin tipo de factura ni tarifas de IVA')
 ok(lotes.every((l) => l.etapa === 'Entregado'), 'todos en etapa Entregado')
 ok(lotes.every((l) => l.llegada === null && l.fecha_entrega_prometida === null), 'campos nuevos vacíos en los viejos')
 const pagos = await q(`select l.codigo, p.valor, p.metodo, p.fecha::text from pagos p join lotes l on l.id = p.lote_id order by l.numero`)
 // 10000 g → 20 lb × 3000 = 60000 + 2×1500 = 63000 · 4250 g → 8,5 lb × 3000 = 25500 + 4000 = 29500 · 1001 g → 6006
 ok(JSON.stringify(pagos.map((p) => p.valor)) === '[63000,29500,6006]', `pago por el total: ${pagos.map((p) => p.valor).join(', ')}`)
-ok(pagos.map((p) => p.metodo).join() === 'Efectivo,Bold,Banco', 'pago con su forma de pago')
+ok(pagos.map((p) => p.metodo).join() === 'Efectivo,Bold,Bancolombia', 'pago con su forma de pago (Banco → Bancolombia)')
 ok(pagos.map((p) => p.fecha).join() === '2026-10-01,2026-10-02,2026-10-03', 'pago con la fecha del registro')
 const cfg = (await q(`select * from configuracion`))[0]
 ok(cfg.precio_lb === 3000 && Number(cfg.humedad_min) === 10 && Number(cfg.merma_max) === 20 && cfg.gas_por_bache === null,
@@ -274,16 +285,100 @@ await q(`update lotes set estado = 'Enviado' where id = $1`, [bl.id])
 ok(!!(await falla(`update lotes set bolsas = '[]' where id = $1`, [bl.id])), 'enviado a Siigo: las bolsas ya no cambian')
 ok((await q(`select siigo_producto_tostion t from configuracion`))[0].t === 'STORRE', 'la torrefacción es STORRE por defecto')
 
+console.log('\nCotización: tipo de factura, moneda, IVA y formas de pago')
+await como(U)
+const cl = await nuevoLote()
+ok(!(await falla(`update lotes set tipo_factura = 'FV-2', pago = 'Crédito' where id = $1`, [cl.id])), 'FV-2 y pago a crédito: aceptado')
+ok(!(await falla(`update lotes set pago = 'Bancolombia' where id = $1`, [cl.id])), 'pago Bancolombia: aceptado')
+ok(!!(await falla(`update lotes set pago = 'Banco' where id = $1`, [cl.id])), '«Banco» ya no existe')
+ok(!!(await falla(`update lotes set tipo_factura = 'FV-3' where id = $1`, [cl.id])), 'tipo de factura FV-3: rechazado')
+e = await falla(`update lotes set moneda = 'USD' where id = $1`, [cl.id])
+ok(e?.includes('lotes_tasa_usd'), `USD sin tasa de cambio: rechazado (${e})`)
+ok(!!(await falla(`update lotes set tasa_cambio = 4000 where id = $1`, [cl.id])), 'tasa de cambio en COP: rechazada')
+ok(!(await falla(`update lotes set moneda = 'USD', tasa_cambio = 4012.5 where id = $1`, [cl.id])), 'USD con tasa: aceptado')
+ok(!(await falla(`update lotes set tarifas_iva = '{"torrefaccion": 19, "empaque": 19, "cafe_tostado": 5}' where id = $1`, [cl.id])),
+  'tarifas de IVA del lote: aceptadas')
+await q(`update lotes set estado = 'Enviado' where id = $1`, [cl.id])
+e = await falla(`update lotes set moneda = 'COP', tasa_cambio = null where id = $1`, [cl.id])
+ok(e?.includes('contabilidad'), `enviado: no deja cambiar la moneda (${e})`)
+ok(!!(await falla(`update lotes set tipo_factura = 'FV-1' where id = $1`, [cl.id])), 'enviado: no deja cambiar el tipo de factura')
+const iva = (await q(`select iva_torrefaccion t, iva_empaque e, iva_cafe_tostado c from configuracion`))[0]
+ok(iva.t === 19 && iva.e === 19 && iva.c === 5, `IVA por defecto: torrefacción ${iva.t} %, bolsa ${iva.e} %, café tostado ${iva.c} %`)
+ok(!!(await falla(`update configuracion set iva_cafe_tostado = 8`)), 'IVA de 8 %: rechazado (solo 5 o 19)')
+ok(!!(await falla(`select * from siigo_sesion`)), 'un usuario no puede leer el token de Siigo')
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+ok(!(await falla(`insert into siigo_sesion (usuario, token, vence) values ('api', 't', now() + interval '1 day')`)),
+  'la Edge Function (llave de servicio) sí guarda el token')
+
+console.log('\nLotes sin cliente de la app (los clientes vienen de Siigo)')
+await como(U)
+const sinCliente = await falla(`insert into lotes (cliente, celular, num_doc, proceso, kilos, precio_lb, precio_340, precio_500, precio_2500)
+  values ('Café La Loma', '3001234567', '900123456-7', 'Natural', 4, 3000, 1500, 1800, 4000)`)
+ok(!sinCliente, `se guarda sin cliente_id${sinCliente ? ` (${sinCliente})` : ''}`)
+ok((await q(`select count(*)::int n from clientes`))[0].n > 0, 'la tabla clientes sigue con sus datos')
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+
+console.log('\nPedidos desde el link público')
+await db.exec(`set role anon; select set_config('request.jwt.claim.sub', '', false);`)
+const pedir = (cliente, celular, detalle, para = null) => q(`select crear_pedido($1, $2, $3, $4::date) c`, [cliente, celular, detalle, para])
+ok((await pedir('Ana Pérez', '+57 300 123 4567', '2 lb Chambrana molido'))[0].c === 'P-0001', 'el cliente crea su pedido sin sesión: P-0001')
+e = await falla(`select crear_pedido('Ana', '12345', 'café molido')`)
+ok(e?.includes('celular'), `celular inválido: rechazado (${e})`)
+e = await falla(`select crear_pedido('Ana', '3001234567', 'café', current_date - 3)`)
+ok(e?.includes('fecha'), `fecha pasada: rechazada (${e})`)
+ok(!!(await falla(`select * from pedidos`)), 'sin sesión no se pueden leer los pedidos')
+ok(!!(await falla(`insert into pedidos (cliente, celular, detalle) values ('X', '3001234567', 'abc')`)), 'sin sesión no se inserta directo en la tabla')
+ok(!(await falla(`select crear_pedido('Beto', '3109876543', '1 kg Casa Roja en grano', current_date + 2)`)), 'pedido con fecha de entrega: aceptado')
+await pedir('Ana Pérez', '3001234567', 'otro')
+await pedir('Ana Pérez', '3001234567', 'y otro')
+e = await falla(`select crear_pedido('Ana Pérez', '3001234567', 'uno más')`)
+ok(e?.includes('espera'), `tres pedidos seguidos del mismo celular: frena el cuarto (${e})`)
+
+await como(U)
+ok((await q(`select count(*)::int n from pedidos where estado = 'Pendiente'`))[0].n === 4, 'el equipo ve los 4 pedidos pendientes')
+await q(`update pedidos set estado = 'Despachado' where codigo = 'P-0001'`)
+const desp = (await q(`select despachado_at, despachado_por from pedidos where codigo = 'P-0001'`))[0]
+ok(desp.despachado_at && desp.despachado_por === U, 'al despachar se anota cuándo y quién')
+ok(!!(await falla(`update pedidos set detalle = 'cambiado' where codigo = 'P-0002'`)), 'el equipo no cambia lo que escribió el cliente')
+ok((await q(`select activo from avisos_whatsapp`))[0].activo === false, 'recordatorio apagado hasta configurarlo')
+ok(!!(await falla(`update avisos_whatsapp set activo = true`)), 'no se enciende sin celular ni llave')
+ok(!(await falla(`update avisos_whatsapp set activo = true, celular = '3001112233', apikey = '123456', url_app = 'https://app.test'`)),
+  'configuración guarda celular, llave y link')
+ok(!!(await falla(`select recordar_pedidos()`)), 'un usuario no puede disparar el recordatorio a mano')
+
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+const sol = (await q(`select recordar_pedidos() s`))[0].s
+const env = (await q(`select url, params from net.llamadas where id = $1`, [sol]))[0]
+ok(env?.url.includes('callmebot') && env.params.phone === '+573001112233' && env.params.apikey === '123456', 'recordatorio a CallMeBot con el celular y la llave')
+const txt = env?.params.text ?? ''
+ok(txt.includes('3 pedidos sin despachar') && txt.includes('P-0002') && txt.includes('P-0004') && !txt.includes('P-0001'),
+  'el mensaje lista solo los pendientes')
+ok(txt.includes('https://app.test/pedidos'), 'con el link a Pedidos')
+ok(txt.includes('para el '), 'con la fecha en que lo necesita')
+await q(`update pedidos set estado = 'Despachado'`)
+const n0 = (await q(`select count(*)::int n from net.llamadas`))[0].n
+ok((await q(`select recordar_pedidos() s`))[0].s === null && (await q(`select count(*)::int n from net.llamadas`))[0].n === n0,
+  'sin pendientes no manda nada')
+await q(`update avisos_whatsapp set activo = false`)
+await q(`update pedidos set estado = 'Pendiente' where codigo = 'P-0002'`)
+ok((await q(`select recordar_pedidos() s`))[0].s === null, 'apagado no manda nada aunque haya pendientes')
+ok((await q(`select despachado_at from pedidos where codigo = 'P-0002'`))[0].despachado_at === null, 'al volver a pendiente se borra el despacho')
+
+await como(U)
+ok(!(await falla(`select probar_aviso_whatsapp()`)), 'Configuración puede mandar un mensaje de prueba')
+const resp = await q(`select * from respuesta_aviso_whatsapp()`)
+ok(resp.length === 1 && resp[0].codigo === null, 'respuesta del último envío: aún sin respuesta')
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+
 for (const f of archivos.filter(esLimpieza)) {
-  console.log(`\nLimpieza: ${f}`)
+  console.log(`\nLimpieza (sin efecto): ${f}`)
   await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`)
+  const contar = async () => (await q(`select (select count(*) from lotes)::int l, (select count(*) from pagos)::int p,
+                                              (select count(*) from tostiones)::int t`))[0]
+  const c0 = await contar()
   await db.exec(readFileSync(join(dir, f), 'utf8'))
-  const [c] = await q(`select (select count(*) from lotes)::int l, (select count(*) from pagos)::int p,
-                              (select count(*) from tostiones)::int t, (select count(*) from clientes)::int k`)
-  ok(c.l === 0 && c.p === 0 && c.t === 0, 'borra lotes, pagos y tostiones')
-  ok(c.k > 0, 'conserva los clientes')
-  const n = await nuevoLote()
-  ok((await q(`select codigo from lotes where id = $1`, [n.id]))[0].codigo === 'L-0001', 'el consecutivo vuelve a L-0001')
+  const c = await contar()
+  ok(c.l === c0.l && c.p === c0.p && c.t === c0.t && c.l > 0, `no borra lotes, pagos ni tostiones (${c.l} lotes, ${c.p} pagos, ${c.t} tostiones)`)
 }
 
 console.log(fallas ? `\n${fallas} prueba(s) fallaron` : '\nTodas las pruebas pasaron')

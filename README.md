@@ -40,10 +40,11 @@ Stack: Vite + React + TypeScript, Tailwind CSS v4, React Router, Supabase (base 
 
 | Tabla | Qué guarda |
 | --- | --- |
-| `clientes` | Nombre, celular, datos de factura electrónica. Código `C-001`. |
+| `clientes` | **Ya no se usa.** Era la lista de clientes de la app; ahora se buscan en Siigo y los datos quedan en el lote. Se conserva porque los lotes de antes apuntan a ella (`lotes.cliente_id`, vacío en los nuevos). |
 | `lotes` | El café de un cliente y su avance por etapas (Recibido → Trillado → Tostado → Empacado → Entregado): recepción, trilla, bolsas, entrega, estado de envío a Siigo y **los precios vigentes al guardar** (si después cambian los precios, los cobros pasados no cambian). Código `L-0001`. Antes se llamaba `registros`. |
 | `tostiones` | Los baches de tostión de cada lote: gramos de entrada y salida, tiempos, curva de Artisan o foto. |
-| `pagos` | Abonos de cada lote: fecha, valor y método (Efectivo, Banco, Bold). |
+| `pagos` | Abonos de cada lote: fecha, valor y método (Efectivo, Bancolombia, Bold, Crédito). |
+| `siigo_sesion` | El token de Siigo (24 h), para no pedir uno en cada consulta. Solo lo ve la Edge Function. |
 | `configuracion` | Una sola fila: precios, rangos de alerta (humedad, trilla, merma), costo de gas por bache y usuario API de Siigo. |
 
 Fotos y archivos de curva van en la carpeta privada `lotes` de Supabase Storage.
@@ -65,7 +66,6 @@ src/
   components/layout/   Menú lateral, barra del celular, Layout
   features/
     auth/              Login y sesión
-    clientes/          CRUD de clientes
     configuracion/     Precios y conexión Siigo
     registros/         Lista, formulario, detalle, envío
     remision/          PDF, vista de WhatsApp y compartir
@@ -78,13 +78,21 @@ scripts/               Prueba de migraciones (npm run test:db)
 
 ## Cotización en Siigo
 
-Al pulsar **Enviar** en un lote entregado, la Edge Function `siigo` crea una **cotización** en Siigo (no una factura): las libras tostadas (gramos tostados ÷ 500, a 2 decimales) con el servicio de torrefacción (`STORRE`), y cada bolsa o drip del lote con su código y precio de Siigo. La forma de pago va escrita en la descripción de la torrefacción, porque la cotización no tiene medio de pago. La contadora la revisa en Siigo y la pasa a factura con **Facturar**; ahí se eligen el tipo de factura, los impuestos y el medio de pago, y se descuentan las bolsas del inventario de Siigo.
+Al pulsar **Enviar** en un lote entregado, la Edge Function `siigo` crea una **cotización** en Siigo (no una factura): las libras tostadas (gramos tostados ÷ 500, a 2 decimales) con el servicio de torrefacción (`STORRE`), y cada bolsa o drip del lote con su código y precio de Siigo. El número de la cotización (p. ej. C-1-123) es el consecutivo de Siigo y se ve en el tablero y en la lista de enviados. La contadora la revisa en Siigo y la pasa a factura con **Facturar**, y se descuentan las bolsas del inventario de Siigo.
 
-**Bolsas y drips**: al recibir y al empacar se eligen de una lista desplegable con los productos de Siigo que llevan inventario, con su precio y lo que queda en Siigo. Se guardan en `lotes.bolsas` con el precio de ese momento. La app ya no tiene precios de bolsas ni bodega propia: todo eso es de Siigo. Los lotes de antes conservan sus bolsas por tamaño (340 g, 500 g, 2.500 g, drip); si se envía uno de esos, pide elegir las bolsas otra vez de la lista de Siigo.
+**Lo que va para la contadora** (se elige en el lote): la forma de pago (Efectivo, Bancolombia, Bold o Crédito) y la moneda. La cotización de Siigo no tiene observaciones ni medio de pago, así que la forma de pago va escrita en la descripción de la torrefacción. El tipo de factura (FV-1 o FV-2) lo elige la contadora en Siigo al facturar.
 
-Un lote reabierto actualiza la misma cotización al reenviarlo (si Siigo no lo permite, crea otra que dice a cuál reemplaza), y reenviar no la duplica (`Idempotency-Key`). Si el cliente de un lote con factura no existe en Siigo, se crea con su nombre, documento, celular y correo, y con la dirección y ciudad (códigos DANE) de la configuración, porque Siigo las exige y la app no las pide.
+**IVA**: los precios traen el IVA incluido. Torrefacción y bolsa (empaque) al 19 %, bolsa de café tostado al 5 % (cada bolsa del lote se marca como una u otra). Como la cotización de Siigo no tiene «precio con IVA», a Siigo se le envía el precio sin IVA (hasta 6 decimales) con el impuesto de cada línea, y Siigo suma el IVA: el total queda igual al de la app. La app muestra el subtotal, el IVA por tarifa y el total. Las tarifas se cambian en Configuración y cada lote guarda las vigentes al guardarlo; los lotes de antes usan las de la configuración al enviarlos.
 
-**Configuración › Cotización en Siigo**: solo lo fijo — el servicio de torrefacción y el cliente (consumidor final y datos para crear clientes). El comprobante de cotización y el vendedor se toman solos si en Siigo hay uno; si hay varios, ahí se elige cuál. Se guarda en `public.configuracion`.
+**Dólares**: si el lote es en USD se pide la tasa de cambio (pesos por dólar). La cotización va con moneda USD y esa tasa, los precios en dólares, y la descripción empieza con «FACTURAR EN USD · Tasa … · Total USD …». La app muestra el total en pesos y en dólares. La moneda USD debe estar activa en Siigo.
+
+**Bolsas y drips**: al recibir y al empacar se eligen de una lista desplegable con los productos de Siigo que llevan inventario, con su precio y lo que queda en Siigo. Se guardan en `lotes.bolsas` con el precio de ese momento. Al **entregar** también se pueden agregar: hay una lista de café tostado (y demás productos de Siigo que no son bolsas), que entra al 5 %, y otra de bolsas y drips, al 19 %. La app ya no tiene precios de bolsas ni bodega propia: todo eso es de Siigo. Los lotes de antes conservan sus bolsas por tamaño (340 g, 500 g, 2.500 g, drip); si se envía uno de esos, pide elegir las bolsas otra vez de la lista de Siigo.
+
+Un lote reabierto actualiza la misma cotización al reenviarlo (si Siigo no lo permite, crea otra que dice a cuál reemplaza), y reenviar no la duplica (`Idempotency-Key`). La cotización va **siempre a nombre del cliente** del lote, con su documento (CC o NIT), nunca como consumidor final: por eso el documento del cliente es obligatorio. Si el cliente no existe en Siigo, se crea con su nombre, documento, celular y correo, y con la dirección y ciudad (códigos DANE) de la configuración, porque Siigo las exige y la app no las pide. El correo es opcional.
+
+**Configuración › Cotización en Siigo**: solo lo fijo — el servicio de torrefacción, las tarifas de IVA y los datos para crear en Siigo los clientes que no existan. El comprobante de cotización, el vendedor y el impuesto de Siigo de cada tarifa (IVA 19 % y 5 %) se toman solos si en Siigo hay uno; si hay varios, ahí se elige cuál. Se guarda en `public.configuracion`.
+
+El token de Siigo dura 24 h: la función lo guarda en `public.siigo_sesion` y pide otro solo cuando vence. Si Siigo no responde (30 s en consultas, 120 s al crear la cotización, como recomienda Siigo), el lote queda en «Error» con el motivo y se puede reenviar; el resto de la app sigue funcionando.
 
 Solo el usuario API y la llave van como secretos de la función (nunca en el navegador ni en el código). La lista está en [supabase/functions/.env.example](supabase/functions/.env.example). Al cambiar el código de la función hay que publicarla:
 ```bash

@@ -5,6 +5,8 @@ export const dec = (n: number, d: number) => {
   const p = (n || 0).toFixed(d).split('.')
   return miles(p[0]) + (d ? ',' + p[1] : '')
 }
+/** Dólares con centavos: "USD 1.234,50". */
+export const usd = (n: number) => 'USD ' + dec(n, 2)
 export const kg = (n: number | string | null | undefined) => String(n ?? '').replace('.', ',')
 export const soloDigitos = (s: string) => String(s || '').replace(/\D/g, '')
 export const cel = (c: string) => {

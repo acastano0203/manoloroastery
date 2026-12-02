@@ -17,8 +17,8 @@ const cajas: Record<Estado, { caja: string; punto: string; titulo: string }> = {
 function texto(r: Registro) {
   if (r.estado === 'Error') {
     if (r.siigoError) return r.siigoError
-    return r.factura && !r.numDoc
-      ? 'Falta el número de documento para la factura. Edita el lote y reenvía.'
+    return !r.numDoc
+      ? 'Falta el número de documento del cliente. Edita el lote y reenvía.'
       : 'No se pudo enviar. Intenta de nuevo.'
   }
   if (r.estado === 'Enviando') return 'Creando la cotización en Siigo.'

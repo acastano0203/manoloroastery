@@ -1,5 +1,5 @@
 import { Card } from '../../../../components/ui/Card'
-import { cel, dec, kg, kgDeG, miles } from '../../../../lib/format'
+import { cel, dec, kg, kgDeG, miles, money } from '../../../../lib/format'
 import type { Registro } from '../../types'
 import { cx } from '../../../../lib/cx'
 import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas, mermaAlta, mermaMaxima } from '../../utils'
@@ -24,13 +24,8 @@ export function DatosRegistro({ r }: { r: Registro }) {
         <dl className="flex flex-col gap-3">
           <Dato label="Cliente" valor={r.cliente} />
           <Dato label="Celular (remisión)" valor={cel(r.celular)} />
-          <Dato label="Factura electrónica" valor={r.factura ? 'Sí' : 'No'} />
-          {r.factura && (
-            <>
-              <Dato label="Documento" valor={`${r.tipoDoc} ${r.numDoc || '— falta —'}`} />
-              <Dato label="Correo" valor={r.correo || '— falta —'} />
-            </>
-          )}
+          <Dato label="Documento" valor={`${r.tipoDoc} ${r.numDoc || '— falta —'}`} />
+          <Dato label="Correo" valor={r.correo || 'Sin correo'} />
         </dl>
       </Card>
       <Card title="Café y empaque">
@@ -50,6 +45,8 @@ export function DatosRegistro({ r }: { r: Registro }) {
           {r.gramosSobrante ? <Dato label="Sobrante sin empacar (se entrega suelto)" valor={`${miles(r.gramosSobrante)} g`} /> : null}
           <Dato label="Bolsas y drips" valor={describirBolsas(r)} />
           <Dato label="Forma de pago" valor={r.pago ?? 'Sin dato'} />
+          <Dato label="Moneda" valor={r.moneda === 'USD' ? `Dólares (USD)${r.tasaCambio ? ` · tasa ${money(r.tasaCambio)}` : ''}` : 'Pesos (COP)'} />
+          {r.siigoFactura && <Dato label="Cotización en Siigo" valor={r.siigoFactura} />}
         </dl>
       </Card>
     </div>

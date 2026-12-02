@@ -7,9 +7,9 @@ export const PERMISOS: ReadonlyArray<{ p: Permiso; nombre: string; detalle: stri
   { p: 'tablero', nombre: 'Tablero', detalle: 'Lotes en proceso, pasar de etapa y enviar a contabilidad' },
   { p: 'nuevo_lote', nombre: 'Nuevo lote', detalle: 'Crear, editar y eliminar lotes' },
   { p: 'curvas', nombre: 'Curvas de tostión', detalle: 'Registrar la curva manual y subir el PDF' },
-  { p: 'historial', nombre: 'Historial', detalle: 'Lotes enviados, remisiones y reabrir' },
+  { p: 'historial', nombre: 'Historial', detalle: 'Lotes enviados, su factura en Siigo y remisiones' },
+  { p: 'pedidos', nombre: 'Pedidos', detalle: 'Ver los pedidos de los clientes y marcarlos como despachados' },
   { p: 'reportes', nombre: 'Reportes', detalle: 'Kilos en proceso, atrasos y gráficas del período' },
-  { p: 'clientes', nombre: 'Clientes', detalle: 'Ver y editar la lista de clientes' },
   { p: 'configuracion', nombre: 'Configuración', detalle: 'Precio de la tostión y conexión con Siigo' },
   { p: 'administracion', nombre: 'Administración', detalle: 'Usuarios y roles' },
 ]
@@ -20,8 +20,8 @@ export const PERMISOS: ReadonlyArray<{ p: Permiso; nombre: string; detalle: stri
  */
 export const MENUS: ReadonlyArray<{ menu: string; detalle: string; permisos: readonly Permiso[] }> = [
   { menu: 'Registros', detalle: 'Lotes: tablero, crear lotes, curvas de tostión e historial', permisos: ['tablero', 'nuevo_lote', 'curvas', 'historial'] },
+  { menu: 'Pedidos', detalle: 'Pedidos que montan los clientes desde el link, para despacharlos', permisos: ['pedidos'] },
   { menu: 'Reportes', detalle: 'Kilos en proceso, atrasos y gráficas del período', permisos: ['reportes'] },
-  { menu: 'Clientes', detalle: 'Ver y editar la lista de clientes', permisos: ['clientes'] },
   { menu: 'Configuración', detalle: 'Precio de la tostión y conexión con Siigo', permisos: ['configuracion'] },
   { menu: 'Administración', detalle: 'Crear usuarios, asignarles rol y armar roles', permisos: ['administracion'] },
 ]

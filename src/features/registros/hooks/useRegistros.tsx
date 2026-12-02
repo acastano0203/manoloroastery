@@ -3,7 +3,7 @@ import { mensajeError } from '../../../lib/errores'
 import { suscribirCambios } from '../../../lib/realtime'
 import { enviarLoteASiigo } from '../../configuracion/services/siigoService'
 import { etapaAnterior, siguienteEtapa } from '../etapas'
-import { cambiarEstado, cambiarEtapa, eliminarRegistro, listarRegistros, obtenerRegistro, reabrirRegistro, type DatosPaso } from '../services/registrosService'
+import { cambiarEstado, cambiarEtapa, eliminarRegistro, listarRegistros, obtenerRegistro, type DatosPaso } from '../services/registrosService'
 import type { Aviso, Etapa, Registro } from '../types'
 
 interface RegistrosValue {
@@ -20,8 +20,6 @@ interface RegistrosValue {
   avanzar: (r: Registro, datos?: DatosPaso) => Promise<void>
   /** Devuelve el lote a la etapa anterior. */
   regresar: (r: Registro) => Promise<void>
-  /** Reabre un lote enviado para modificarlo: queda en Entregado, pendiente de enviar otra vez. */
-  reabrir: (r: Registro) => Promise<void>
   /** Pone el lote en una etapa (lo usa "Deshacer"). */
   moverA: (id: string, etapa: Etapa, datos?: DatosPaso) => Promise<void>
 }
@@ -101,17 +99,6 @@ export function RegistrosProvider({ children }: { children: ReactNode }) {
     setAviso((a) => a ?? { kind: 'neutral', text: `${r.cliente} (${r.codigo}) volvió a ${etapa}.`, deshacer: { id: r.id, etapa: r.etapa } })
   }, [moverA])
 
-  const reabrir = useCallback(async (r: Registro) => {
-    setAviso(null)
-    try {
-      await reabrirRegistro(r.id)
-      setAviso({ kind: 'ok', text: `${r.cliente} (${r.codigo}) reabierto: está en Entregado, pendiente de enviar otra vez.` })
-    } catch (e) {
-      setAviso({ kind: 'error', text: mensajeError(e) })
-    }
-    await recargar()
-  }, [recargar])
-
   const eliminar = useCallback(async (r: Registro) => {
     try {
       await eliminarRegistro(r.id)
@@ -129,7 +116,7 @@ export function RegistrosProvider({ children }: { children: ReactNode }) {
   )
 
   return (
-    <RegistrosContext.Provider value={{ registros, cargando, error, recargar, aviso, setAviso, enviar, eliminar, avanzar, regresar, reabrir, moverA }}>
+    <RegistrosContext.Provider value={{ registros, cargando, error, recargar, aviso, setAviso, enviar, eliminar, avanzar, regresar, moverA }}>
       {children}
     </RegistrosContext.Provider>
   )

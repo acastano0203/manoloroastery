@@ -7,11 +7,12 @@ import { RequireAuth } from './features/auth/components/RequireAuth'
 import { AuthProvider } from './features/auth/hooks/useAuth'
 import { supabaseConfigurado } from './lib/supabase'
 import { AdministracionPage } from './pages/AdministracionPage'
-import { ClientesPage } from './pages/ClientesPage'
 import { ConfiguracionPage } from './pages/ConfiguracionPage'
 import { DetalleRegistroPage } from './pages/DetalleRegistroPage'
 import { LoginPage } from './pages/LoginPage'
 import { NuevoRegistroPage } from './pages/NuevoRegistroPage'
+import { PedidosPage } from './pages/PedidosPage'
+import { PedirPage } from './pages/PedirPage'
 import { RegistrosPage } from './pages/RegistrosPage'
 import { RemisionPage } from './pages/RemisionPage'
 import { ReportesPage } from './pages/ReportesPage'
@@ -25,6 +26,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/pedir" element={<PedirPage />} />
           <Route
             element={
               <RequireAuth>
@@ -43,8 +45,8 @@ export default function App() {
             <Route path="registros/:id" element={<ConPermiso lotes><DetalleRegistroPage /></ConPermiso>} />
             <Route path="registros/:id/editar" element={<ConPermiso p="nuevo_lote"><NuevoRegistroPage /></ConPermiso>} />
             <Route path="registros/:id/remision" element={<ConPermiso lotes><RemisionPage /></ConPermiso>} />
+            <Route path="pedidos" element={<ConPermiso p="pedidos"><PedidosPage /></ConPermiso>} />
             <Route path="reportes" element={<ConPermiso p="reportes"><ReportesPage /></ConPermiso>} />
-            <Route path="clientes" element={<ConPermiso p="clientes"><ClientesPage /></ConPermiso>} />
             <Route path="configuracion" element={<ConPermiso p="configuracion"><ConfiguracionPage /></ConPermiso>} />
             <Route path="administracion" element={<ConPermiso admin><AdministracionPage /></ConPermiso>} />
             <Route path="*" element={<Navigate to="/" replace />} />

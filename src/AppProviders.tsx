@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { ClientesProvider } from './features/clientes/hooks/useClientes'
 import { ConfigProvider } from './features/configuracion/hooks/useConfig'
 import { RegistrosProvider } from './features/registros/hooks/useRegistros'
 
@@ -7,9 +6,7 @@ import { RegistrosProvider } from './features/registros/hooks/useRegistros'
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>
-      <ClientesProvider>
-        <RegistrosProvider>{children}</RegistrosProvider>
-      </ClientesProvider>
+      <RegistrosProvider>{children}</RegistrosProvider>
     </ConfigProvider>
   )
 }

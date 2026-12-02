@@ -1,7 +1,8 @@
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
-import type { Precios } from '../../configuracion/types'
-import type { Almacenamiento, Descripciones, Empaque, Estado, Etapa, Molienda, Presentacion, Registro, RegistroDatos } from '../types'
+import { leerTarifas } from '../../../../supabase/functions/_shared/siigoVenta'
+import type { Precios, TarifasIva } from '../../configuracion/types'
+import type { Almacenamiento, CantidadBolsas, Descripciones, Empaque, Estado, Etapa, Molienda, Presentacion, Registro, RegistroDatos } from '../types'
 
 type Fila = Database['public']['Tables']['lotes']['Row']
 
@@ -32,6 +33,7 @@ const aRegistro = (f: Fila): Registro => ({
   gramosSobrante: f.gramos_sobrante,
   estado: f.estado,
   siigoFactura: f.siigo_factura,
+  siigoVenta: f.siigo_venta ?? null,
   siigoError: f.siigo_error,
   etapa: f.etapa,
   llegada: f.llegada,
@@ -41,13 +43,18 @@ const aRegistro = (f: Fila): Registro => ({
     ? { dias: f.almacen_dias, gramos: f.almacen_gramos, unidad: f.almacen_unidad, marcado: f.almacen_marcado, foto: f.almacen_foto }
     : null,
   precios: { lb: f.precio_lb, p340: f.precio_340, p500: f.precio_500, p2500: f.precio_2500, pDrip: f.precio_drip },
+  tarifasIva: f.tarifas_iva ? leerTarifas(f.tarifas_iva) : null,
+  tipoFactura: f.tipo_factura ?? null,
+  moneda: f.moneda ?? 'COP',
+  tasaCambio: f.tasa_cambio === null || f.tasa_cambio === undefined ? null : Number(f.tasa_cambio),
   descripciones: f.descripciones ?? {},
   fechasEtapas: f.fechas_etapas ?? {},
   presentacion: f.presentacion,
   molienda: f.molienda,
 })
 
-const aFila = (d: RegistroDatos, p: Precios) => ({
+/** Columnas del lote. Los precios y las tarifas de IVA son los vigentes al guardar. */
+const aFila = (d: RegistroDatos, p: Precios, tarifas: TarifasIva) => ({
   codigo: d.codigo.trim(),
   cliente_id: d.clienteId,
   fecha: d.fecha,
@@ -55,8 +62,9 @@ const aFila = (d: RegistroDatos, p: Precios) => ({
   celular: d.celular.replace(/\D/g, ''),
   factura: d.factura,
   tipo_doc: d.tipoDoc,
-  num_doc: d.factura ? d.numDoc.replace(/[\s.]/g, '') : '',
-  correo: d.factura ? d.correo.trim() : '',
+  // El documento y el correo se guardan siempre: la cotización en Siigo va a nombre del cliente.
+  num_doc: d.numDoc.replace(/[\s.]/g, ''),
+  correo: d.correo.trim(),
   pago: d.pago,
   proceso: d.proceso,
   kilos: d.kilos,
@@ -76,6 +84,10 @@ const aFila = (d: RegistroDatos, p: Precios) => ({
   precio_500: p.p500,
   precio_2500: p.p2500,
   precio_drip: p.pDrip,
+  tarifas_iva: tarifas,
+  tipo_factura: d.tipoFactura,
+  moneda: d.moneda,
+  tasa_cambio: d.moneda === 'USD' ? d.tasaCambio : null,
 })
 
 export async function listarRegistros(): Promise<Registro[]> {
@@ -90,18 +102,18 @@ export async function obtenerRegistro(id: string): Promise<Registro> {
   return aRegistro(data)
 }
 
-export async function crearRegistro(datos: RegistroDatos, precios: Precios, descripciones: Descripciones = {}): Promise<Registro> {
+export async function crearRegistro(datos: RegistroDatos, precios: Precios, tarifas: TarifasIva, descripciones: Descripciones = {}): Promise<Registro> {
   const { data, error } = await supabase.from('lotes')
-    .insert({ ...aFila(datos, precios), descripciones: limpiarDescripciones(descripciones) }).select().single()
+    .insert({ ...aFila(datos, precios, tarifas), descripciones: limpiarDescripciones(descripciones) }).select().single()
   if (error) throw error
   return aRegistro(data)
 }
 
 /** Guarda cambios. Vuelve a "Pendiente" porque cambió lo que se va a enviar. Sin descripciones, deja las que había. */
-export async function actualizarRegistro(id: string, datos: RegistroDatos, precios: Precios, descripciones?: Descripciones): Promise<Registro> {
+export async function actualizarRegistro(id: string, datos: RegistroDatos, precios: Precios, tarifas: TarifasIva, descripciones?: Descripciones): Promise<Registro> {
   const { data, error } = await supabase
     .from('lotes')
-    .update({ ...aFila(datos, precios), ...(descripciones ? { descripciones: limpiarDescripciones(descripciones) } : {}), estado: 'Pendiente' })
+    .update({ ...aFila(datos, precios, tarifas), ...(descripciones ? { descripciones: limpiarDescripciones(descripciones) } : {}), estado: 'Pendiente' })
     .eq('id', id)
     .select()
     .single()
@@ -115,20 +127,15 @@ export async function cambiarEstado(id: string, estado: Estado): Promise<void> {
   if (error) throw error
 }
 
-/** Reabre un lote enviado: vuelve a Pendiente (sigue en Entregado) para modificarlo y enviarlo otra vez. */
-export async function reabrirRegistro(id: string): Promise<void> {
-  const { error } = await supabase.from('lotes')
-    .update({ estado: 'Pendiente', enviado_at: null, reabierto_at: new Date().toISOString() })
-    .eq('id', id)
-  if (error) throw error
-}
-
 /** Lo que se anota al pasar de etapa: el café a tostar al tostar; bolsas, drips y peso tostado al empacar. */
 export type DatosPaso = (
   | { gramos: number }
   | (Empaque & { gramosTostado: number; presentacion: Presentacion; molienda: Molienda | null })
-  /** Al entregar: null si no requiere almacenamiento; si requiere, con la foto por subir. */
-  | { almacenamiento: (Omit<Almacenamiento, 'foto'> & { foto: File }) | null }
+  /**
+   * Al entregar: null si no requiere almacenamiento; si requiere, con la foto por subir.
+   * Con las bolsas, drips y café tostado que se agregaron o cambiaron al entregar.
+   */
+  | ({ almacenamiento: (Omit<Almacenamiento, 'foto'> & { foto: File }) | null } & Partial<CantidadBolsas>)
 ) & {
   /** Todas las descripciones del lote, con la de la etapa nueva ya puesta. */
   descripciones?: Descripciones
@@ -153,8 +160,14 @@ const cambiosDelPaso = async (id: string, d: DatosPaso) => {
   if ('gramos' in d) return { gramos: d.gramos }
   if ('almacenamiento' in d) {
     const a = d.almacenamiento
-    if (!a) return { almacenamiento: false, almacen_dias: null, almacen_gramos: null, almacen_unidad: 'g' as const, almacen_marcado: null, almacen_foto: null }
+    const bolsas = {
+      ...(d.bolsas ? { bolsas: d.bolsas } : {}),
+      ...(d.n340 !== undefined ? { n340: d.n340 } : {}), ...(d.n500 !== undefined ? { n500: d.n500 } : {}),
+      ...(d.n2500 !== undefined ? { n2500: d.n2500 } : {}), ...(d.nDrip !== undefined ? { n_drip: d.nDrip } : {}),
+    }
+    if (!a) return { ...bolsas, almacenamiento: false, almacen_dias: null, almacen_gramos: null, almacen_unidad: 'g' as const, almacen_marcado: null, almacen_foto: null }
     return {
+      ...bolsas,
       almacenamiento: true, almacen_dias: a.dias, almacen_gramos: a.gramos, almacen_unidad: a.unidad, almacen_marcado: a.marcado.trim(),
       almacen_foto: await subirFotoAlmacen(id, a.foto),
     }

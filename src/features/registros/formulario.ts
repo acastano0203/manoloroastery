@@ -1,13 +1,15 @@
-import { cel, hoyISO, kg, kgDeG, parseG, parseKg, parseKgAG } from '../../lib/format'
-import type { TipoDoc } from '../clientes/types'
-import type { BolsaLote, Pago, Proceso, Registro } from './types'
+import { cel, dec, hoyISO, kg, kgDeG, parseG, parseKg, parseKgAG } from '../../lib/format'
+import { correoValido, errorDocumento, type TipoDoc } from './cliente'
+import type { BolsaLote, Moneda, Pago, Proceso, Registro, TipoFactura } from './types'
 
 /** Estado del formulario: los números se guardan como texto tal cual se escriben. */
 export interface FormRegistro {
   /** Nombre del lote de la finca (opcional): vacío queda el consecutivo. */
   codigo: string
   fecha: string
+  /** Solo en los lotes de antes (cliente de la lista de la app, que ya no existe). */
   clienteId: string | null
+  /** Ya se eligió o escribió el cliente en este formulario. */
   clienteNuevo: boolean
   cliente: string
   celular: string
@@ -16,6 +18,11 @@ export interface FormRegistro {
   numDoc: string
   correo: string
   pago: Pago | null
+  /** Qué factura hace la contadora en Siigo. */
+  tipoFactura: TipoFactura | null
+  moneda: Moneda
+  /** Pesos por dólar, tal cual se escribe. Solo en USD. */
+  tasa: string
   proceso: Proceso
   kilos: string
   /** Opcional. */
@@ -39,24 +46,28 @@ export interface FormRegistro {
   descripcion: string
 }
 
-export type CampoForm = 'codigo' | 'cliente' | 'celular' | 'pago' | 'kilos' | 'humedad' | 'densidad' | 'gramos' | 'gramosTostado' | 'gramosSobrante' | 'numDoc' | 'correo'
+export type CampoForm = 'codigo' | 'cliente' | 'celular' | 'pago' | 'tasa' | 'kilos' | 'humedad' | 'densidad' | 'gramos' | 'gramosTostado' | 'gramosSobrante' | 'numDoc' | 'correo'
 export type ErroresForm = Partial<Record<CampoForm, string>>
 
 export const formVacio = (): FormRegistro => ({
   codigo: '', fecha: hoyISO(), clienteId: null, clienteNuevo: false, cliente: '', celular: '', factura: false, tipoDoc: 'CC',
-  numDoc: '', correo: '', pago: null, proceso: 'Pergamino', kilos: '', humedad: '', densidad: '', gramos: '', n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsas: [],
+  numDoc: '', correo: '', pago: null, tipoFactura: null, moneda: 'COP', tasa: '', proceso: 'Pergamino', kilos: '', humedad: '', densidad: '', gramos: '', n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsas: [],
   bolsasCliente: false, gramosTostado: '', gramosSobrante: '', descripcion: '',
 })
 
 export const formDesdeRegistro = (r: Registro): FormRegistro => ({
   codigo: r.codigo, fecha: r.fecha, clienteId: r.clienteId, clienteNuevo: false, cliente: r.cliente, celular: cel(r.celular).replace('+57 ', ''),
   factura: r.factura, tipoDoc: r.tipoDoc, numDoc: r.numDoc, correo: r.correo, pago: r.pago, proceso: r.proceso,
+  tipoFactura: r.tipoFactura, moneda: r.moneda, tasa: r.tasaCambio === null ? '' : dec(r.tasaCambio, 2),
   kilos: kg(r.kilos), humedad: r.humedad === null ? '' : kg(r.humedad),
   densidad: r.densidad === null ? '' : kg(r.densidad), gramos: r.gramos === null ? '' : kgDeG(r.gramos), n340: r.n340, n500: r.n500, n2500: r.n2500,
   nDrip: r.nDrip, bolsas: r.bolsas ?? [], bolsasCliente: r.bolsasCliente, gramosTostado: r.gramosTostado === null ? '' : kgDeG(r.gramosTostado),
   gramosSobrante: r.gramosSobrante === null ? '' : String(r.gramosSobrante),
   descripcion: r.descripciones.Recibido ?? '',
 })
+
+/** Tasa de cambio escrita como en Colombia ("4.012,50") → 4012.5. Vacío → null, inválido → NaN. */
+export const parseTasa = parseG
 
 /** Error del café a tostar (escrito en kilos), o undefined si está bien. */
 export function validarGramos(texto: string): string | undefined {
@@ -98,6 +109,11 @@ export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque
   if (!celular) e.celular = 'Escribe el celular para enviar la remisión.'
   else if (!/^3\d{9}$/.test(celular)) e.celular = 'Debe tener 10 dígitos y empezar por 3.'
   if (!s.pago) e.pago = 'Elige una forma de pago.'
+  if (s.moneda === 'USD') {
+    const tasa = parseTasa(s.tasa)
+    if (tasa === null) e.tasa = 'Escribe la tasa de cambio (pesos por dólar).'
+    else if (isNaN(tasa) || tasa <= 0) e.tasa = 'Solo números mayores que 0. Ej: 4.012,50'
+  }
   const k = parseKg(s.kilos)
   if (k === null) e.kilos = 'Escribe los kilos recibidos.'
   else if (isNaN(k) || k <= 0) e.kilos = 'Solo números mayores que 0. Ej: 12,5'
@@ -112,9 +128,10 @@ export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque
   if (errorTostado) e.gramosTostado = errorTostado
   const errorSobrante = pideEmpaque ? validarSobrante(s.gramosSobrante, s.gramosTostado) : undefined
   if (errorSobrante) e.gramosSobrante = errorSobrante
-  if (s.factura) {
-    if (!/^\d{5,12}(-\d)?$/.test(s.numDoc.replace(/[\s.]/g, ''))) e.numDoc = 'Número de documento no válido.'
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.correo.trim())) e.correo = 'Correo no válido.'
-  }
+  // La cotización en Siigo va siempre a nombre del cliente: el documento es obligatorio.
+  const errorDoc = errorDocumento(s.numDoc)
+  if (errorDoc) e.numDoc = errorDoc
+  // El correo es opcional; si se escribe, debe ser válido.
+  if (s.correo.trim() && !correoValido(s.correo)) e.correo = 'Correo no válido.'
   return e
 }

@@ -32,7 +32,7 @@ describe('calcularCobro', () => {
     expect(tostado.libras).toBe(27.2)
     expect(tostado.tostion).toBe(81600)
     expect(tostado.total).toBe(81600 + 1500)
-    expect(tostado.fLibras).toBe('13,6 kg tostado × 2')
+    expect(tostado.fLibras).toBe('13.600 g tostado ÷ 500')
   })
 
   it('gramos vacíos o negativos no cobran tostión', () => {

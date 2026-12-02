@@ -47,6 +47,11 @@ export function LoteTarjeta({ r, turno }: { r: Registro; turno?: number }) {
             {llegada && <span className="text-pizarra-suave tabular-nums">Llegó {fechaHora(llegada)}</span>}
           </span>
         )}
+        {r.siigoFactura && (
+          <span className="self-start rounded-full bg-rocio-claro px-2.5 py-0.5 text-[13px] font-semibold text-pizarra tabular-nums">
+            Cotización {r.siigoFactura}
+          </span>
+        )}
         {r.reabiertoAt && r.estado !== 'Enviado' && (
           <span className="self-start rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-semibold text-amber-800">Reabierto</span>
         )}

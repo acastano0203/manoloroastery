@@ -2,20 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { mensajeError } from '../../../lib/errores'
 import { kg, parseG, parseKg, parseKgAG } from '../../../lib/format'
-import { useClientes } from '../../clientes/hooks/useClientes'
-import type { Cliente } from '../../clientes/types'
 import { useConfig } from '../../configuracion/hooks/useConfig'
 import { yaEsta } from '../etapas'
-import { formDesdeRegistro, formVacio, validarRegistro, type CampoForm, type FormRegistro } from '../formulario'
+import { formDesdeRegistro, formVacio, parseTasa, validarRegistro, type CampoForm, type FormRegistro } from '../formulario'
 import { actualizarRegistro, crearRegistro } from '../services/registrosService'
 import type { RegistroDatos } from '../types'
-import { calcularCobro, esEditable } from '../utils'
+import { calcularCobro, enDolares, esEditable, ivaDelCobro } from '../utils'
 import { useRegistros } from './useRegistros'
 
 /** Estado, validación y guardado del formulario de registro (nuevo o edición). */
 export function useRegistroForm(registroId?: string) {
   const { registros, recargar, setAviso } = useRegistros()
-  const { crear: crearCliente, actualizar: actualizarCliente } = useClientes()
   const { config } = useConfig()
   const navigate = useNavigate()
   const existente = registroId ? registros.find((r) => r.id === registroId) : undefined
@@ -47,7 +44,7 @@ export function useRegistroForm(registroId?: string) {
   const todos = useMemo(() => validarRegistro(form, pideGramos, pideBolsas), [form, pideGramos, pideBolsas])
   const mostrar = (k: CampoForm): string | false => (intentado || tocados[k] ? todos[k] ?? false : false)
   const errores = {
-    codigo: mostrar('codigo'), cliente: mostrar('cliente'), celular: mostrar('celular'), pago: intentado ? todos.pago ?? false : false,
+    codigo: mostrar('codigo'), cliente: mostrar('cliente'), celular: mostrar('celular'), pago: intentado ? todos.pago ?? false : false, tasa: mostrar('tasa'),
     kilos: mostrar('kilos'), humedad: mostrar('humedad'), densidad: mostrar('densidad'), gramos: mostrar('gramos'), gramosTostado: mostrar('gramosTostado'), gramosSobrante: mostrar('gramosSobrante'), numDoc: mostrar('numDoc'), correo: mostrar('correo'),
   }
 
@@ -64,6 +61,10 @@ export function useRegistroForm(registroId?: string) {
   const cobro = config
     ? calcularCobro({ ...form, gramos: g && g > 0 ? g : 0, gramosTostado: pideBolsas ? tostadoForm : existente?.gramosTostado ?? null }, config.precios)
     : null
+  // Al guardar, el lote queda con las tarifas de IVA de la configuración: con esas se muestra el desglose.
+  const iva = config && cobro ? ivaDelCobro(form, cobro, config.precios, config.siigo.tarifas) : null
+  const tasa = parseTasa(form.tasa)
+  const totalUsd = cobro ? enDolares(cobro.total, { moneda: form.moneda, tasaCambio: tasa && tasa > 0 ? tasa : null }) : null
   const avisoCantidad = g && k && g > 0 && k > 0 && g > k * 1000
     ? `Es más de lo recibido (${kg(k)} kg). Revisa las cantidades.`
     : null
@@ -78,17 +79,14 @@ export function useRegistroForm(registroId?: string) {
     if (!config) return
     setGuardando(true)
     try {
-      const datosCliente = { nombre: form.cliente, celular: form.celular, factura: form.factura, tipoDoc: form.tipoDoc, numDoc: form.numDoc, correo: form.correo }
-      const cliente: Cliente = form.clienteNuevo || !form.clienteId
-        ? await crearCliente(datosCliente)
-        : await actualizarCliente(form.clienteId, datosCliente)
-      // Si el registro falla, el cliente ya quedó creado: no volver a crearlo al reintentar.
-      setForm((f) => ({ ...f, clienteId: cliente.id, clienteNuevo: false }))
-
+      // El cliente queda solo en el lote (ya no hay lista de clientes en la app). Los lotes de antes conservan su cliente_id.
       const datos: RegistroDatos = {
-        codigo: form.codigo, clienteId: cliente.id, fecha: editaRecepcion ? form.fecha : existente!.fecha, cliente: cliente.nombre, celular: cliente.celular,
-        factura: cliente.factura, tipoDoc: cliente.tipoDoc, numDoc: cliente.numDoc, correo: cliente.correo,
-        pago: form.pago!, ...(editaRecepcion
+        codigo: form.codigo, clienteId: form.clienteId, fecha: editaRecepcion ? form.fecha : existente!.fecha,
+        cliente: form.cliente.trim(), celular: form.celular.replace(/\D/g, ''),
+        // «factura» ya no se pregunta: se conserva la del lote. El documento y el correo van siempre.
+        factura: form.factura, tipoDoc: form.tipoDoc, numDoc: form.numDoc.trim(), correo: form.correo.trim(),
+        pago: form.pago!, tipoFactura: form.tipoFactura, moneda: form.moneda,
+        tasaCambio: form.moneda === 'USD' ? parseTasa(form.tasa) : null, ...(editaRecepcion
           ? { proceso: form.proceso, kilos: k!, humedad: parseKg(form.humedad), densidad: parseKg(form.densidad) }
           : { proceso: existente!.proceso, kilos: existente!.kilos, humedad: existente!.humedad, densidad: existente!.densidad }), gramos: pideGramos ? g! : existente?.gramos ?? null, n340: form.n340, n500: form.n500, n2500: form.n2500, nDrip: form.nDrip, bolsas: form.bolsas,
         bolsasCliente: form.bolsasCliente, gramosTostado: pideBolsas ? parseKgAG(form.gramosTostado) : existente?.gramosTostado ?? null,
@@ -97,8 +95,8 @@ export function useRegistroForm(registroId?: string) {
       // La descripción del recibo se cambia mientras el lote está en Recibido; las de otras etapas se conservan.
       const descripciones = editaRecepcion ? { ...existente?.descripciones, Recibido: form.descripcion } : undefined
       const r = registroId
-        ? await actualizarRegistro(registroId, datos, config.precios, descripciones)
-        : await crearRegistro(datos, config.precios, descripciones)
+        ? await actualizarRegistro(registroId, datos, config.precios, config.siigo.tarifas, descripciones)
+        : await crearRegistro(datos, config.precios, config.siigo.tarifas, descripciones)
       await recargar()
       setAviso({ kind: 'ok', text: registroId ? `Cambios guardados en ${r.cliente}.` : `Lote ${r.codigo} guardado: ${r.cliente}. Está en ${r.etapa}.` })
       navigate(registroId ? `/registros/${r.id}` : '/')
@@ -110,7 +108,9 @@ export function useRegistroForm(registroId?: string) {
   }
 
   return {
-    form, set, tocar, errores, cobro, avisoCantidad, formMsg, guardando, guardar, editaRecepcion, pideGramos, pideBolsas, conCobro, existente,
+    /** Campos que aún tienen error (se muestren o no), para la lista de pendientes. */
+    faltan: Object.keys(todos) as CampoForm[],
+    form, set, tocar, errores, cobro, iva, totalUsd, avisoCantidad, formMsg, guardando, guardar, editaRecepcion, pideGramos, pideBolsas, conCobro, existente,
     llegada: existente?.llegada ?? null,
     precios: config?.precios ?? null,
     listo,

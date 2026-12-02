@@ -41,7 +41,7 @@ export type Database = {
           numero: number
           codigo: string
           user_id: string | null
-          cliente_id: string
+          cliente_id: string | null
           fecha: string
           cliente: string
           celular: string
@@ -81,10 +81,12 @@ export type Database = {
           reabierto_at: string | null
           siigo_factura_id: string | null
           siigo_factura: string | null
+          siigo_venta_id: string | null
+          siigo_venta: string | null
           siigo_error: string | null
-          siigo_bolsas: Array<{ codigo: string; nombre: string; cantidad: number; precio: number }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
+          siigo_bolsas: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
           /** Bolsas y drips de Siigo elegidos al recibir o empacar. */
-          bolsas: Array<{ codigo: string; nombre: string; cantidad: number; precio: number }>
+          bolsas: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }>
           /** Descripción de cada etapa: { "Trillado": "..." }. */
           descripciones: Partial<Record<Database['public']['Enums']['etapa_lote'], string>>
           /** Cuándo llegó a cada etapa (ISO). La anota un trigger al cambiar de etapa. */
@@ -101,6 +103,13 @@ export type Database = {
           subproducto_entregado: boolean
           foto_bascula_entrega: string | null
           entregado_at: string | null
+          /** Qué factura hace la contadora en Siigo. Vacío en los lotes de antes. */
+          tipo_factura: 'FV-1' | 'FV-2' | null
+          moneda: 'COP' | 'USD'
+          /** Pesos por dólar (solo en USD). */
+          tasa_cambio: number | null
+          /** Tarifas de IVA vigentes al guardar. Vacío en los lotes de antes. */
+          tarifas_iva: { torrefaccion?: number; empaque?: number; cafe_tostado?: number } | null
           created_at: string
           updated_at: string
         }
@@ -108,7 +117,7 @@ export type Database = {
           id?: string
           codigo?: string
           user_id?: string | null
-          cliente_id: string
+          cliente_id?: string | null
           fecha?: string
           cliente: string
           celular: string
@@ -146,9 +155,11 @@ export type Database = {
           reabierto_at?: string | null
           siigo_factura_id?: string | null
           siigo_factura?: string | null
+          siigo_venta_id?: string | null
+          siigo_venta?: string | null
           siigo_error?: string | null
-          siigo_bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
-          bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number }>
+          siigo_bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
+          bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }>
           descripciones?: Partial<Record<Database['public']['Enums']['etapa_lote'], string>>
           fechas_etapas?: Partial<Record<Database['public']['Enums']['etapa_lote'], string>>
           nivel_tueste?: Database['public']['Enums']['nivel_tueste'] | null
@@ -163,6 +174,10 @@ export type Database = {
           subproducto_entregado?: boolean
           foto_bascula_entrega?: string | null
           entregado_at?: string | null
+          tipo_factura?: 'FV-1' | 'FV-2' | null
+          moneda?: 'COP' | 'USD'
+          tasa_cambio?: number | null
+          tarifas_iva?: { torrefaccion?: number; empaque?: number; cafe_tostado?: number } | null
           created_at?: string
           updated_at?: string
         }
@@ -233,6 +248,40 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      pedidos: {
+        Row: {
+          id: string
+          numero: number
+          codigo: string
+          cliente: string
+          celular: string
+          detalle: string
+          para_cuando: string | null
+          estado: 'Pendiente' | 'Despachado'
+          despachado_at: string | null
+          despachado_por: string | null
+          created_at: string
+        }
+        /** No se inserta directo: el cliente usa la función crear_pedido. */
+        Insert: { estado?: 'Pendiente' | 'Despachado' }
+        Update: { estado?: 'Pendiente' | 'Despachado' }
+        Relationships: []
+      }
+      avisos_whatsapp: {
+        Row: {
+          unica: boolean
+          activo: boolean
+          celular: string | null
+          apikey: string | null
+          url_app: string | null
+          ultimo_envio: string | null
+          ultima_solicitud: number | null
+          updated_at: string
+        }
+        Insert: { activo?: boolean; celular?: string | null; apikey?: string | null; url_app?: string | null }
+        Update: { activo?: boolean; celular?: string | null; apikey?: string | null; url_app?: string | null }
+        Relationships: []
       }
       roles: {
         Row: { id: string; nombre: string; administrador: boolean; created_at: string }
@@ -349,6 +398,11 @@ export type Database = {
           siigo_direccion: string
           siigo_departamento: string
           siigo_ciudad: string
+          iva_torrefaccion: number
+          iva_empaque: number
+          iva_cafe_tostado: number
+          siigo_iva19_id: number | null
+          siigo_iva5_id: number | null
           created_at: string
           updated_at: string
         }
@@ -367,6 +421,11 @@ export type Database = {
           siigo_direccion?: string
           siigo_departamento?: string
           siigo_ciudad?: string
+          iva_torrefaccion?: number
+          iva_empaque?: number
+          iva_cafe_tostado?: number
+          siigo_iva19_id?: number | null
+          siigo_iva5_id?: number | null
           precio_lb?: number
           precio_340?: number
           precio_500?: number
@@ -388,12 +447,22 @@ export type Database = {
       }
     }
     Views: { [_ in never]: never }
-    Functions: { [_ in never]: never }
+    Functions: {
+      crear_pedido: {
+        Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null }
+        Returns: string
+      }
+      probar_aviso_whatsapp: { Args: Record<string, never>; Returns: number }
+      respuesta_aviso_whatsapp: {
+        Args: Record<string, never>
+        Returns: Array<{ enviado_at: string | null; codigo: number | null; respuesta: string | null }>
+      }
+    }
     Enums: {
       /** No es un enum de Postgres: es el check de rol_permisos.permiso. */
-      permiso: 'tablero' | 'nuevo_lote' | 'curvas' | 'historial' | 'clientes' | 'configuracion' | 'reportes' | 'administracion'
+      permiso: 'tablero' | 'nuevo_lote' | 'curvas' | 'historial' | 'clientes' | 'configuracion' | 'reportes' | 'administracion' | 'pedidos'
       tipo_documento: 'CC' | 'NIT'
-      forma_pago: 'Efectivo' | 'Banco' | 'Bold'
+      forma_pago: 'Efectivo' | 'Bancolombia' | 'Bold' | 'Crédito'
       proceso_cafe: 'Pergamino' | 'Natural' | 'Honey' | 'Cofermentado' | 'En almendra (en verde)'
       estado_envio: 'Pendiente' | 'Enviando' | 'Enviado' | 'Error'
       etapa_lote: 'Recibido' | 'Trillado' | 'Tostado' | 'Empacado' | 'Entregado'

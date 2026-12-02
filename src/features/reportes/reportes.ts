@@ -1,8 +1,9 @@
 // Cálculos del módulo de reportes. Todo sale de los lotes que ya carga la app (sin consultas aparte).
-import { fecha as fechaCorta } from '../../lib/format'
+import { fecha as fechaCorta, norm } from '../../lib/format'
 import { ETAPAS, pasaPorTrilla, yaEsta } from '../registros/etapas'
 import { PROCESOS, type Etapa, type Proceso, type Registro } from '../registros/types'
 import { calcularCobro, calcularMerma, calcularPerdidaTueste } from '../registros/utils'
+import { identificacion } from '../../../supabase/functions/_shared/siigoVenta'
 
 const DIA = 86_400_000
 
@@ -312,10 +313,12 @@ export function topClientes(registros: readonly Registro[], rango: Rango, cuanto
   const m = new Map<string, Parte & { lotes: number }>()
   for (const r of registros) {
     if (!enRango(r, rango)) continue
-    const c = m.get(r.clienteId) ?? { clave: r.clienteId, nombre: r.cliente, valor: 0, lotes: 0 }
+    // Por documento; los lotes de antes sin documento, por su cliente de la app o por el nombre.
+    const clave = identificacion(r.numDoc ?? '') || r.clienteId || `n:${norm(r.cliente)}`
+    const c = m.get(clave) ?? { clave, nombre: r.cliente, valor: 0, lotes: 0 }
     c.valor += r.kilos
     c.lotes += 1
-    m.set(r.clienteId, c)
+    m.set(clave, c)
   }
   return [...m.values()].sort((a, b) => b.valor - a.valor).slice(0, cuantos)
     .map(({ lotes, ...c }) => ({ ...c, detalle: `${lotes} ${lotes === 1 ? 'lote' : 'lotes'}` }))

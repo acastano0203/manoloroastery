@@ -1,7 +1,8 @@
 import { dec, kgDeG, money } from '../../lib/format'
-import type { Precios } from '../configuracion/types'
+import { desglosarIva, tarifaBolsa, type DesgloseIva } from '../../../supabase/functions/_shared/siigoVenta'
+import type { Precios, TarifasIva } from '../configuracion/types'
 import { pasaPorTrilla } from './etapas'
-import { UNIDADES, type CantidadBolsas, type Cobro, type Proceso, type Registro, type Unidad } from './types'
+import { UNIDADES, type CantidadBolsas, type Cobro, type Proceso, type Registro, type RegistroDatos, type Unidad } from './types'
 
 /**
  * Tamaños fijos de bolsas de los lotes de antes (n340…nDrip, con los precios de la configuración de entonces).
@@ -34,12 +35,37 @@ export function calcularCobro(r: CantidadBolsas & { gramos: number | null; gramo
     tostionTxt: money(tostion),
     bolsasTxt: money(bolsas),
     totalTxt: money(total),
-    fLibras: `${kgDeG(g)} kg ${base === 'tostado' ? 'tostado' : 'en almendra'} × 2`,
+    // Una libra son 500 g: los gramos ÷ 500 dan las libras.
+    fLibras: `${dec(g, 0)} g ${base === 'tostado' ? 'tostado' : 'en almendra'} ÷ 500`,
     fTostion: dec(libras, 2) + ' lb × ' + money(precios.lb),
     fBolsas: nb + (nb === 1 ? ' unidad' : ' unidades'),
-    fTotal: `${kgDeG(g)} kg ${base === 'tostado' ? 'tostado' : 'en almendra'} × 2 = ${dec(libras, 2)} lb × ${money(precios.lb)} + bolsas y drips ${money(bolsas)}`,
+    fTotal: `${dec(g, 0)} g ${base === 'tostado' ? 'tostado' : 'en almendra'} ÷ 500 = ${dec(libras, 2)} lb × ${money(precios.lb)} + bolsas y drips ${money(bolsas)}`,
   }
 }
+
+/**
+ * IVA del cobro. Los precios lo traen incluido: no cambia el total, solo lo parte en base e IVA por tarifa.
+ * Torrefacción con su tarifa; bolsas de Siigo según su tipo (empaque o café tostado); las de antes y los drips, empaque.
+ */
+export function ivaDelCobro(r: CantidadBolsas, c: Cobro, precios: Precios, t: TarifasIva): DesgloseIva {
+  return desglosarIva([
+    { valor: c.tostion, tarifa: t.torrefaccion },
+    ...BOLSAS.map((b) => ({ valor: r[b.n] * precios[b.p], tarifa: t.empaque })),
+    ...(r.bolsas ?? []).map((b) => ({ valor: b.cantidad * b.precio, tarifa: tarifaBolsa(b, t) })),
+  ])
+}
+
+/**
+ * Tarifas con que se muestra el IVA de un lote: las que guardó el lote. Los de antes no tienen:
+ * si no se han enviado, las de la configuración (con esas se van a cotizar); si ya se enviaron, ninguna
+ * (se cotizaron sin IVA).
+ */
+export const tarifasDelLote = (r: Pick<Registro, 'tarifasIva' | 'estado'>, config: TarifasIva | null | undefined): TarifasIva | null =>
+  r.tarifasIva ?? (r.estado === 'Enviado' ? null : config ?? null)
+
+/** Valor en dólares, o null si el lote no es en USD o no tiene tasa. */
+export const enDolares = (pesos: number, r: Pick<RegistroDatos, 'moneda' | 'tasaCambio'>) =>
+  r.moneda === 'USD' && r.tasaCambio && r.tasaCambio > 0 ? Math.round((pesos / r.tasaCambio) * 100) / 100 : null
 
 /** Lo que se le quita al café al trillar: la cáscara en el natural, el pergamino en los demás. */
 export const capaTrilla = (proceso: Proceso) => (proceso === 'Natural' ? 'cáscara' : 'pergamino')

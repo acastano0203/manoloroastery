@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Tostion } from '../../tostiones/types'
 import type { Registro } from '../types'
 import { construirReporteLote } from './reportePdf'
 
@@ -29,5 +30,21 @@ describe('reporte del lote en PDF', () => {
     expect(t).not.toContain('Trillado y tostado')
     expect(t).not.toContain('Total')
     expect(t).toContain('El cobro se estima al tostar')
+  })
+
+  it('agrega una página con la curva de cada bache manual; los del PDF del tostador solo se mencionan', () => {
+    const bache = (id: string, origen: string, segundos: number[]) => ({
+      id, loteId: 'x', origen, gramosVerde: 11500, tempCarga: 200, aireInicial: 25, llamaInicial: 100,
+      secadoSeg: null, crackSeg: null, descargaSeg: null, notas: null, creadaAt: '2026-10-20T10:00:00Z',
+      lecturas: segundos.map((s, i) => ({ id: `${id}-${i}`, tostionId: id, segundo: s, tempGrano: 150 + i * 10, aire: null, llama: null })),
+    }) as unknown as Tostion
+    const t = new TextDecoder('latin1').decode(construirReporteLote(base, [
+      bache('a', 'manual', [0, 60, 120]), bache('b', 'automatica', []), bache('c', 'manual', []),
+    ]))
+    expect(t).toContain('/Count 2')
+    expect(t).toContain('Bache 1')
+    expect(t).toContain('Curva de temperatura')
+    expect(t).toContain('bache 1 en las p')
+    expect(t).toContain('bache 2\\): se descarga en la app') // en el PDF el paréntesis va escapado
   })
 })

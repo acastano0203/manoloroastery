@@ -69,7 +69,7 @@ describe('Administración', () => {
     const rol = screen.getByRole('region', { name: 'Rol Tostador' })
     const menus = within(rol).getByRole('group', { name: 'Qué menús ve' })
     const nombres = within(menus).getAllByRole('checkbox').map((c) => c.closest('label')!.querySelector('.font-semibold')!.textContent)
-    expect(nombres.slice(0, 1).concat(nombres.slice(-4))).toEqual(['Registros', 'Reportes', 'Clientes', 'Configuración', 'Administración'])
+    expect(nombres.slice(0, 1).concat(nombres.slice(-3))).toEqual(['Registros', 'Reportes', 'Configuración', 'Administración'])
     // Tostador tiene tablero y curvas: Registros marcado a medias, con sus opciones abajo.
     const registros = within(rol).getByRole('checkbox', { name: /^Registros/ }) as HTMLInputElement
     expect(registros.checked).toBe(true)

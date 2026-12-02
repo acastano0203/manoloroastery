@@ -1,6 +1,6 @@
 // Reporte de una tostión en PDF (A4, 595×842 pt): datos, curva de temperaturas, aire y llama, y tabla de lecturas.
 import { ancho, armarPdf, escapar, rgb } from '../../../lib/pdf'
-import { dec, fecha, miles } from '../../../lib/format'
+import { dec, fecha } from '../../../lib/format'
 import { NEGOCIO } from '../../remision/negocio'
 import type { Registro } from '../../registros/types'
 import { COLORES } from '../colores'
@@ -26,7 +26,12 @@ interface Datos {
   numero: number
 }
 
-export function construirReporteTostion({ r, t, numero }: Datos): Uint8Array<ArrayBuffer> {
+export function construirReporteTostion(d: Datos): Uint8Array<ArrayBuffer> {
+  return armarPdf(paginaTostion(d), W, H)
+}
+
+/** Contenido de la página de un bache (también va al final del reporte del lote). */
+export function paginaTostion({ r, t, numero }: Datos): string {
   const lecturas = lecturasCompletas(t)
   const fases = fasesTostion(t)
   const fase = (f: Fase) => (f.pct === null ? '—' : `${dec(f.pct, 1)} % (${mmss(f.seg!)})`)
@@ -43,7 +48,7 @@ export function construirReporteTostion({ r, t, numero }: Datos): Uint8Array<Arr
 
   // Datos
   const datos: Array<[string, string]> = [
-    ['Cliente', r.cliente], ['Proceso', r.proceso], ['Café verde', `${miles(t.gramosVerde)} g`],
+    ['Cliente', r.cliente], ['Proceso', r.proceso], ['Café verde', `${dec(t.gramosVerde / 1000, 2)} kg`],
     ['Temp. de carga', t.tempCarga === null ? '—' : `${dec(t.tempCarga, 1)} °C`],
     ['Aire inicial', t.aireInicial === null ? '—' : `${t.aireInicial} %`], ['Llama inicial', t.llamaInicial === null ? '—' : `${t.llamaInicial} %`],
     ['Fin de secado', t.secadoSeg === null ? '—' : mmss(t.secadoSeg)], ['Primer crack', t.crackSeg === null ? '—' : mmss(t.crackSeg)],
@@ -139,5 +144,5 @@ export function construirReporteTostion({ r, t, numero }: Datos): Uint8Array<Arr
   if (lecturas.length > porColumna * 2) o += T(L, 24, `Y ${lecturas.length - porColumna * 2} lecturas más (ver en la app).`, 8, false, gris)
   if (t.notas) o += T(L, 40, `Notas: ${t.notas}`, 8.5, false, gris)
 
-  return armarPdf(o, W, H)
+  return o
 }

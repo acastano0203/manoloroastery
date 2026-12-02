@@ -1,7 +1,10 @@
 // Reporte de un lote en PDF (A4, 595×842 pt): cliente, los datos de cada etapa por la que ya pasó y el cobro.
+// Después, una página con la curva de cada bache registrado a mano.
 import { ancho, armarPdf, escapar, rgb } from '../../../lib/pdf'
 import { cel, dec, fecha, hoyISO, kg, kgDeG, miles } from '../../../lib/format'
 import { NEGOCIO } from '../../remision/negocio'
+import { paginaTostion } from '../../tostiones/services/reportePdf'
+import type { Tostion } from '../../tostiones/types'
 import { yaEsta } from '../etapas'
 import type { Registro } from '../types'
 import { almacenHasta, calcularCobro, calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas } from '../utils'
@@ -35,9 +38,9 @@ function secciones(r: Registro): Seccion[] {
       titulo: 'Cliente',
       datos: [
         ['Nombre', r.cliente], ['Celular', cel(r.celular)],
-        ['Factura electrónica', r.factura ? `Sí · ${r.tipoDoc} ${r.numDoc || 'falta'}` : 'No'],
+        ['Documento', `${r.tipoDoc} ${r.numDoc || 'falta'}`],
       ],
-      largos: r.factura && r.correo ? [['Correo', r.correo]] : [],
+      largos: r.correo ? [['Correo', r.correo]] : [],
     },
     {
       titulo: 'Recibido',
@@ -87,7 +90,7 @@ function secciones(r: Registro): Seccion[] {
   return s
 }
 
-export function construirReporteLote(r: Registro): Uint8Array<ArrayBuffer> {
+export function construirReporteLote(r: Registro, tostiones: readonly Tostion[] = []): Uint8Array<ArrayBuffer> {
   let o = ''
 
   // Encabezado
@@ -141,6 +144,16 @@ export function construirReporteLote(r: Registro): Uint8Array<ArrayBuffer> {
     o += T(L, y, 'El cobro se estima al tostar y queda con el peso tostado al empacar.', 9, false, gris)
   }
 
+  // Curvas: las manuales van en páginas aparte; las automáticas son un PDF del tostador que se descarga en la app.
+  const numero = (t: Tostion) => tostiones.indexOf(t) + 1
+  const manuales = tostiones.filter((t) => t.origen === 'manual' && t.lecturas.length > 0)
+  const automaticas = tostiones.filter((t) => t.origen !== 'manual')
+  const notas = [
+    manuales.length ? `Curva de tostión: ${manuales.length === 1 ? 'bache' : 'baches'} ${manuales.map(numero).join(', ')} en las páginas siguientes.` : '',
+    automaticas.length ? `Curva del tostador en PDF (${automaticas.length === 1 ? 'bache' : 'baches'} ${automaticas.map(numero).join(', ')}): se descarga en la app.` : '',
+  ].filter(Boolean)
+  notas.forEach((n, i) => { o += T(L, 44 + (notas.length - 1 - i) * 12, n, 8.5, false, gris) })
+
   o += T(L, 30, `Generado el ${fecha(hoyISO(), true)}.`, 8, false, gris)
-  return armarPdf(o, W, H)
+  return armarPdf([o, ...manuales.map((t) => paginaTostion({ r, t, numero: numero(t) }))], W, H)
 }

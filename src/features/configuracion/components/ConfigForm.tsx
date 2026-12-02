@@ -9,6 +9,7 @@ import { miles } from '../../../lib/format'
 import { useConfig } from '../hooks/useConfig'
 import { PrecioInput } from './PrecioInput'
 import { SiigoAjustes } from './SiigoAjustes'
+import { AvisosWhatsapp } from '../../pedidos/components/AvisosWhatsapp'
 import { SiigoConexion } from './SiigoConexion'
 
 const num = (v: string) => Number(v.replace(/\D/g, '')) || 0
@@ -58,6 +59,7 @@ export function ConfigForm() {
         </Button>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       </Card>
+      <AvisosWhatsapp />
       <SiigoConexion />
       <SiigoAjustes config={config} />
     </main>

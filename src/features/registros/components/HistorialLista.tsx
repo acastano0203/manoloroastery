@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button } from '../../../components/ui/Button'
 import { buttonClass } from '../../../components/ui/buttonClass'
 import { Icon } from '../../../components/ui/Icon'
+import { cx } from '../../../lib/cx'
 import { fecha, hoyISO, money } from '../../../lib/format'
-import { useRegistros } from '../hooks/useRegistros'
+import { useFacturasSiigo, type EstadoFactura } from '../hooks/useFacturasSiigo'
 import type { Registro } from '../types'
 import { calcularCobro } from '../utils'
 
@@ -22,9 +21,22 @@ function dia(iso: string) {
 
 const totalDia = (lista: Registro[]) => money(lista.reduce((s, r) => s + calcularCobro(r, r.precios).total, 0))
 
-/** Lotes enviados agrupados por día: tabla en escritorio, tarjetas en celular. Cada uno se comparte o se reabre. */
+/** Factura de Siigo del lote: su número, «Pendiente de factura» o si aún se consulta. */
+function Factura({ e }: { e: EstadoFactura }) {
+  if (e.tipo === 'sin_cotizacion') return <span className="text-pizarra-suave">—</span>
+  if (e.tipo === 'consultando') return <span className="text-pizarra-suave">Consultando…</span>
+  if (e.tipo === 'sin_consultar') return <span className="text-pizarra-suave" title={e.error}>No se pudo consultar</span>
+  return (
+    <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold',
+      e.tipo === 'facturado' ? 'bg-verde-menta text-verde-botella' : 'bg-amber-100 text-amber-800')}>
+      {e.tipo === 'facturado' ? e.nombre : 'Pendiente de factura'}
+    </span>
+  )
+}
+
+/** Lotes enviados agrupados por día: tabla en escritorio, tarjetas en celular. Muestra si ya se facturó en Siigo. */
 export function HistorialLista({ grupos, vacioTxt }: Props) {
-  const [porReabrir, setPorReabrir] = useState<Registro | null>(null)
+  const factura = useFacturasSiigo(grupos.flatMap(([, lista]) => lista))
 
   if (!grupos.length) {
     return <div className="rounded-xl border border-dashed border-linea-oscuro px-4 py-8 text-center text-pizarra-suave">{vacioTxt}</div>
@@ -37,6 +49,8 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
           <thead>
             <tr className="bg-rocio-claro text-sm text-pizarra">
               <th className="px-4 py-3 font-semibold">Lote</th>
+              <th className="px-4 py-3 font-semibold">Cotización</th>
+              <th className="px-4 py-3 font-semibold">Factura</th>
               <th className="px-4 py-3 font-semibold">Cliente</th>
               <th className="px-4 py-3 text-right font-semibold">Libras</th>
               <th className="px-4 py-3 text-right font-semibold">Total</th>
@@ -47,7 +61,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
           {grupos.map(([iso, lista]) => (
             <tbody key={iso}>
               <tr className="border-t border-linea bg-rocio">
-                <th colSpan={6} scope="colgroup" className="px-4 py-2 text-left text-sm font-semibold text-pizarra">
+                <th colSpan={8} scope="colgroup" className="px-4 py-2 text-left text-sm font-semibold text-pizarra">
                   {dia(iso)} <span className="font-normal text-pizarra-suave">· {lista.length} {lista.length === 1 ? 'lote' : 'lotes'} · {totalDia(lista)}</span>
                 </th>
               </tr>
@@ -56,6 +70,8 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                 return (
                   <tr key={r.id} className="border-t border-linea hover:bg-rocio-claro/60">
                     <td className="px-4 py-3 text-sm font-semibold text-pizarra-suave">{r.codigo}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-sm text-pizarra">{r.siigoFactura ?? '—'}</td>
+                    <td className="px-4 py-3 text-sm"><Factura e={factura(r)} /></td>
                     <td className="px-4 py-3">
                       <Link to={`/registros/${r.id}`} className="font-semibold text-bosque underline decoration-verde-salvia underline-offset-[3px]">{r.cliente}</Link>
                       {r.almacenamiento && <span className="ml-2 rounded-full bg-verde-menta px-2 py-0.5 text-xs font-semibold text-verde-botella">Almacenado</span>}
@@ -69,10 +85,6 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                           <Icon name="compartir" size={18} />
                           Remisión
                         </Link>
-                        <Button variant="outline" size="sm" onClick={() => setPorReabrir(r)}>
-                          <Icon name="atras" size={18} />
-                          Reabrir
-                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -99,18 +111,15 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                       <span className="whitespace-nowrap text-[17px] font-bold tabular-nums">{c.totalTxt}</span>
                     </span>
                     <span className="text-[15px] text-pizarra-suave tabular-nums">
-                      {r.codigo} · {c.librasTxt} · {r.pago ?? 'Sin dato'}{r.almacenamiento && ' · Almacenado'}
+                      {r.codigo}{r.siigoFactura && ` · Cotización ${r.siigoFactura}`} · {c.librasTxt} · {r.pago ?? 'Sin dato'}{r.almacenamiento && ' · Almacenado'}
                     </span>
                   </Link>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <Factura e={factura(r)} />
                     <Link to={`/registros/${r.id}/remision`} className={buttonClass('outline', 'md')}>
                       <Icon name="compartir" size={18} />
                       Remisión
                     </Link>
-                    <Button variant="outline" size="md" onClick={() => setPorReabrir(r)}>
-                      <Icon name="atras" size={18} />
-                      Reabrir
-                    </Button>
                   </div>
                 </div>
               )
@@ -119,50 +128,6 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
         ))}
       </div>
 
-      {porReabrir && <ConfirmarReabrir r={porReabrir} onCerrar={() => setPorReabrir(null)} />}
     </>
-  )
-}
-
-/** Confirmación antes de reabrir: el lote ya está en contabilidad. */
-function ConfirmarReabrir({ r, onCerrar }: { r: Registro; onCerrar: () => void }) {
-  const { reabrir } = useRegistros()
-  const idTitulo = useId()
-  const caja = useRef<HTMLDivElement>(null)
-  const [reabriendo, setReabriendo] = useState(false)
-
-  useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
-    document.addEventListener('keydown', alTeclear)
-    caja.current?.focus()
-    return () => document.removeEventListener('keydown', alTeclear)
-  }, [onCerrar])
-
-  async function confirmar() {
-    setReabriendo(true)
-    await reabrir(r)
-    onCerrar()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
-      <div ref={caja} role="alertdialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1}
-        className="flex w-full max-w-[460px] flex-col gap-4 rounded-t-2xl bg-white p-5 outline-none sm:rounded-2xl">
-        <h2 id={idTitulo} className="m-0 text-xl font-bold">¿Reabrir {r.codigo} de {r.cliente}?</h2>
-        <ul className="m-0 flex flex-col gap-1.5 pl-5 text-[15px] text-pizarra">
-          <li>Vuelve al tablero en <strong>Entregado</strong>, pendiente de enviar.</li>
-          <li>Podrás editarlo o devolverlo a una etapa anterior.</li>
-          <li>Ya está en contabilidad: después de modificarlo hay que <strong>enviarlo otra vez</strong>. Al reenviarlo se actualiza su cotización en Siigo (si contabilidad ya la facturó, avísale).</li>
-        </ul>
-        <div className="grid grid-cols-[1fr_2fr] gap-2">
-          <Button variant="outline" size="xl" onClick={onCerrar}>Cancelar</Button>
-          <Button size="xl" onClick={() => void confirmar()} disabled={reabriendo} className="font-bold">
-            {reabriendo ? 'Reabriendo…' : 'Sí, reabrir'}
-          </Button>
-        </div>
-      </div>
-    </div>
   )
 }

@@ -52,8 +52,8 @@ export function ConPermiso({ p, lotes, admin, children }: ConPermisoProps) {
 export function InicioSegunRol({ children }: { children: ReactNode }) {
   const { veLotes, puede } = usePermisos()
   if (veLotes) return <>{children}</>
+  if (puede('pedidos')) return <Navigate to="/pedidos" replace />
   if (puede('reportes')) return <Navigate to="/reportes" replace />
-  if (puede('clientes')) return <Navigate to="/clientes" replace />
   if (puede('configuracion')) return <Navigate to="/configuracion" replace />
   if (puede('administracion')) return <Navigate to="/administracion" replace />
   return <ConPermiso lotes>{children}</ConPermiso>

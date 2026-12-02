@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '../../../../components/ui/Button'
 import { FieldError } from '../../../../components/ui/FieldError'
 import { Icon } from '../../../../components/ui/Icon'
@@ -9,7 +9,7 @@ import { nivel, quedanTxt } from '../../../configuracion/inventario'
 import type { Precios } from '../../../configuracion/types'
 import type { FormRegistro } from '../../formulario'
 import type { RegistroFormApi } from '../../hooks/useRegistroForm'
-import type { BolsaLote, CantidadBolsas } from '../../types'
+import { TIPOS_BOLSA, type BolsaLote, type CantidadBolsas, type TipoBolsa } from '../../types'
 import { BOLSAS, calcularPerdidaTueste, describirBolsas } from '../../utils'
 
 /** Lo que se anota al empacar, tal cual se escribe (el peso como texto). */
@@ -48,21 +48,26 @@ function Contador({ nombre, cantidad, quitar, agregar }: { nombre: string; canti
  */
 export function BolsasContadores({ valores, cambiar, precios, sinBolsa }: ContadoresProps) {
   const { productos, error, cargando, actualizar } = useBolsasSiigo()
+  const idSufijo = useId()
   const elegidas = valores.bolsas ?? []
   const viejas = BOLSAS.filter((b) => valores[b.n] > 0 && (!sinBolsa || !b.bolsa))
   const disponible = (codigo: string) => productos?.find((p) => p.codigo === codigo)?.disponible ?? null
   const libres = (productos ?? []).filter((p) => !elegidas.some((b) => b.codigo === p.codigo))
-  const grupos = [
-    { titulo: 'Bolsas y drips', lista: libres.filter((p) => esBolsaODrip(p.nombre)) },
-    { titulo: 'Otros productos con inventario', lista: libres.filter((p) => !esBolsaODrip(p.nombre)) },
-  ].filter((g) => g.lista.length)
+  // Dos listas: café tostado (y demás productos) al 5 %, y bolsas y drips al 19 %. El tipo se puede cambiar después.
+  const listas = [
+    { id: `agregar-cafe${idSufijo}`, titulo: 'Agregar café tostado de Siigo', tipo: 'cafe_tostado' as const, lista: libres.filter((p) => !esBolsaODrip(p.nombre)) },
+    { id: `agregar-bolsa${idSufijo}`, titulo: 'Agregar bolsa o drip de Siigo', tipo: 'empaque' as const, lista: libres.filter((p) => esBolsaODrip(p.nombre)) },
+  ]
 
   const fijar = (codigo: string, cantidad: number) =>
     cambiar({ bolsas: cantidad > 0 ? elegidas.map((b) => (b.codigo === codigo ? { ...b, cantidad } : b)) : elegidas.filter((b) => b.codigo !== codigo) })
+  // El tipo decide el IVA: empaque 19 %, café tostado 5 %.
+  const fijarTipo = (codigo: string, tipo: TipoBolsa) =>
+    cambiar({ bolsas: elegidas.map((b) => (b.codigo === codigo ? { ...b, tipo } : b)) })
 
-  function agregar(codigo: string) {
+  function agregar(codigo: string, tipo: TipoBolsa) {
     const p = productos?.find((x) => x.codigo === codigo)
-    if (p) cambiar({ bolsas: [...elegidas, { codigo: p.codigo, nombre: p.nombre, cantidad: 1, precio: p.precio }] })
+    if (p) cambiar({ bolsas: [...elegidas, { codigo: p.codigo, nombre: p.nombre, cantidad: 1, precio: p.precio, tipo }] })
   }
 
   return (
@@ -83,28 +88,33 @@ export function BolsasContadores({ valores, cambiar, precios, sinBolsa }: Contad
             <span className="break-words text-[17px] font-semibold">{b.nombre}</span>
             <span className="text-sm text-pizarra-suave">{money(b.precio)} c/u · {b.codigo}</span>
             <EnBodega quedan={disponible(b.codigo)} />
+            <label className="mt-1.5 flex flex-col gap-1 text-[13px] font-semibold text-pizarra">
+              Se factura como
+              <select value={b.tipo ?? 'empaque'} onChange={(e) => fijarTipo(b.codigo, e.target.value as TipoBolsa)}
+                className="h-10 max-w-full rounded-lg border border-verde-salvia bg-white px-2 text-[15px] font-normal">
+                {TIPOS_BOLSA.map((t) => <option key={t.tipo} value={t.tipo}>{t.nombre}</option>)}
+              </select>
+            </label>
           </div>
           <Contador nombre={b.nombre} cantidad={b.cantidad} quitar={() => fijar(b.codigo, b.cantidad - 1)} agregar={() => fijar(b.codigo, b.cantidad + 1)} />
         </div>
       ))}
-      <div className="flex flex-col gap-2 px-4 py-3.5">
-        <label htmlFor="agregar-bolsa" className="text-[15px] font-semibold">Agregar bolsa o drip de Siigo</label>
-        <div className="flex gap-2">
-          <select id="agregar-bolsa" value="" disabled={!productos?.length} onChange={(e) => agregar(e.target.value)}
-            className="h-14 min-w-0 flex-1 rounded-xl border border-verde-salvia bg-white px-3 text-[16px]">
-            <option value="">{cargando && !productos ? 'Cargando de Siigo…' : 'Elige un producto'}</option>
-            {grupos.map((g) => (
-              <optgroup key={g.titulo} label={g.titulo}>
-                {g.lista.map((p) => (
-                  <option key={p.codigo} value={p.codigo}>{p.nombre} · {money(p.precio)} · {quedanTxt(p.disponible).toLowerCase()}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <Button variant="outline" size="lg" onClick={actualizar} disabled={cargando} aria-label="Actualizar la lista de Siigo">
-            {cargando ? '…' : 'Actualizar'}
-          </Button>
-        </div>
+      <div className="flex flex-col gap-3 px-4 py-3.5">
+        {listas.map((g) => (
+          <div key={g.id} className="flex flex-col gap-2">
+            <label htmlFor={g.id} className="text-[15px] font-semibold">{g.titulo}</label>
+            <select id={g.id} value="" disabled={!g.lista.length} onChange={(e) => agregar(e.target.value, g.tipo)}
+              className="h-14 min-w-0 rounded-xl border border-verde-salvia bg-white px-3 text-[16px]">
+              <option value="">{cargando && !productos ? 'Cargando de Siigo…' : g.lista.length ? 'Elige un producto' : 'No hay productos'}</option>
+              {g.lista.map((p) => (
+                <option key={p.codigo} value={p.codigo}>{p.nombre} · {money(p.precio)} · {quedanTxt(p.disponible).toLowerCase()}</option>
+              ))}
+            </select>
+          </div>
+        ))}
+        <Button variant="outline" size="lg" onClick={actualizar} disabled={cargando} className="self-start">
+          {cargando ? 'Actualizando…' : 'Actualizar la lista de Siigo'}
+        </Button>
         {error && <FieldError>No se pudo cargar la lista de Siigo. {error}</FieldError>}
       </div>
     </div>
@@ -236,15 +246,9 @@ function BolsasTarjeta({ valores, cambiar, precios }: BolsasProps) {
   )
 }
 
-/** Bolsas y drips al recibir el café: se pueden cambiar después, al empacar. */
+/** Bolsas y drips al recibir el café: se pueden cambiar después, al empacar. (El título lo pone la sección.) */
 export function BolsasRecepcion({ f }: { f: RegistroFormApi }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="m-0 text-lg font-bold">Bolsas y drips</h2>
-      <p className="m-0 -mt-1 text-[15px] text-pizarra-suave">Cómo quiere el cliente su café. Al empacar se puede cambiar.</p>
-      <BolsasCampos valores={f.form} cambiar={f.set} precios={f.precios} />
-    </section>
-  )
+  return <BolsasCampos valores={f.form} cambiar={f.set} precios={f.precios} />
 }
 
 /**
@@ -254,15 +258,14 @@ export function BolsasRecepcion({ f }: { f: RegistroFormApi }) {
 export function BolsasEntrega({ f }: { f: RegistroFormApi }) {
   const viejas = BOLSAS.some((b) => f.form[b.n] > 0 && (!f.form.bolsasCliente || !b.bolsa))
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="m-0 text-lg font-bold">Bolsas y drips</h2>
+    <div className="flex flex-col gap-3">
       {viejas && (
         <p role="alert" className="m-0 rounded-xl bg-amber-100 px-4 py-3 text-[15px] text-amber-900">
           Este lote tiene bolsas de antes de Siigo. Bájalas a 0 con − y elige las mismas de la lista de Siigo para poder enviarlo.
         </p>
       )}
       <BolsasCampos valores={f.form} cambiar={f.set} precios={f.precios} />
-    </section>
+    </div>
   )
 }
 
@@ -271,13 +274,12 @@ export function BolsasSelector({ f }: { f: RegistroFormApi }) {
   const { form, set, tocar, errores, precios } = f
   const g = parseKgAG(form.gramos)
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="m-0 text-lg font-bold">Empaque</h2>
+    <div className="flex flex-col gap-3">
       <EmpaqueCampos idTostado="gramosTostado" idSobrante="gramosSobrante" valores={form}
         cambiar={(p) => { set(p); if ('gramosTostado' in p) tocar('gramosTostado'); if ('gramosSobrante' in p) tocar('gramosSobrante') }}
         precios={precios} gramosAlmendra={g && g > 0 ? g : null} errorTostado={errores.gramosTostado} onBlurTostado={() => tocar('gramosTostado')}
         errorSobrante={errores.gramosSobrante} onBlurSobrante={() => tocar('gramosSobrante')} />
       <p className="m-0 text-sm text-pizarra-suave">Los precios de las bolsas son los de Siigo.</p>
-    </section>
+    </div>
   )
 }

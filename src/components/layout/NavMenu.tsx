@@ -6,10 +6,9 @@ import { Icon, type IconName } from '../ui/Icon'
 type Permisos = ReturnType<typeof usePermisos>
 
 const ITEMS: Array<{ to: string; label: string; icon: IconName; activo: (path: string) => boolean; ve: (u: Permisos) => boolean }> = [
-  { to: '/', label: 'Registros', icon: 'lista', activo: (p) => p === '/' || (p.startsWith('/registros/') && !p.endsWith('/editar')), ve: (u) => u.veLotes },
-  { to: '/nuevo', label: 'Nuevo lote', icon: 'nuevo', activo: (p) => p === '/nuevo' || p.endsWith('/editar'), ve: (u) => u.puede('nuevo_lote') },
+  { to: '/', label: 'Registros', icon: 'lista', activo: (p) => p === '/' || p === '/nuevo' || p.startsWith('/registros/'), ve: (u) => u.veLotes },
+  { to: '/pedidos', label: 'Pedidos', icon: 'pedido', activo: (p) => p.startsWith('/pedidos'), ve: (u) => u.puede('pedidos') },
   { to: '/reportes', label: 'Reportes', icon: 'grafica', activo: (p) => p.startsWith('/reportes'), ve: (u) => u.puede('reportes') },
-  { to: '/clientes', label: 'Clientes', icon: 'usuarios', activo: (p) => p.startsWith('/clientes'), ve: (u) => u.puede('clientes') },
   { to: '/configuracion', label: 'Configuración', icon: 'config', activo: (p) => p.startsWith('/configuracion'), ve: (u) => u.puede('configuracion') },
   { to: '/administracion', label: 'Administración', icon: 'escudo', activo: (p) => p.startsWith('/administracion'), ve: (u) => u.puede('administracion') },
 ]

@@ -1,72 +1,91 @@
+import { useMemo, useState } from 'react'
 import { Button } from '../../../../components/ui/Button'
 import { CelularInput } from '../../../../components/ui/CelularInput'
 import { Field } from '../../../../components/ui/Field'
 import { FieldError } from '../../../../components/ui/FieldError'
 import { TextInput } from '../../../../components/ui/TextInput'
-import { cx } from '../../../../lib/cx'
-import { cel } from '../../../../lib/format'
-import { useClientes } from '../../../clientes/hooks/useClientes'
-import type { Cliente } from '../../../clientes/types'
+import { identificacion } from '../../../../../supabase/functions/_shared/siigoVenta'
+import { useClientesSiigo } from '../../../configuracion/hooks/useClientesSiigo'
+import { clientesDeLotes } from '../../cliente'
 import type { RegistroFormApi } from '../../hooks/useRegistroForm'
-import { ClienteBuscador } from './ClienteBuscador'
+import { useRegistros } from '../../hooks/useRegistros'
+import { ClienteBuscador, Etiqueta, type OpcionCliente } from './ClienteBuscador'
 
-/** Cliente del registro: buscar/crear, y luego nombre y celular editables. */
+type Origen = 'siigo' | 'lotes' | 'nuevo'
+
+/**
+ * Cliente del lote: se busca en Siigo y en los lotes anteriores (o se escribe uno nuevo), y luego nombre y celular
+ * quedan editables. Todo se guarda en el lote; el cliente que no está en Siigo se crea allá al enviar la cotización.
+ */
 export function ClienteCampos({ f }: { f: RegistroFormApi }) {
-  const { clientes } = useClientes()
+  const { registros } = useRegistros()
+  const deLotes = useMemo(() => clientesDeLotes(registros), [registros])
+  const siigo = useClientesSiigo()
   const { form, set, tocar, errores } = f
+  const [origen, setOrigen] = useState<Origen | null>(null)
   const elegido = Boolean(form.clienteId || form.clienteNuevo)
-  const guardado = clientes.find((k) => k.id === form.clienteId)
+  const id = identificacion(form.numDoc)
+  const enSiigo = Boolean(id && siigo.clientes?.some((s) => s.identificacion === id))
 
-  const elegir = (k: Cliente) => {
-    set({ clienteId: k.id, clienteNuevo: false, cliente: k.nombre, celular: cel(k.celular).replace('+57 ', ''),
-      factura: k.factura, tipoDoc: k.tipoDoc, numDoc: k.numDoc, correo: k.correo })
+  // Lo de Siigo manda (nombre y documento); lo que le falte (celular, correo) sale del último lote.
+  const elegir = (o: OpcionCliente) => {
+    const { lote: l, siigo: s } = o
+    setOrigen(s ? 'siigo' : 'lotes')
+    set({ clienteId: null, clienteNuevo: true, cliente: o.nombre, celular: o.celular, factura: false,
+      tipoDoc: s?.tipoDoc ?? l?.tipoDoc ?? 'CC', numDoc: s?.numDoc || l?.numDoc || '', correo: l?.correo || s?.correo || '' })
     tocar('cliente')
   }
   const crear = (texto: string) => {
     const d = texto.replace(/\D/g, '')
+    setOrigen('nuevo')
     set({ clienteId: null, clienteNuevo: true, cliente: d.length >= 7 ? '' : texto, celular: d.length >= 7 ? d : '',
       factura: false, numDoc: '', correo: '' })
   }
 
+  const estado = origen === 'siigo' ? 'Viene de Siigo.'
+    : origen === 'lotes' ? 'Datos de su último lote.'
+    : origen === 'nuevo' ? 'Cliente nuevo.'
+    : 'Cliente del lote.'
+  const crearEnSiigo = elegido && !enSiigo && !siigo.cargando && !siigo.error && siigo.clientes
+    ? ' Aún no está en Siigo: se crea allá al enviar la cotización.' : ''
+
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label htmlFor={elegido ? 'cliente' : 'buscar-cliente'} className="text-[15px] font-semibold">Cliente</label>
+        <label htmlFor={elegido ? 'cliente' : 'buscar-cliente'} className="text-[15px] font-semibold">
+          {elegido ? 'Nombre del cliente' : 'Buscar cliente'}
+        </label>
         {!elegido && (
-          <ClienteBuscador clientes={clientes} error={errores.cliente} onElegir={elegir} onCrear={crear} onBlur={() => tocar('cliente')} />
+          <ClienteBuscador deLotes={deLotes} siigo={siigo} error={errores.cliente}
+            onElegir={elegir} onCrear={crear} onBlur={() => tocar('cliente')} />
         )}
         {elegido && (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-verde-salvia bg-white py-3 pl-4 pr-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold',
-                  form.clienteNuevo ? 'bg-amber-100 text-amber-800' : 'bg-verde-menta text-verde-botella')}>
-                  {form.clienteNuevo ? 'Cliente nuevo' : 'Cliente guardado'}
-                </span>
-                <span className="text-[15px] text-pizarra">
-                  {form.clienteNuevo ? 'Se guarda al guardar el registro' : guardado ? `${guardado.codigo} · datos cargados` : ''}
-                </span>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => set({ clienteId: null, clienteNuevo: false, cliente: '', celular: '' })}>
-                Cambiar
-              </Button>
-            </div>
-            <Field label="Nombre del cliente" htmlFor="cliente" className="mt-2">
-              <TextInput id="cliente" autoComplete="off" value={form.cliente} error={errores.cliente}
-                onChange={(e) => set({ cliente: e.target.value })} onBlur={() => tocar('cliente')} />
-            </Field>
-          </>
+          <div className="flex flex-col gap-2.5 rounded-xl border border-verde-salvia bg-rocio/60 p-3 sm:flex-row sm:items-center">
+            <TextInput id="cliente" autoComplete="off" value={form.cliente} error={errores.cliente} className="sm:flex-1"
+              onChange={(e) => set({ cliente: e.target.value })} onBlur={() => tocar('cliente')} />
+            <Button variant="outline" size="sm" className="self-start sm:self-center"
+              onClick={() => { setOrigen(null); set({ clienteId: null, clienteNuevo: false, cliente: '', celular: '' }) }}>
+              Cambiar cliente
+            </Button>
+          </div>
+        )}
+        {elegido && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave">
+            {origen === 'nuevo' && <Etiqueta tono="nuevo">Cliente nuevo</Etiqueta>}
+            {enSiigo && <Etiqueta tono="siigo">En Siigo</Etiqueta>}
+            <span>{estado}{crearEnSiigo}</span>
+          </div>
         )}
         {errores.cliente && <FieldError id="cliente-error">{errores.cliente}</FieldError>}
       </div>
 
       {elegido && (
-        <Field label="Celular del cliente" htmlFor="celular" error={errores.celular} className="max-w-[360px]"
-          hint="A este número se envía la remisión por WhatsApp. Si lo cambias, se actualiza en el cliente.">
+        <Field label="Celular" htmlFor="celular" error={errores.celular}
+          hint="A este número se envía la remisión por WhatsApp. Queda guardado en el lote para la próxima vez.">
           <CelularInput id="celular" value={form.celular} error={errores.celular}
             onChange={(v) => set({ celular: v })} onBlur={() => tocar('celular')} />
         </Field>
       )}
-    </>
+    </div>
   )
 }

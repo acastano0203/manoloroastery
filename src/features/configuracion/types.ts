@@ -1,4 +1,8 @@
-/** Precios en pesos colombianos. */
+import type { TarifasIva } from '../../../supabase/functions/_shared/siigoVenta'
+
+export type { TarifasIva }
+
+/** Precios en pesos colombianos (con IVA incluido). */
 export interface Precios {
   /** Precio por libra de tostión. */
   lb: number
@@ -29,6 +33,11 @@ export interface AjustesSiigo {
   direccion: string
   departamento: string
   ciudad: string
+  /** IVA de cada tipo de línea, en %. Los precios lo traen incluido: Siigo lo descuenta. */
+  tarifas: TarifasIva
+  /** Impuesto de Siigo del IVA del 19 % y del 5 %: null = el único activo de esa tarifa en Siigo. */
+  iva19Id: number | null
+  iva5Id: number | null
 }
 
 export interface Configuracion {

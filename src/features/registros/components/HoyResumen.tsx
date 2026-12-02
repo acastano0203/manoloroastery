@@ -17,11 +17,12 @@ export function HoyResumen() {
         <h2 className="m-0 text-lg font-bold">Hoy · {hoy.fecha}</h2>
         <div className="text-[15px] text-pizarra-suave">{hoy.count} {hoy.count === 1 ? 'lote' : 'lotes'}</div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Dato label="Libras tostadas" valor={hoy.libras} grande />
         <Dato label="Efectivo" valor={hoy.efectivo} />
-        <Dato label="Banco" valor={hoy.banco} />
+        <Dato label="Bancolombia" valor={hoy.bancolombia} />
         <Dato label="Bold" valor={hoy.bold} />
+        <Dato label="Crédito" valor={hoy.credito} />
       </div>
     </section>
   )

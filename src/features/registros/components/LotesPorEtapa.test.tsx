@@ -15,6 +15,7 @@ vi.mock('../../admin/hooks/usePermisos', () => ({ usePermisos: () => ({ puede: (
 const BOLSAS_SIIGO = [
   { codigo: 'ME05', nombre: 'BOLSA 340GR CON VALVULA', precio: 1500, disponible: 120 },
   { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', precio: 2500, disponible: 8 },
+  { codigo: 'PT01', nombre: 'CAFE TOSTADO CASA 500G', precio: 30000, disponible: 10 },
 ]
 vi.mock('../../configuracion/hooks/useBolsasSiigo', () => ({
   useBolsasSiigo: () => ({ productos: BOLSAS_SIIGO, error: null, cargando: false, actualizar: vi.fn() }),
@@ -27,7 +28,7 @@ const lote = (p: Partial<Registro>): Registro => ({
   id: `id-${++n}`, codigo: `L-${String(n).padStart(4, '0')}`, clienteId: 'c', fecha: '2026-10-06', cliente: `Cliente ${n}`,
   celular: '3001234567', factura: false, tipoDoc: 'CC', numDoc: '', correo: '', pago: null, proceso: 'Pergamino',
   kilos: 10, humedad: null, densidad: null, gramos: 5000, n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: false, gramosTostado: null, estado: 'Pendiente', etapa: 'Recibido', llegada: 'Pergamino',
-  precios: { lb: 3000, p340: 1500, p500: 1800, p2500: 4000, pDrip: 2500 }, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoError: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null, ...p,
+  precios: { lb: 3000, p340: 1500, p500: 1800, p2500: 4000, pDrip: 2500 }, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoVenta: null, siigoError: null, tarifasIva: null, tipoFactura: null, moneda: 'COP', tasaCambio: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null, ...p,
 })
 
 const dibujar = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>)
@@ -100,7 +101,26 @@ describe('Tablero de lotes por etapa', () => {
     expect(within(ventana).getByText('Indica si el café queda almacenado.')).toBeTruthy()
     fireEvent.click(within(ventana).getByRole('button', { name: 'No' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Entregado' }))
-    expect(ctx.avanzar).toHaveBeenCalledWith(r, { almacenamiento: null })
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ almacenamiento: null, bolsas: [] }))
+  })
+
+  it('al entregar se puede agregar café tostado (5 %) y bolsas (19 %) de Siigo', () => {
+    const r = lote({ etapa: 'Empacado', gramosTostado: 4200 })
+    ctx.registros = [r]
+    dibujar(<LotesPorEtapa />)
+    fireEvent.click(screen.getByRole('button', { name: 'Entregar' }))
+    const ventana = screen.getByRole('dialog', { name: 'Entregar' })
+    fireEvent.change(within(ventana).getByLabelText('Agregar café tostado de Siigo'), { target: { value: 'PT01' } })
+    elegir(ventana, 'ME05')
+    fireEvent.click(within(ventana).getByRole('button', { name: 'No' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Entregado' }))
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({
+      almacenamiento: null,
+      bolsas: [
+        { codigo: 'PT01', nombre: 'CAFE TOSTADO CASA 500G', cantidad: 1, precio: 30000, tipo: 'cafe_tostado' },
+        { codigo: 'ME05', nombre: 'BOLSA 340GR CON VALVULA', cantidad: 1, precio: 1500, tipo: 'empaque' },
+      ],
+    }))
   })
 
   it('con almacenamiento pide días (máx. 10), cantidad, marcado y foto', () => {
@@ -127,7 +147,7 @@ describe('Tablero de lotes por etapa', () => {
     fireEvent.change(within(ventana).getByLabelText('Cómo va marcado'), { target: { value: 'Bolsa kraft, nombre y fecha' } })
     fireEvent.change(within(ventana).getByLabelText('Foto de evidencia'), { target: { files: [foto] } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Entregado' }))
-    expect(ctx.avanzar).toHaveBeenCalledWith(r, { almacenamiento: { dias: 10, gramos: 3000, unidad: 'kg', marcado: 'Bolsa kraft, nombre y fecha', foto } })
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ almacenamiento: { dias: 10, gramos: 3000, unidad: 'kg', marcado: 'Bolsa kraft, nombre y fecha', foto } }))
   })
 
   it('la cantidad almacenada se anota en kilos', () => {
@@ -147,7 +167,7 @@ describe('Tablero de lotes por etapa', () => {
     expect(within(ventana).getByText('No puede ser más de lo tostado (4,2 kg).')).toBeTruthy()
     fireEvent.change(cantidad, { target: { value: '3,75' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Entregado' }))
-    expect(ctx.avanzar).toHaveBeenCalledWith(r, { almacenamiento: expect.objectContaining({ gramos: 3750, unidad: 'kg' }) })
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ almacenamiento: expect.objectContaining({ gramos: 3750, unidad: 'kg' }) }))
   })
 
   it('al tostar pide el café a tostar antes de avanzar', () => {
@@ -216,8 +236,8 @@ describe('Tablero de lotes por etapa', () => {
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
       { n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: false, gramosTostado: 4200, gramosSobrante: null, presentacion: 'Molido', molienda: 'Medio',
         bolsas: [
-          { codigo: 'ME05', nombre: 'BOLSA 340GR CON VALVULA', cantidad: 2, precio: 1500 },
-          { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 1, precio: 2500 },
+          { codigo: 'ME05', nombre: 'BOLSA 340GR CON VALVULA', cantidad: 2, precio: 1500, tipo: 'empaque' },
+          { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 1, precio: 2500, tipo: 'empaque' },
         ] })
   })
 
@@ -238,7 +258,7 @@ describe('Tablero de lotes por etapa', () => {
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
       { n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: true, gramosTostado: 4200, gramosSobrante: null, presentacion: 'Grano', molienda: null,
-        bolsas: [{ codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 1, precio: 2500 }] })
+        bolsas: [{ codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 1, precio: 2500, tipo: 'empaque' }] })
   })
 
   it('al empacar trae las bolsas anotadas al recibir y las conserva si no se cambian', () => {

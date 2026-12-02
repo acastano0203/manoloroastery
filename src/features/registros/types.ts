@@ -1,11 +1,12 @@
 import type { AlertKind } from '../../components/ui/Alert'
 import type { Database } from '../../types/database'
-import type { DatosFactura } from '../clientes/types'
-import type { Precios } from '../configuracion/types'
-import type { BolsaLote } from '../../../supabase/functions/_shared/siigoVenta'
+import type { DatosFactura } from './cliente'
+import type { Precios, TarifasIva } from '../configuracion/types'
+import type { BolsaLote, Moneda, TipoBolsa, TipoFactura } from '../../../supabase/functions/_shared/siigoVenta'
 
 /** Bolsa o drip de Siigo elegido en el lote, con el precio que tenía en Siigo. */
-export type { BolsaLote }
+export type { BolsaLote, Moneda, TipoBolsa, TipoFactura }
+export { TIPOS_FACTURA } from '../../../supabase/functions/_shared/siigoVenta'
 
 type Enums = Database['public']['Enums']
 export type Estado = Enums['estado_envio']
@@ -16,7 +17,12 @@ export type Llegada = Enums['llegada_cafe']
 export type Presentacion = Enums['presentacion']
 export type Molienda = Enums['molienda']
 
-export const PAGOS: readonly Pago[] = ['Efectivo', 'Banco', 'Bold']
+export const PAGOS: readonly Pago[] = ['Efectivo', 'Bancolombia', 'Bold', 'Crédito']
+export const MONEDAS: readonly Moneda[] = ['COP', 'USD']
+export const TIPOS_BOLSA: ReadonlyArray<{ tipo: TipoBolsa; nombre: string }> = [
+  { tipo: 'empaque', nombre: 'Bolsa (empaque)' },
+  { tipo: 'cafe_tostado', nombre: 'Bolsa de café tostado' },
+]
 export const PRESENTACIONES: readonly Presentacion[] = ['Grano', 'Molido']
 export const MOLIENDAS: readonly Molienda[] = ['Fino', 'Medio', 'Grueso']
 export const PROCESOS: readonly Proceso[] = ['Pergamino', 'Natural', 'Honey', 'Cofermentado', 'En almendra (en verde)']
@@ -45,7 +51,8 @@ export interface Empaque extends CantidadBolsas {
 export interface RegistroDatos extends Empaque, DatosFactura {
   /** Nombre del lote que trae el cliente desde la finca. Vacío: la base asigna el consecutivo (L-0013). */
   codigo: string
-  clienteId: string
+  /** Cliente de la lista de la app, que ya no existe: solo lo tienen los lotes de antes. */
+  clienteId: string | null
   /** YYYY-MM-DD */
   fecha: string
   cliente: string
@@ -60,6 +67,11 @@ export interface RegistroDatos extends Empaque, DatosFactura {
   densidad: number | null
   /** Café a tostar. Se anota al tostar: vacío mientras el lote está en Recibido o Trillado. */
   gramos: number | null
+  /** FV-1 o FV-2. Ya no se pide (Siigo no lo toma de la cotización); se conserva si un lote lo tiene. */
+  tipoFactura: TipoFactura | null
+  moneda: Moneda
+  /** Pesos por dólar. Solo en USD. */
+  tasaCambio: number | null
 }
 
 export interface Registro extends RegistroDatos {
@@ -68,6 +80,8 @@ export interface Registro extends RegistroDatos {
   estado: Estado
   /** Cotización en Siigo (p. ej. C-1-123), null si todavía no se ha enviado. La contadora la pasa a factura allá. */
   siigoFactura: string | null
+  /** Factura de venta en Siigo (p. ej. FV-1-3151) hecha a partir de la cotización. null: aún no se encuentra. */
+  siigoVenta: string | null
   /** Por qué falló el último envío a Siigo. */
   siigoError: string | null
   etapa: Etapa
@@ -75,6 +89,8 @@ export interface Registro extends RegistroDatos {
   llegada: Llegada | null
   /** Precios con los que se cobró este registro. */
   precios: Precios
+  /** Tarifas de IVA vigentes al guardar. null en los lotes de antes (se usan las de la configuración). */
+  tarifasIva: TarifasIva | null
   /** Cuándo se entregó (null si todavía no). */
   entregadoAt: string | null
   /** Última vez que se reabrió desde el historial (ya se había enviado a contabilidad). */
