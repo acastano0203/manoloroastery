@@ -122,8 +122,13 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
               <a href={linkConfirmacion(p)} target="_blank" rel="noreferrer"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1FA855] px-4 text-[16px] font-bold text-white no-underline shadow-sm transition hover:bg-[#178A45] hover:shadow-md motion-safe:active:scale-[0.98]">
                 <Icon name="whatsapp" size={20} />
-                Confirmar por WhatsApp
+                {pendiente ? 'Confirmar por WhatsApp' : 'Avisar despacho por WhatsApp'}
               </a>
+              {!pendiente && (
+                <p className="-mt-2 m-0 text-center text-[13px] text-pizarra-suave">
+                  Adjunta en el chat la factura y la remisión antes de enviar.
+                </p>
+              )}
 
               <ClienteSiigo siigo={siigo} />
 

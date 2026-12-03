@@ -76,10 +76,13 @@ export function leerPreciosPedido(v: unknown): PreciosPedido {
   return { tostado: porTamano(o.tostado), almendra: numero(o.almendra), bolsas: porTamano(o.bolsas) }
 }
 
-/** Mensaje de confirmación para el cliente: productos con precio, total, entrega y fecha. */
+/** Mensaje de WhatsApp para el cliente. Pendiente: confirma lo que pidió. Despachado: avisa que salió, con factura y remisión. */
 export function mensajeConfirmacion(p: Pedido) {
   const primerNombre = p.cliente.trim().split(/\s+/)[0]
-  const l = [`Hola ${primerNombre}, recibimos tu pedido ${p.codigo} en Don Manolo.`, '']
+  const despachado = p.estado === 'Despachado'
+  const l = [despachado
+    ? `Hola ${primerNombre}, tu pedido ${p.codigo} de Don Manolo ya fue despachado.`
+    : `Hola ${primerNombre}, recibimos tu pedido ${p.codigo} en Don Manolo.`, '']
   if (p.items.length) {
     for (const i of p.items) l.push(`• ${describirItem(i)}${i.precio == null ? '' : ` — ${money(i.precio * i.cantidad)}`}`)
     const { total } = totalPedido(p.items)
@@ -88,9 +91,13 @@ export function mensajeConfirmacion(p: Pedido) {
     l.push(p.detalle.trim())
   }
   if (p.entrega) l.push(`Entrega: ${p.entrega}`)
-  if (p.paraCuando) l.push(`Para: ${p.paraCuando === hoyISO() ? 'hoy' : fecha(p.paraCuando)}`)
-  if (p.items.length && p.notas) l.push(`Notas: ${p.notas}`)
-  l.push('', '¿Está todo bien? Cualquier cambio, respóndenos por aquí. ¡Gracias!')
+  if (despachado) {
+    l.push('', 'Te enviamos por aquí la factura y la remisión del pedido.', 'Cualquier duda, respóndenos por este chat. ¡Gracias por tu compra!')
+  } else {
+    if (p.paraCuando) l.push(`Para: ${p.paraCuando === hoyISO() ? 'hoy' : fecha(p.paraCuando)}`)
+    if (p.items.length && p.notas) l.push(`Notas: ${p.notas}`)
+    l.push('', '¿Está todo bien? Cualquier cambio, respóndenos por aquí. ¡Gracias!')
+  }
   return l.join('\n').replace(/\n{3,}/g, '\n\n')
 }
 

@@ -42,6 +42,13 @@ describe('pedidos: utilidades', () => {
     expect(m).toContain('Entrega: Cra 10 # 20-30')
     expect(m).toContain('Notas: para prensa')
     expect(mensajeConfirmacion({ ...p, items: [], detalle: '2 lb molido', notas: '', entrega: '', paraCuando: null })).not.toContain('Total')
+
+    const d = mensajeConfirmacion({ ...p, estado: 'Despachado', despachadoAt: '2026-12-03T15:00:00Z' })
+    expect(d).toContain('Hola Ana, tu pedido P-0012 de Don Manolo ya fue despachado.')
+    expect(d).toContain('Total: $ 60.000')
+    expect(d).toContain('Te enviamos por aquí la factura y la remisión del pedido.')
+    expect(d).not.toContain('recibimos tu pedido')
+    expect(d).not.toContain('Notas:')
   })
 
   it('limpia el celular: quita +57 y espacios', () => {
