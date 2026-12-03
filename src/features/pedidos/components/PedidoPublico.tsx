@@ -1,42 +1,47 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { CelularInput } from '../../../components/ui/CelularInput'
 import { Field } from '../../../components/ui/Field'
+import { FieldError } from '../../../components/ui/FieldError'
 import { TextInput } from '../../../components/ui/TextInput'
-import { cx } from '../../../lib/cx'
 import { mensajeError } from '../../../lib/errores'
 import { hoyISO } from '../../../lib/format'
-import { crearPedido } from '../services/pedidosService'
+import { crearPedido, obtenerOpcionesPedido } from '../services/pedidosService'
 import type { NuevoPedido } from '../types'
-import { DETALLE_MAX, ENTREGA_MAX, validarPedido, type ErroresPedido } from '../utils'
+import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, validarPedido, type ErroresPedido } from '../utils'
 import { ProductosPedido } from './ProductosPedido'
 
-const GUARDADO = 'manolo-pedido-cliente'
+/** Formulario vacío: cada pedido empieza de cero (no se recuerda nada del anterior). */
+const vacio = (): NuevoPedido => ({ cliente: '', celular: '', entrega: '', items: [], detalle: '', paraCuando: hoyISO() })
 
-/** Nombre, celular y sitio de entrega de la vez pasada, para no volver a escribirlos. */
-function datosGuardados(): Pick<NuevoPedido, 'cliente' | 'celular' | 'entrega'> {
-  try {
-    const d = JSON.parse(localStorage.getItem(GUARDADO) ?? '{}') as Partial<NuevoPedido>
-    return { cliente: d.cliente ?? '', celular: d.celular ?? '', entrega: d.entrega ?? '' }
-  } catch {
-    return { cliente: '', celular: '', entrega: '' }
-  }
-}
+// Antes se guardaban nombre, celular y entrega en el navegador: se borra lo que haya quedado.
+const GUARDADO_ANTES = 'manolo-pedido-cliente'
 
 /** Formulario público: el cliente monta su pedido sin cuenta. */
 export function PedidoPublico() {
-  const [form, setForm] = useState<NuevoPedido>(() => ({ ...datosGuardados(), items: [], detalle: '', paraCuando: hoyISO() }))
+  const [form, setForm] = useState<NuevoPedido>(vacio)
   const [errores, setErrores] = useState<ErroresPedido>({})
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [codigo, setCodigo] = useState<string | null>(null)
 
+  // Variedades de Configuración (mientras llegan, o si falla, las de siempre).
+  const [variedades, setVariedades] = useState<readonly string[]>(VARIEDADES_INICIALES)
+
+  useEffect(() => {
+    try { localStorage.removeItem(GUARDADO_ANTES) } catch { /* sin acceso al almacenamiento */ }
+    let vivo = true
+    obtenerOpcionesPedido().then((o) => { if (vivo) setVariedades(o.variedades) }).catch(() => {})
+    return () => { vivo = false }
+  }, [])
+
   const cambiar = (c: Partial<NuevoPedido>) => {
     setForm((f) => ({ ...f, ...c }))
     setErrores((e) => {
       const n = { ...e }
-      for (const k of Object.keys(c) as Array<keyof NuevoPedido>) delete n[k === 'items' ? 'detalle' : k]
+      // Escribir en «¿Algo más?» también cuenta como pedido: quita el aviso de agregar un producto.
+      for (const k of Object.keys(c) as Array<keyof NuevoPedido>) delete n[k === 'detalle' ? 'items' : k]
       return n
     })
     setError(null)
@@ -50,7 +55,8 @@ export function PedidoPublico() {
     setEnviando(true)
     try {
       setCodigo(await crearPedido(form))
-      localStorage.setItem(GUARDADO, JSON.stringify({ cliente: form.cliente.trim(), celular: form.celular, entrega: form.entrega.trim() }))
+      setForm(vacio())
+      setErrores({})
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -73,7 +79,7 @@ export function PedidoPublico() {
             <p className="m-0 text-[17px]">
               Tu número de pedido es <strong className="tabular-nums">{codigo}</strong>. Te escribimos al WhatsApp para confirmarlo.
             </p>
-            <Button variant="secondary" size="lg" onClick={() => { setCodigo(null); cambiar({ items: [], detalle: '', paraCuando: hoyISO() }) }}>
+            <Button variant="secondary" size="lg" onClick={() => { setCodigo(null); setForm(vacio()); setErrores({}); setError(null); window.scrollTo({ top: 0 }) }}>
               Hacer otro pedido
             </Button>
           </section>
@@ -86,16 +92,16 @@ export function PedidoPublico() {
             <Field label="Tu celular (WhatsApp)" htmlFor="ped-celular" error={errores.celular}>
               <CelularInput id="ped-celular" value={form.celular} error={errores.celular} onChange={(v) => cambiar({ celular: v })} />
             </Field>
-            <ProductosPedido items={form.items} cambiar={(items) => cambiar({ items })} />
-            <Field label="¿Algo más? (opcional)" htmlFor="ped-detalle" error={errores.detalle}
+            <div className="flex flex-col gap-2">
+              <ProductosPedido variedades={variedades} items={form.items} cambiar={(items) => cambiar({ items })} />
+              {errores.items && <FieldError id="ped-items-error">{errores.items}</FieldError>}
+            </div>
+            <Field label="¿Algo más? (opcional)" htmlFor="ped-detalle"
               hint="Otro café, el tipo de molienda o cualquier detalle.">
               <textarea id="ped-detalle" rows={3} maxLength={DETALLE_MAX} value={form.detalle}
                 placeholder="Ej.: molido para prensa francesa"
-                aria-invalid={errores.detalle ? true : undefined}
-                aria-describedby={errores.detalle ? 'ped-detalle-error' : undefined}
                 onChange={(e) => cambiar({ detalle: e.target.value })}
-                className={cx('rounded-[10px] bg-white px-4 py-3 text-lg',
-                  errores.detalle ? 'border-2 border-peligro' : 'border border-verde-salvia focus:border-esmeralda')} />
+                className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-lg focus:border-esmeralda" />
             </Field>
             <Field label="¿Dónde lo entregamos? (opcional)" htmlFor="ped-entrega" hint="Dirección, barrio o sitio. Si lo recoges, déjalo vacío.">
               <TextInput id="ped-entrega" autoComplete="street-address" maxLength={ENTREGA_MAX} value={form.entrega}

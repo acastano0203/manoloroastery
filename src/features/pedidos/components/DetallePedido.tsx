@@ -10,7 +10,7 @@ import { cel, fecha, fechaHora, miles, money } from '../../../lib/format'
 import { useConfigOpcional } from '../../configuracion/hooks/useConfig'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import type { EdicionPedido, EstadoPedido, ItemConPrecio, Pedido } from '../types'
-import { DETALLE_MAX, ENTREGA_MAX, haceCuanto, linkConfirmacion, nombreItem, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
+import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, haceCuanto, linkConfirmacion, nombreItem, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
 import { ProductosPedido, iconoItem } from './ProductosPedido'
 
 /** Clientes de Siigo con el celular del pedido, o si aún no se sabe. */
@@ -273,7 +273,9 @@ interface EditarProps {
 
 /** Formulario para corregir el pedido. Las líneas nuevas toman el precio de la lista de Configuración. */
 function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
-  const lista = useConfigOpcional()?.config?.preciosPedido
+  const config = useConfigOpcional()?.config
+  const lista = config?.preciosPedido
+  const variedades = config?.variedadesPedido ?? VARIEDADES_INICIALES
   const id = useId()
   const [f, setF] = useState<EdicionPedido>({ cliente: p.cliente, celular: p.celular, paraCuando: p.paraCuando ?? '', items: p.items, notas: p.notas, entrega: p.entrega })
   const [errores, setErrores] = useState<ErroresEdicion>({})
@@ -317,7 +319,7 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
           onChange={(e) => cambiar({ entrega: e.target.value })} />
       </Field>
 
-      <ProductosPedido items={f.items} cambiar={(items) => cambiar({ items })} titulo="Productos del pedido" pregunta="Agregar un producto"
+      <ProductosPedido variedades={variedades} items={f.items} cambiar={(items) => cambiar({ items })} titulo="Productos del pedido" pregunta="Agregar un producto"
         crear={(i) => ({ ...i, precio: precioDeLista(lista, i) })}
         extra={(i, cambiarItem) => <PrecioLinea item={i} cambiar={(precio) => cambiarItem({ precio })} />} />
 

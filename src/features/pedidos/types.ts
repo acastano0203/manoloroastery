@@ -22,6 +22,9 @@ export interface Pedido {
 /** Se vende café (tostado o en almendra) y, aparte, bolsas vacías para empacar. */
 export type TipoProducto = 'Café tostado' | 'Café en almendra' | 'Bolsas para empacar'
 export type Presentacion = 'Grano' | 'Molido'
+/** Las variedades se configuran en Configuración (por ahora Bourbon y Castillo). */
+export type Variedad = string
+export type Proceso = 'Lavado' | 'Natural' | 'Honey'
 
 /** Lo que el cliente agrega a su pedido con los botones. */
 export interface ItemPedido {
@@ -30,6 +33,9 @@ export interface ItemPedido {
   gramos: number | null
   /** Solo café tostado. */
   presentacion: Presentacion | null
+  /** Café tostado y en almendra (no en los pedidos de antes ni en las bolsas). */
+  variedad?: Variedad | null
+  proceso?: Proceso | null
   /** Unidades (tostado), bolsas (para empacar) o kilos (almendra). */
   cantidad: number
 }
@@ -39,11 +45,13 @@ export interface ItemConPrecio extends ItemPedido {
   precio: number | null
 }
 
-/** Lista de precios de los pedidos (Configuración), en pesos con IVA. Las llaves son los gramos ("340"). */
+/** Lista de precios de los pedidos (Configuración), en pesos con IVA. Los tamaños van en gramos ("340"). */
 export interface PreciosPedido {
-  tostado: Record<string, number>
-  /** Por kg. */
-  almendra: number
+  /** Por variedad y tamaño: tostado["Castillo"]["454"]. */
+  tostado: Record<Variedad, Record<string, number>>
+  /** Por kg, por variedad. */
+  almendra: Record<Variedad, number>
+  /** Por tamaño (las bolsas no tienen variedad). */
   bolsas: Record<string, number>
 }
 

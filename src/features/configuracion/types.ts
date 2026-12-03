@@ -47,6 +47,8 @@ export interface Configuracion {
   precios: Precios
   /** Precios de lo que piden los clientes por el link (café tostado, almendra y bolsas para empacar). */
   preciosPedido: PreciosPedido
+  /** Variedades de café que se ofrecen en el link de pedidos. */
+  variedadesPedido: string[]
   siigo: AjustesSiigo
 }
 

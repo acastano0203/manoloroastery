@@ -18,6 +18,7 @@ const svc = vi.hoisted(() => ({
   eliminarPedido: vi.fn(async () => {}),
   editarPedido: vi.fn(async () => {}),
   crearPedido: vi.fn(async () => 'P-0007'),
+  obtenerOpcionesPedido: vi.fn(async () => ({ variedades: ['Castillo', 'Bourbon', 'Geisha'] })),
 }))
 vi.mock('../services/pedidosService', () => svc)
 vi.mock('../../configuracion/services/siigoService', () => ({
@@ -26,6 +27,8 @@ vi.mock('../../configuracion/services/siigoService', () => ({
   ]),
 }))
 vi.mock('../../../lib/realtime', () => ({ suscribirCambios: () => () => {} }))
+
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear() })
 
@@ -155,27 +158,36 @@ describe('Link público para el cliente', () => {
     render(<PedidoPublico />)
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     expect(screen.getByText('Escribe tu nombre.')).toBeTruthy()
+    expect(screen.getByText('Agrega al menos un producto a tu pedido.')).toBeTruthy()
+    // «¿Algo más?» es opcional: no se marca en rojo.
+    expect(screen.getByLabelText('¿Algo más? (opcional)').getAttribute('aria-invalid')).toBeNull()
     expect(svc.crearPedido).not.toHaveBeenCalled()
   })
 
-  it('envía el pedido, muestra el número y recuerda nombre y celular', async () => {
+  it('envía el pedido, muestra el número y al hacer otro empieza vacío', async () => {
     render(<PedidoPublico />)
     fireEvent.change(screen.getByLabelText('Tu nombre'), { target: { value: 'Ana Pérez' } })
     fireEvent.change(screen.getByLabelText('Tu celular (WhatsApp)'), { target: { value: '300 123 4567' } })
-    fireEvent.click(screen.getByRole('button', { name: '500 g' }))
+    // Las variedades salen de Configuración.
+    expect(await screen.findByRole('button', { name: 'Geisha' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '454 g' }))
     fireEvent.click(screen.getByRole('button', { name: 'Molido' }))
     fireEvent.click(screen.getByRole('button', { name: 'Más' }))
     fireEvent.click(screen.getByRole('button', { name: 'Agregar al pedido' }))
-    expect(screen.getByText('Café tostado de 500 g, molido')).toBeTruthy()
-    expect(screen.getByLabelText('Cantidad de Café tostado de 500 g, molido')).toHaveProperty('value', '2')
+    expect(screen.getByText('Café tostado Castillo lavado de 454 g, molido')).toBeTruthy()
+    expect(screen.getByLabelText('Cantidad de Café tostado Castillo lavado de 454 g, molido')).toHaveProperty('value', '2')
     fireEvent.click(screen.getByRole('button', { name: 'Café en almendra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bourbon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Honey' }))
     fireEvent.change(screen.getByLabelText('¿Cuántos kilos?'), { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Agregar al pedido' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Más de Café en almendra' }))
-    expect(screen.getByLabelText('Cantidad de Café en almendra')).toHaveProperty('value', '13')
+    fireEvent.click(screen.getByRole('button', { name: 'Más de Café en almendra Bourbon honey' }))
+    expect(screen.getByLabelText('Cantidad de Café en almendra Bourbon honey')).toHaveProperty('value', '13')
     fireEvent.click(screen.getByRole('button', { name: 'Bolsas para empacar' }))
     expect(screen.getByLabelText('¿Cuántas bolsas?')).toBeTruthy()
     expect(screen.queryByText('¿En grano o molido?')).toBeNull()
+    expect(screen.queryByText('Variedad')).toBeNull()
+    expect(screen.queryByText('Proceso')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '340 g' }))
     fireEvent.change(screen.getByLabelText('¿Cuántas bolsas?'), { target: { value: '20' } })
     fireEvent.click(screen.getByRole('button', { name: 'Agregar al pedido' }))
@@ -184,17 +196,19 @@ describe('Link público para el cliente', () => {
     fireEvent.change(screen.getByLabelText('¿Dónde lo entregamos? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     expect(await screen.findByText('P-0007')).toBeTruthy()
+    expect(localStorage.getItem('manolo-pedido-cliente')).toBeNull()
     expect(svc.crearPedido).toHaveBeenCalledWith({
       cliente: 'Ana Pérez', celular: '300 123 4567', detalle: 'para prensa', paraCuando: hoyISO(), entrega: 'Cra 10 # 20-30',
       items: [
-        { tipo: 'Café tostado', gramos: 500, presentacion: 'Molido', cantidad: 2 },
-        { tipo: 'Café en almendra', gramos: null, presentacion: null, cantidad: 13 },
-        { tipo: 'Bolsas para empacar', gramos: 340, presentacion: null, cantidad: 20 },
+        { tipo: 'Café tostado', gramos: 454, presentacion: 'Molido', variedad: 'Castillo', proceso: 'Lavado', cantidad: 2 },
+        { tipo: 'Café en almendra', gramos: null, presentacion: null, variedad: 'Bourbon', proceso: 'Honey', cantidad: 13 },
+        { tipo: 'Bolsas para empacar', gramos: 340, presentacion: null, variedad: null, proceso: null, cantidad: 20 },
       ],
     })
     fireEvent.click(screen.getByRole('button', { name: 'Hacer otro pedido' }))
-    expect((screen.getByLabelText('Tu nombre') as HTMLInputElement).value).toBe('Ana Pérez')
-    expect((screen.getByLabelText('¿Dónde lo entregamos? (opcional)') as HTMLInputElement).value).toBe('Cra 10 # 20-30')
+    expect((screen.getByLabelText('Tu nombre') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Tu celular (WhatsApp)') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('¿Dónde lo entregamos? (opcional)') as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText('¿Algo más? (opcional)') as HTMLTextAreaElement).value).toBe('')
     expect(screen.getByText('Aún no has agregado nada.')).toBeTruthy()
     expect((screen.getByLabelText('¿Para cuándo lo necesitas? (opcional)') as HTMLInputElement).value).toBe(hoyISO())

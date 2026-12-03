@@ -3,7 +3,7 @@ import type { Database } from '../../../types/database'
 import { leerTarifas } from '../../../../supabase/functions/_shared/siigoVenta'
 import type { AjustesSiigo, Configuracion } from '../types'
 import type { PreciosPedido } from '../../pedidos/types'
-import { leerPreciosPedido } from '../../pedidos/utils'
+import { leerPreciosPedido, leerVariedades } from '../../pedidos/utils'
 
 type Fila = Database['public']['Tables']['configuracion']['Row']
 
@@ -24,17 +24,19 @@ const aAjustesSiigo = (d: Fila): AjustesSiigo => ({
 export async function obtenerConfiguracion(): Promise<Configuracion> {
   const { data, error } = await supabase.from('configuracion').select('*').limit(1).single()
   if (error) throw error
+  const variedades = leerVariedades(data.variedades_pedido)
   return {
     id: data.id,
     precios: { lb: data.precio_lb, p340: data.precio_340, p500: data.precio_500, p2500: data.precio_2500, pDrip: data.precio_drip },
-    preciosPedido: leerPreciosPedido(data.precios_pedido),
+    preciosPedido: leerPreciosPedido(data.precios_pedido, variedades),
+    variedadesPedido: variedades,
     siigo: aAjustesSiigo(data),
   }
 }
 
-/** Lista de precios de los pedidos del link (Configuración › Precios de los pedidos). */
-export async function guardarPreciosPedido(id: string, p: PreciosPedido): Promise<void> {
-  const { error } = await supabase.from('configuracion').update({ precios_pedido: { ...p } }).eq('id', id)
+/** Variedades y lista de precios de los pedidos del link (Configuración › Pedidos: variedades y precios). */
+export async function guardarPreciosPedido(id: string, p: PreciosPedido, variedades: string[]): Promise<void> {
+  const { error } = await supabase.from('configuracion').update({ precios_pedido: { ...p }, variedades_pedido: variedades }).eq('id', id)
   if (error) throw error
 }
 

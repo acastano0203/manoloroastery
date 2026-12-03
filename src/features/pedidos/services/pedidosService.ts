@@ -1,7 +1,7 @@
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
 import type { AvisosWhatsapp, EdicionPedido, EstadoPedido, NuevoPedido, Pedido } from '../types'
-import { armarDetalle, celularLimpio, leerItems } from '../utils'
+import { armarDetalle, celularLimpio, leerItems, leerVariedades } from '../utils'
 
 type Fila = Database['public']['Tables']['pedidos']['Row']
 
@@ -27,12 +27,20 @@ export async function crearPedido(p: NuevoPedido): Promise<string> {
     p_celular: celularLimpio(p.celular),
     p_detalle: armarDetalle(p),
     p_para_cuando: p.paraCuando || null,
-    p_items: p.items.map((i) => ({ tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, cantidad: i.cantidad })),
+    p_items: p.items.map((i) => ({ tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, variedad: i.variedad ?? null, proceso: i.proceso ?? null, cantidad: i.cantidad })),
     p_notas: p.detalle.trim(),
     p_entrega: p.entrega.trim(),
   })
   if (error) throw error
   return data
+}
+
+/** Opciones del link público (sin sesión): las variedades que se ofrecen. */
+export async function obtenerOpcionesPedido(): Promise<{ variedades: string[] }> {
+  const { data, error } = await supabase.rpc('opciones_pedido')
+  if (error) throw error
+  const o = data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+  return { variedades: leerVariedades((o as Record<string, unknown>).variedades) }
 }
 
 /** Todos los pendientes y los últimos despachados. */
@@ -59,7 +67,9 @@ export async function editarPedido(id: string, e: EdicionPedido): Promise<void> 
     p_celular: celularLimpio(e.celular),
     p_detalle: armarDetalle({ items: e.items, detalle: e.notas }),
     p_para_cuando: e.paraCuando || null,
-    p_items: e.items.map((i) => ({ tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, cantidad: i.cantidad, precio: i.precio })),
+    p_items: e.items.map((i) => ({
+      tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, variedad: i.variedad ?? null, proceso: i.proceso ?? null, cantidad: i.cantidad, precio: i.precio,
+    })),
     p_notas: e.notas.trim(),
     p_entrega: e.entrega.trim(),
   })

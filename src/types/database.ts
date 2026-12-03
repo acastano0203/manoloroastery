@@ -384,6 +384,8 @@ export type Database = {
           precio_drip: number
           /** { tostado: { "340": 0, ... }, almendra: 0, bolsas: { "340": 0, ... } } */
           precios_pedido: Json
+          /** ["Bourbon", "Castillo"] */
+          variedades_pedido: Json
           siigo_usuario: string
           humedad_min: number
           humedad_max: number
@@ -425,6 +427,7 @@ export type Database = {
           siigo_consumidor_final?: string
           siigo_crear_clientes?: boolean
           precios_pedido?: Json
+          variedades_pedido?: Json
           siigo_direccion?: string
           siigo_departamento?: string
           siigo_ciudad?: string
@@ -459,6 +462,7 @@ export type Database = {
         Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string }
         Returns: string
       }
+      opciones_pedido: { Args: Record<string, never>; Returns: Json }
       editar_pedido: {
         Args: { p_id: string; p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando: string | null; p_items: Json; p_notas: string; p_entrega?: string }
         Returns: undefined

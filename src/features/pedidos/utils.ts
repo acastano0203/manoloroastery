@@ -1,5 +1,5 @@
 import { fecha, hoyISO, money, soloDigitos } from '../../lib/format'
-import type { EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido, Pedido, PreciosPedido } from './types'
+import type { EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido, Pedido, PreciosPedido, Proceso, Variedad } from './types'
 
 export const DETALLE_MAX = 1000
 export const ENTREGA_MAX = 200
@@ -14,7 +14,11 @@ export const celularLimpio = (c: string) => {
 }
 
 /** Tamaños del café tostado y de las bolsas para empacar, en gramos. */
-export const TAMANOS_BOLSA = [125, 250, 340, 500, 2500] as const
+export const TAMANOS_BOLSA = [125, 250, 340, 454, 500, 2500] as const
+
+/** Si aún no se han cargado las de Configuración. */
+export const VARIEDADES_INICIALES: readonly Variedad[] = ['Bourbon', 'Castillo']
+export const PROCESOS: readonly Proceso[] = ['Lavado', 'Natural', 'Honey']
 
 /** "2.5 kg" o "340 g". */
 export const tamanoTxt = (g: number) => (g >= 1000 ? `${String(g / 1000).replace('.', ',')} kg` : `${g} g`)
@@ -26,11 +30,17 @@ export function unidadTxt(tipo: ItemPedido['tipo'], n: number) {
   return n === 1 ? 'unidad' : 'unidades'
 }
 
-/** El producto sin la cantidad: "Café tostado de 340 g, molido" · "Bolsa para empacar de 500 g" · "Café en almendra". */
-export function nombreItem(i: Pick<ItemPedido, 'tipo' | 'gramos' | 'presentacion'>) {
-  if (i.tipo === 'Café en almendra') return 'Café en almendra'
+/** "Castillo lavado", "Bourbon honey" o "" (pedidos de antes). */
+const variedadProceso = (i: Pick<ItemPedido, 'variedad' | 'proceso'>) =>
+  [i.variedad, i.proceso?.toLowerCase()].filter(Boolean).join(' ')
+
+/** El producto sin la cantidad: "Café tostado Castillo lavado de 340 g, molido" · "Bolsa para empacar de 500 g" · "Café en almendra Bourbon honey". */
+export function nombreItem(i: Pick<ItemPedido, 'tipo' | 'gramos' | 'presentacion' | 'variedad' | 'proceso'>) {
   if (i.tipo === 'Bolsas para empacar') return `Bolsa para empacar de ${tamanoTxt(i.gramos ?? 0)}`
-  return `Café tostado de ${tamanoTxt(i.gramos ?? 0)}, ${(i.presentacion ?? 'Grano') === 'Grano' ? 'en grano' : 'molido'}`
+  const vp = variedadProceso(i)
+  const base = vp ? `${i.tipo} ${vp}` : i.tipo
+  if (i.tipo === 'Café en almendra') return base
+  return `${base} de ${tamanoTxt(i.gramos ?? 0)}, ${(i.presentacion ?? 'Grano') === 'Grano' ? 'en grano' : 'molido'}`
 }
 
 /** "2 unidades de café tostado de 340 g, molido" · "10 bolsas para empacar de 500 g" · "3 kg de café en almendra". */
@@ -42,7 +52,8 @@ export function describirItem(i: ItemPedido) {
 
 /** Mismo producto (para sumar cantidades en vez de repetir la línea). */
 export const mismoItem = (a: ItemPedido, b: ItemPedido) =>
-  a.tipo === b.tipo && a.gramos === b.gramos && a.presentacion === b.presentacion
+  a.tipo === b.tipo && a.gramos === b.gramos && a.presentacion === b.presentacion &&
+  (a.variedad ?? null) === (b.variedad ?? null) && (a.proceso ?? null) === (b.proceso ?? null)
 
 /** El texto que se guarda: una línea por producto y luego las notas. */
 export function armarDetalle(p: Pick<NuevoPedido, 'items' | 'detalle'>) {
@@ -70,10 +81,29 @@ const porTamano = (v: unknown) => {
   return Object.fromEntries(TAMANOS_BOLSA.map((g) => [String(g), numero(o[String(g)])]))
 }
 
-/** La lista de precios tal como viene de la base (puede venir incompleta). */
-export function leerPreciosPedido(v: unknown): PreciosPedido {
-  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
-  return { tostado: porTamano(o.tostado), almendra: numero(o.almendra), bolsas: porTamano(o.bolsas) }
+const objeto = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+
+/** Las variedades guardadas (sin vacías ni repetidas). */
+export function leerVariedades(v: unknown): Variedad[] {
+  const lista = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean) : []
+  const unicas = [...new Set(lista)]
+  return unicas.length ? unicas : [...VARIEDADES_INICIALES]
+}
+
+/**
+ * La lista de precios tal como viene de la base (puede venir incompleta), con una entrada por variedad.
+ * Formato anterior (tostado por tamaño, almendra un solo número): ese precio queda para todas las variedades.
+ */
+export function leerPreciosPedido(v: unknown, variedades: readonly Variedad[]): PreciosPedido {
+  const o = objeto(v)
+  const tostado = objeto(o.tostado)
+  const almendra = o.almendra
+  const anterior = TAMANOS_BOLSA.some((g) => typeof tostado[String(g)] === 'number')
+  return {
+    tostado: Object.fromEntries(variedades.map((va) => [va, porTamano(anterior ? tostado : tostado[va])])),
+    almendra: Object.fromEntries(variedades.map((va) => [va, numero(typeof almendra === 'number' ? almendra : objeto(almendra)[va])])),
+    bolsas: porTamano(o.bolsas),
+  }
 }
 
 /** Mensaje de WhatsApp para el cliente. Pendiente: confirma lo que pidió. Despachado: avisa que salió, con factura y remisión. */
@@ -107,8 +137,10 @@ export const linkConfirmacion = (p: Pedido) => `https://wa.me/57${p.celular}?tex
 /** Precio de la lista para una línea (null si no tiene). */
 export function precioDeLista(lista: PreciosPedido | null | undefined, i: ItemPedido): number | null {
   if (!lista) return null
-  const v = i.tipo === 'Café en almendra' ? lista.almendra
-    : (i.tipo === 'Café tostado' ? lista.tostado : lista.bolsas)[String(i.gramos)]
+  const va = i.variedad ?? ''
+  const v = i.tipo === 'Café en almendra' ? lista.almendra[va]
+    : i.tipo === 'Café tostado' ? lista.tostado[va]?.[String(i.gramos)]
+    : lista.bolsas[String(i.gramos)]
   return v && v > 0 ? v : null
 }
 
@@ -134,20 +166,23 @@ export function leerItems(v: unknown): ItemConPrecio[] {
       tipo: o.tipo,
       gramos: typeof o.gramos === 'number' ? o.gramos : null,
       presentacion: o.presentacion === 'Grano' || o.presentacion === 'Molido' ? o.presentacion : null,
+      variedad: typeof o.variedad === 'string' && o.variedad.trim() ? o.variedad.trim() : null,
+      proceso: PROCESOS.find((v) => v === o.proceso) ?? null,
       cantidad: numero(o.cantidad) || 1,
       precio: typeof o.precio === 'number' && o.precio > 0 ? o.precio : null,
     }]
   })
 }
 
-export type ErroresPedido = Partial<Record<Exclude<keyof NuevoPedido, 'items'>, string>>
+/** El error de «items» es el de no haber agregado nada (las notas son opcionales). */
+export type ErroresPedido = Partial<Record<Exclude<keyof NuevoPedido, 'detalle'>, string>>
 
 /** Las mismas reglas que valida la base de datos (crear_pedido). */
 export function validarPedido(p: NuevoPedido, hoy = hoyISO()): ErroresPedido {
   const e: ErroresPedido = {}
   if (p.cliente.trim().length < 2) e.cliente = 'Escribe tu nombre.'
   if (!/^3\d{9}$/.test(celularLimpio(p.celular))) e.celular = 'Escribe un celular de 10 dígitos que empiece por 3.'
-  if (!p.items.length && p.detalle.trim().length < 3) e.detalle = 'Agrega un café o cuéntanos qué necesitas.'
+  if (!p.items.length && p.detalle.trim().length < 3) e.items = 'Agrega al menos un producto a tu pedido.'
   if (p.paraCuando && p.paraCuando < hoy) e.paraCuando = 'La fecha debe ser de hoy en adelante.'
   return e
 }

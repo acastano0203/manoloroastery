@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { armarDetalle, mensajeConfirmacion, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
+import { armarDetalle, leerPreciosPedido, leerVariedades, mensajeConfirmacion, precioDeLista, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
 
 describe('pedidos: utilidades', () => {
   it('valida nombre, celular, detalle y fecha', () => {
     expect(validarPedido({ cliente: 'A', celular: '123', items: [], detalle: 'x', paraCuando: '2026-12-01', entrega: '' }, '2026-12-02')).toEqual({
       cliente: 'Escribe tu nombre.',
       celular: 'Escribe un celular de 10 dígitos que empiece por 3.',
-      detalle: 'Agrega un café o cuéntanos qué necesitas.',
+      items: 'Agrega al menos un producto a tu pedido.',
       paraCuando: 'La fecha debe ser de hoy en adelante.',
     })
     expect(validarPedido({ cliente: 'Ana', celular: '300 123 4567', items: [], detalle: '2 lb molido', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
@@ -22,6 +22,10 @@ describe('pedidos: utilidades', () => {
     expect(armarDetalle({ items, detalle: ' para prensa ' })).toBe(
       '• 2 unidades de café tostado de 340 g, molido\n• 1 unidad de café tostado de 2,5 kg, en grano\n• 3 kg de café en almendra\n• 10 bolsas para empacar de 500 g\n\nNotas: para prensa')
     expect(armarDetalle({ items: [], detalle: '2 lb molido' })).toBe('2 lb molido')
+    expect(armarDetalle({ items: [
+      { tipo: 'Café tostado', gramos: 454, presentacion: 'Grano', variedad: 'Bourbon', proceso: 'Natural', cantidad: 1 },
+      { tipo: 'Café en almendra', gramos: null, presentacion: null, variedad: 'Castillo', proceso: 'Honey', cantidad: 5 },
+    ], detalle: '' })).toBe('• 1 unidad de café tostado Bourbon natural de 454 g, en grano\n• 5 kg de café en almendra Castillo honey')
     expect(validarPedido({ cliente: 'Ana', celular: '3001234567', items, detalle: '', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
   })
 
@@ -69,5 +73,20 @@ describe('pedidos: utilidades', () => {
     expect(urgencia('2026-12-01', '2026-12-02')).toBe('vencido')
     expect(urgencia('2026-12-05', '2026-12-02')).toBeNull()
     expect(urgencia(null, '2026-12-02')).toBeNull()
+  })
+})
+
+describe('pedidos: precios por variedad', () => {
+  it('precio de la lista según variedad y tamaño', () => {
+    const lista = leerPreciosPedido({ tostado: { Castillo: { 454: 30000 } }, almendra: { Bourbon: 18000 }, bolsas: { 454: 1200 } }, ['Bourbon', 'Castillo'])
+    expect(precioDeLista(lista, { tipo: 'Café tostado', gramos: 454, presentacion: 'Grano', variedad: 'Castillo', proceso: 'Lavado', cantidad: 1 })).toBe(30000)
+    expect(precioDeLista(lista, { tipo: 'Café tostado', gramos: 454, presentacion: 'Grano', variedad: 'Bourbon', proceso: 'Lavado', cantidad: 1 })).toBeNull()
+    expect(precioDeLista(lista, { tipo: 'Café en almendra', gramos: null, presentacion: null, variedad: 'Bourbon', proceso: 'Honey', cantidad: 1 })).toBe(18000)
+    expect(precioDeLista(lista, { tipo: 'Bolsas para empacar', gramos: 454, presentacion: null, cantidad: 1 })).toBe(1200)
+  })
+
+  it('lee las variedades sin vacías ni repetidas', () => {
+    expect(leerVariedades([' Bourbon ', 'Castillo', 'Bourbon', '', 3])).toEqual(['Bourbon', 'Castillo'])
+    expect(leerVariedades(null)).toEqual(['Bourbon', 'Castillo'])
   })
 })
