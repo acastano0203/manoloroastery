@@ -458,6 +458,7 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      eliminar_usuario: { Args: { p_id: string }; Returns: undefined }
       crear_pedido: {
         Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string }
         Returns: string

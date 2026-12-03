@@ -21,7 +21,7 @@ vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => ({ sesion: { user: {
 vi.mock('../services/adminService', () => ({
   cambiarPermiso: vi.fn(async () => {}), crearRol: vi.fn(async () => {}), eliminarRol: vi.fn(async () => {}),
   renombrarRol: vi.fn(async () => {}), asignarRol: vi.fn(async () => {}), cambiarNombre: vi.fn(async () => {}),
-  crearUsuario: vi.fn(async () => {}),
+  crearUsuario: vi.fn(async () => {}), eliminarUsuario: vi.fn(async () => {}),
 }))
 
 const admin: Rol = { id: 'r-admin', nombre: 'Administrador', administrador: true, permisos: [] }
@@ -114,6 +114,25 @@ describe('Administración', () => {
     const rol = screen.getByRole('region', { name: 'Rol Administrador' })
     expect(within(rol).queryByRole('checkbox')).toBeNull()
     expect(within(rol).queryByRole('button', { name: /Eliminar/ })).toBeNull()
+  })
+
+  it('eliminar un usuario pide confirmación; uno mismo no se puede eliminar', async () => {
+    yo.esAdmin = true
+    render(<UsuariosAdmin api={api()} />)
+    expect(screen.queryByRole('button', { name: 'Eliminar admin@x.co' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar nuevo@x.co' }))
+    expect(servicio.eliminarUsuario).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toContain('Ya no podrá entrar a la app')
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+    await waitFor(() => expect(servicio.eliminarUsuario).toHaveBeenCalledWith('u2'))
+  })
+
+  it('sin ser Administrador no puede eliminar a un Administrador', () => {
+    yo.permisos = ['administracion']
+    const otroAdmin: Perfil = { id: 'u3', correo: 'jefe@x.co', nombre: null, rolId: 'r-admin' }
+    render(<UsuariosAdmin api={{ ...api(), perfiles: [...perfiles, otroAdmin] }} />)
+    expect(screen.queryByRole('button', { name: 'Eliminar jefe@x.co' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Eliminar nuevo@x.co' })).toBeTruthy()
   })
 
   it('crear un rol nuevo', async () => {

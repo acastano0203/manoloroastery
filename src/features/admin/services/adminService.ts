@@ -48,6 +48,17 @@ export async function cambiarNombre(perfilId: string, nombre: string): Promise<v
   if (error) throw error
 }
 
+/** Elimina el usuario (cuenta y perfil). Lo que registró se queda. Solo Administración; la base revisa los permisos. */
+export async function eliminarUsuario(perfilId: string): Promise<void> {
+  const { error } = await supabase.rpc('eliminar_usuario', { p_id: perfilId })
+  if (error) {
+    if (/eliminar_usuario/.test(error.message) && /function|find/i.test(error.message)) {
+      throw new Error('Falta aplicar en Supabase la migración que permite eliminar usuarios.')
+    }
+    throw error
+  }
+}
+
 export interface NuevoUsuario {
   correo: string
   clave: string
