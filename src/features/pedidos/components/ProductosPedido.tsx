@@ -23,11 +23,13 @@ interface Props<T extends ItemPedido> {
   extra?: (item: T, cambiarItem: (patch: Partial<T>) => void) => ReactNode
   titulo?: string
   pregunta?: string
+  /** false: la lista va aparte (con <ListaItems>). */
+  conLista?: boolean
 }
 
 /** Botones para armar el pedido: café tostado, café en almendra o bolsas para empacar, con tamaño y cantidad. Abajo, lo que lleva. */
 export function ProductosPedido<T extends ItemPedido>({
-  variedades, items, cambiar, crear = (i) => i as T, extra, titulo = 'Tu pedido', pregunta: preguntaTipo = '¿Qué quieres pedir?',
+  variedades, items, cambiar, crear = (i) => i as T, extra, titulo = 'Tu pedido', pregunta: preguntaTipo = '¿Qué quieres pedir?', conLista = true,
 }: Props<T>) {
   const idCantidad = useId()
   const [tipo, setTipo] = useState<TipoProducto>('Café tostado')
@@ -55,7 +57,7 @@ export function ProductosPedido<T extends ItemPedido>({
 
   return (
     <section aria-label="Productos" className="flex flex-col gap-4 rounded-xl border border-linea bg-rocio-claro p-4">
-      <OptionGroup label={preguntaTipo} options={TIPOS} value={tipo} onChange={setTipo} gridClassName="grid-cols-1 sm:grid-cols-3" />
+      <OptionGroup label={preguntaTipo} options={TIPOS} value={tipo} onChange={setTipo} gridClassName="grid-cols-1 min-[400px]:grid-cols-3" />
       {esCafe && (
         <>
           <OptionGroup label="Variedad" options={variedades} value={variedad} onChange={setVariedad}
@@ -65,7 +67,7 @@ export function ProductosPedido<T extends ItemPedido>({
       )}
       {conTamano && (
         <OptionGroup label={tostado ? 'Tamaño' : 'Tamaño de la bolsa'} options={TAMANOS} value={String(gramos)} onChange={(v) => setGramos(Number(v))}
-          gridClassName="grid-cols-3 sm:grid-cols-6" optionLabel={(v) => tamanoTxt(Number(v))} />
+          gridClassName="grid-cols-3 sm:grid-cols-6" optionLabel={(v) => tamanoTxt(Number(v))} buttonClassName="whitespace-nowrap px-1" />
       )}
       {tostado && <OptionGroup label="¿En grano o molido?" options={PRESENTACIONES} value={presentacion} onChange={setPresentacion} />}
       <div className="flex flex-col gap-2">
@@ -77,32 +79,50 @@ export function ProductosPedido<T extends ItemPedido>({
         Agregar al pedido
       </Button>
 
-      <div className="flex flex-col gap-2 border-t border-linea pt-3">
-        <h3 className="m-0 text-[17px] font-bold">{titulo}</h3>
-        {items.length ? (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {items.map((i) => (
-              <li key={`${i.tipo}-${i.gramos}-${i.presentacion}-${i.variedad}-${i.proceso}`}
-                className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm motion-safe:animate-aparecer">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro">
-                  <Icon name={iconoItem(i.tipo)} size={20} />
-                </span>
-                <span className="min-w-0 flex-1 text-[16px]">{nombreItem(i)}</span>
-                <Cantidad valor={i.cantidad} unidad={unidadTxt(i.tipo, i.cantidad)} pequeno
-                  nombre={nombreItem(i)} cambiar={(n) => cambiar(items.map((x) => (x === i ? { ...x, cantidad: n } : x)))} />
-                {extra?.(i, (patch) => cambiar(items.map((x) => (x === i ? { ...x, ...patch } : x))))}
-                <button type="button" aria-label={`Quitar ${nombreItem(i)}`} onClick={() => cambiar(items.filter((x) => x !== i))}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg text-peligro transition-colors hover:bg-red-50">
-                  <Icon name="eliminar" size={22} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 text-[15px] text-pizarra-suave">Aún no has agregado nada.</p>
-        )}
-      </div>
+      {conLista && (
+        <div className="border-t border-linea pt-3">
+          <ListaItems titulo={titulo} items={items} cambiar={cambiar} extra={extra} />
+        </div>
+      )}
     </section>
+  )
+}
+
+interface ListaProps<T extends ItemPedido> {
+  items: T[]
+  cambiar: (items: T[]) => void
+  extra?: (item: T, cambiarItem: (patch: Partial<T>) => void) => ReactNode
+  titulo?: string
+}
+
+/** Lo que lleva el pedido: cada línea con su cantidad (− +) y el botón de quitar. */
+export function ListaItems<T extends ItemPedido>({ items, cambiar, extra, titulo = 'Tu pedido' }: ListaProps<T>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="m-0 text-[17px] font-bold">{titulo}</h3>
+      {items.length ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {items.map((i) => (
+            <li key={`${i.tipo}-${i.gramos}-${i.presentacion}-${i.variedad}-${i.proceso}`}
+              className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm motion-safe:animate-aparecer">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro">
+                <Icon name={iconoItem(i.tipo)} size={20} />
+              </span>
+              <span className="min-w-0 flex-1 text-[16px]">{nombreItem(i)}</span>
+              <Cantidad valor={i.cantidad} unidad={unidadTxt(i.tipo, i.cantidad)} pequeno
+                nombre={nombreItem(i)} cambiar={(n) => cambiar(items.map((x) => (x === i ? { ...x, cantidad: n } : x)))} />
+              {extra?.(i, (patch) => cambiar(items.map((x) => (x === i ? { ...x, ...patch } : x))))}
+              <button type="button" aria-label={`Quitar ${nombreItem(i)}`} onClick={() => cambiar(items.filter((x) => x !== i))}
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-peligro transition-colors hover:bg-red-50">
+                <Icon name="eliminar" size={22} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-[15px] text-pizarra-suave">Aún no has agregado nada.</p>
+      )}
+    </div>
   )
 }
 

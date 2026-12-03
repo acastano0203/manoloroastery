@@ -11,12 +11,14 @@ interface Props<T extends string> {
   /** Clases de grilla, ej. "grid-cols-2 max-w-80". */
   gridClassName?: string
   labelClassName?: string
+  /** Clases extra de cada botón, ej. "whitespace-nowrap". */
+  buttonClassName?: string
   optionLabel?: (valor: T) => string
 }
 
 /** Grupo de botones donde solo uno queda presionado (reemplaza radios). */
 export function OptionGroup<T extends string>({
-  label, options, value, onChange, big, gridClassName = 'grid-cols-2', labelClassName, optionLabel,
+  label, options, value, onChange, big, gridClassName = 'grid-cols-2', labelClassName, buttonClassName, optionLabel,
 }: Props<T>) {
   const id = useId()
   return (
@@ -35,6 +37,7 @@ export function OptionGroup<T extends string>({
                 'rounded-xl border-2 px-3 font-bold text-bosque',
                 big ? 'h-16 text-lg' : 'h-14 text-[17px]',
                 on ? 'border-esmeralda bg-esmeralda/15' : 'border-linea-oscuro bg-white hover:bg-rocio-claro',
+                buttonClassName,
               )}
             >
               {optionLabel ? optionLabel(op) : op}
