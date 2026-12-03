@@ -262,6 +262,10 @@ export type Database = {
           despachado_at: string | null
           despachado_por: string | null
           created_at: string
+          /** [{ tipo, gramos, presentacion, cantidad, precio }] */
+          items: Json
+          notas: string
+          entrega: string
         }
         /** No se inserta directo: el cliente usa la función crear_pedido. */
         Insert: { estado?: 'Pendiente' | 'Despachado' }
@@ -378,6 +382,8 @@ export type Database = {
           precio_500: number
           precio_2500: number
           precio_drip: number
+          /** { tostado: { "340": 0, ... }, almendra: 0, bolsas: { "340": 0, ... } } */
+          precios_pedido: Json
           siigo_usuario: string
           humedad_min: number
           humedad_max: number
@@ -418,6 +424,7 @@ export type Database = {
           siigo_producto_tostion?: string
           siigo_consumidor_final?: string
           siigo_crear_clientes?: boolean
+          precios_pedido?: Json
           siigo_direccion?: string
           siigo_departamento?: string
           siigo_ciudad?: string
@@ -449,8 +456,12 @@ export type Database = {
     Views: { [_ in never]: never }
     Functions: {
       crear_pedido: {
-        Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null }
+        Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string }
         Returns: string
+      }
+      editar_pedido: {
+        Args: { p_id: string; p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando: string | null; p_items: Json; p_notas: string; p_entrega?: string }
+        Returns: undefined
       }
       probar_aviso_whatsapp: { Args: Record<string, never>; Returns: number }
       respuesta_aviso_whatsapp: {

@@ -2,6 +2,8 @@ import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
 import { leerTarifas } from '../../../../supabase/functions/_shared/siigoVenta'
 import type { AjustesSiigo, Configuracion } from '../types'
+import type { PreciosPedido } from '../../pedidos/types'
+import { leerPreciosPedido } from '../../pedidos/utils'
 
 type Fila = Database['public']['Tables']['configuracion']['Row']
 
@@ -25,8 +27,15 @@ export async function obtenerConfiguracion(): Promise<Configuracion> {
   return {
     id: data.id,
     precios: { lb: data.precio_lb, p340: data.precio_340, p500: data.precio_500, p2500: data.precio_2500, pDrip: data.precio_drip },
+    preciosPedido: leerPreciosPedido(data.precios_pedido),
     siigo: aAjustesSiigo(data),
   }
+}
+
+/** Lista de precios de los pedidos del link (Configuración › Precios de los pedidos). */
+export async function guardarPreciosPedido(id: string, p: PreciosPedido): Promise<void> {
+  const { error } = await supabase.from('configuracion').update({ precios_pedido: { ...p } }).eq('id', id)
+  if (error) throw error
 }
 
 /** Guarda los ids y códigos de Siigo (Configuración › Siigo). */

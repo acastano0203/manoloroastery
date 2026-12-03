@@ -1,4 +1,5 @@
 import type { TarifasIva } from '../../../supabase/functions/_shared/siigoVenta'
+import type { PreciosPedido } from '../pedidos/types'
 
 export type { TarifasIva }
 
@@ -44,6 +45,8 @@ export interface Configuracion {
   id: string
   /** Precio por libra (lb). Los de bolsas (p340…pDrip) son de los lotes de antes: ya no se editan. */
   precios: Precios
+  /** Precios de lo que piden los clientes por el link (café tostado, almendra y bolsas para empacar). */
+  preciosPedido: PreciosPedido
   siigo: AjustesSiigo
 }
 

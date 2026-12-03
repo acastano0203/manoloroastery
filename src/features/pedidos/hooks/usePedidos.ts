@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { mensajeError } from '../../../lib/errores'
 import { suscribirCambios } from '../../../lib/realtime'
-import { cambiarEstadoPedido, eliminarPedido, listarPedidos } from '../services/pedidosService'
-import type { EstadoPedido, Pedido } from '../types'
+import { cambiarEstadoPedido, editarPedido, eliminarPedido, listarPedidos } from '../services/pedidosService'
+import type { EdicionPedido, EstadoPedido, Pedido } from '../types'
 
 /** Pedidos pendientes y últimos despachados. Se actualiza solo cuando un cliente monta uno nuevo. */
 export function usePedidos() {
@@ -27,13 +27,16 @@ export function usePedidos() {
     return suscribirCambios('pedidos', recargar)
   }, [recargar])
 
-  const conCurso = useCallback(async (id: string, accion: () => Promise<void>) => {
+  /** Devuelve el error (o null si salió bien); si no se pide, el error se muestra arriba en la página. */
+  const conCurso = useCallback(async (id: string, accion: () => Promise<void>, errorAqui = false): Promise<string | null> => {
     setEnCurso((s) => new Set(s).add(id))
     try {
       await accion()
       await recargar()
+      return null
     } catch (e) {
-      setError(mensajeError(e))
+      if (!errorAqui) setError(mensajeError(e))
+      return mensajeError(e)
     } finally {
       setEnCurso((s) => {
         const n = new Set(s)
@@ -45,9 +48,10 @@ export function usePedidos() {
 
   const cambiarEstado = useCallback((id: string, estado: EstadoPedido) => conCurso(id, () => cambiarEstadoPedido(id, estado)), [conCurso])
   const eliminar = useCallback((id: string) => conCurso(id, () => eliminarPedido(id)), [conCurso])
+  const editar = useCallback((id: string, e: EdicionPedido) => conCurso(id, () => editarPedido(id, e), true), [conCurso])
 
   const pendientes = useMemo(() => pedidos.filter((p) => p.estado === 'Pendiente'), [pedidos])
   const despachados = useMemo(() => pedidos.filter((p) => p.estado === 'Despachado'), [pedidos])
 
-  return { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar }
+  return { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar }
 }

@@ -1,15 +1,47 @@
 import { describe, expect, it } from 'vitest'
-import { celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
+import { armarDetalle, mensajeConfirmacion, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
 
 describe('pedidos: utilidades', () => {
   it('valida nombre, celular, detalle y fecha', () => {
-    expect(validarPedido({ cliente: 'A', celular: '123', detalle: 'x', paraCuando: '2026-12-01' }, '2026-12-02')).toEqual({
+    expect(validarPedido({ cliente: 'A', celular: '123', items: [], detalle: 'x', paraCuando: '2026-12-01', entrega: '' }, '2026-12-02')).toEqual({
       cliente: 'Escribe tu nombre.',
       celular: 'Escribe un celular de 10 dígitos que empiece por 3.',
-      detalle: 'Cuéntanos qué necesitas.',
+      detalle: 'Agrega un café o cuéntanos qué necesitas.',
       paraCuando: 'La fecha debe ser de hoy en adelante.',
     })
-    expect(validarPedido({ cliente: 'Ana', celular: '300 123 4567', detalle: '2 lb molido', paraCuando: '' }, '2026-12-02')).toEqual({})
+    expect(validarPedido({ cliente: 'Ana', celular: '300 123 4567', items: [], detalle: '2 lb molido', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
+  })
+
+  it('arma el detalle con los cafés elegidos y las notas', () => {
+    const items = [
+      { tipo: 'Café tostado' as const, gramos: 340, presentacion: 'Molido' as const, cantidad: 2 },
+      { tipo: 'Café tostado' as const, gramos: 2500, presentacion: 'Grano' as const, cantidad: 1 },
+      { tipo: 'Café en almendra' as const, gramos: null, presentacion: null, cantidad: 3 },
+      { tipo: 'Bolsas para empacar' as const, gramos: 500, presentacion: null, cantidad: 10 },
+    ]
+    expect(armarDetalle({ items, detalle: ' para prensa ' })).toBe(
+      '• 2 unidades de café tostado de 340 g, molido\n• 1 unidad de café tostado de 2,5 kg, en grano\n• 3 kg de café en almendra\n• 10 bolsas para empacar de 500 g\n\nNotas: para prensa')
+    expect(armarDetalle({ items: [], detalle: '2 lb molido' })).toBe('2 lb molido')
+    expect(validarPedido({ cliente: 'Ana', celular: '3001234567', items, detalle: '', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
+  })
+
+  it('arma el mensaje de confirmación para el cliente', () => {
+    const p = {
+      id: 'p1', codigo: 'P-0012', cliente: 'Ana Pérez', celular: '3001234567', detalle: '', paraCuando: '2026-12-24',
+      items: [
+        { tipo: 'Café tostado' as const, gramos: 500, presentacion: 'Molido' as const, cantidad: 2, precio: 30000 },
+        { tipo: 'Café en almendra' as const, gramos: null, presentacion: null, cantidad: 3, precio: null },
+      ],
+      notas: 'para prensa', entrega: 'Cra 10 # 20-30', estado: 'Pendiente' as const, despachadoAt: null, creadoAt: '2026-12-03T10:00:00Z',
+    }
+    const m = mensajeConfirmacion(p)
+    expect(m).toContain('Hola Ana, recibimos tu pedido P-0012 en Don Manolo.')
+    expect(m).toContain('• 2 unidades de café tostado de 500 g, molido — $ 60.000')
+    expect(m).toContain('• 3 kg de café en almendra\n')
+    expect(m).toContain('Total: $ 60.000')
+    expect(m).toContain('Entrega: Cra 10 # 20-30')
+    expect(m).toContain('Notas: para prensa')
+    expect(mensajeConfirmacion({ ...p, items: [], detalle: '2 lb molido', notas: '', entrega: '', paraCuando: null })).not.toContain('Total')
   })
 
   it('limpia el celular: quita +57 y espacios', () => {

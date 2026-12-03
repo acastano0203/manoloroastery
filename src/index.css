@@ -58,6 +58,24 @@
   --color-pizarra-suave: #52665A;    /* texto secundario */
   --color-peligro: #B42318;
   --color-whatsapp: #ECE5DD;
+
+  /* Animaciones (se usan con motion-safe: para respetar "reducir movimiento") */
+  --animate-aparecer: aparecer 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-subir: subir 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fondo: fondo 0.2s ease-out both;
+
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes subir {
+    from { opacity: 0; transform: translateY(28px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fondo {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 
 @layer base {

@@ -1,20 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Icon } from '../../../components/ui/Icon'
 import { Loading } from '../../../components/ui/Loading'
 import { PageHeading } from '../../../components/ui/PageHeading'
 import { cx } from '../../../lib/cx'
-import { cel, fecha, fechaHora } from '../../../lib/format'
+import { cel, fechaHora, money } from '../../../lib/format'
+import { useClientesSiigo } from '../../configuracion/hooks/useClientesSiigo'
+import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import { usePedidos } from '../hooks/usePedidos'
 import type { Pedido } from '../types'
-import { haceCuanto, linkPedir, urgencia } from '../utils'
+import { haceCuanto, linkPedir, totalPedido } from '../utils'
+import { DetallePedido, EstadoPedidoChip, ParaCuandoChip, type EnSiigo } from './DetallePedido'
+import { iconoItem } from './ProductosPedido'
 
 /** Pedidos que montan los clientes desde el link público: se despachan aquí. */
 export function Pedidos() {
-  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar } = usePedidos()
+  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar } = usePedidos()
   const [copiado, setCopiado] = useState(false)
   const [ahora, setAhora] = useState(() => Date.now())
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const cerrar = useCallback(() => setAbierto(null), [])
+  const siigo = useClientesSiigo()
+  // Clientes de Siigo por celular, para saber a quién corresponde cada pedido.
+  const porCelular = useMemo(() => {
+    const m = new Map<string, ClienteDeSiigo[]>()
+    for (const c of siigo.clientes ?? []) if (c.celular) m.set(c.celular, [...(m.get(c.celular) ?? []), c])
+    return m
+  }, [siigo.clientes])
+  const enSiigo = (celular: string): EnSiigo =>
+    siigo.clientes ? porCelular.get(celular) ?? [] : siigo.cargando ? 'cargando' : 'error'
 
   // "hace 3 h" se mantiene al día con la pantalla abierta.
   useEffect(() => {
@@ -31,6 +46,9 @@ export function Pedidos() {
       setError(`No se pudo copiar. El link es: ${linkPedir()}`)
     }
   }
+
+  // Se busca en las listas para que el detalle abierto se actualice con los cambios en vivo.
+  const elegido = abierto ? [...pendientes, ...despachados].find((p) => p.id === abierto) ?? null : null
 
   const textoWhatsapp = encodeURIComponent(`Hola, para hacer tu pedido a Don Manolo entra aquí: ${linkPedir()}`)
 
@@ -64,95 +82,106 @@ export function Pedidos() {
       {cargando ? <Loading /> : (
         <>
           <section aria-labelledby="ped-pendientes" className="flex flex-col gap-3">
-            <h2 id="ped-pendientes" className="m-0 text-xl font-bold">
+            <h2 id="ped-pendientes" className="m-0 flex items-center gap-2 text-xl font-bold">
+              <Icon name="reloj" size={22} className="text-amber-600" />
               Por despachar <span className="text-pizarra-suave">({pendientes.length})</span>
             </h2>
             {pendientes.length === 0
-              ? <p className="m-0 rounded-[14px] border border-dashed border-linea bg-white p-5 text-[15px] text-pizarra">No hay pedidos pendientes.</p>
-              : pendientes.map((p) => (
-                <TarjetaPedido key={p.id} p={p} ahora={ahora} ocupado={enCurso.has(p.id)}
-                  onDespachar={() => cambiarEstado(p.id, 'Despachado')} onEliminar={() => eliminar(p.id)} />
-              ))}
+              ? (
+                <p className="m-0 flex items-center gap-2 rounded-[14px] border border-dashed border-linea bg-white p-5 text-[15px] text-pizarra motion-safe:animate-aparecer">
+                  <Icon name="check" size={20} className="text-esmeralda" />
+                  No hay pedidos pendientes.
+                </p>
+              )
+              : (
+                <div className={GRILLA}>
+                  {pendientes.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
+                </div>
+              )}
           </section>
 
           {despachados.length > 0 && (
             <section aria-labelledby="ped-despachados" className="flex flex-col gap-3">
-              <h2 id="ped-despachados" className="m-0 text-xl font-bold">Despachados recientes</h2>
-              {despachados.map((p) => (
-                <TarjetaPedido key={p.id} p={p} ahora={ahora} ocupado={enCurso.has(p.id)}
-                  onPendiente={() => cambiarEstado(p.id, 'Pendiente')} />
-              ))}
+              <h2 id="ped-despachados" className="m-0 flex items-center gap-2 text-xl font-bold">
+                <Icon name="check" size={22} className="text-esmeralda" />
+                Despachados recientes
+              </h2>
+              <div className={GRILLA}>
+                {despachados.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
+              </div>
             </section>
           )}
         </>
+      )}
+
+      {elegido && (
+        <DetallePedido p={elegido} ahora={ahora} siigo={enSiigo(elegido.celular)} ocupado={enCurso.has(elegido.id)}
+          onCerrar={cerrar} onEstado={(e) => cambiarEstado(elegido.id, e)} onEliminar={() => eliminar(elegido.id)}
+          onEditar={(e) => editar(elegido.id, e)} />
       )}
     </main>
   )
 }
 
-interface TarjetaProps {
-  p: Pedido
-  ahora: number
-  ocupado: boolean
-  onDespachar?: () => void
-  onPendiente?: () => void
-  onEliminar?: () => void
+const GRILLA = 'grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+
+/** Resumen corto del pedido: "3 productos" o el comienzo del texto (pedidos de antes). */
+function resumen(p: Pedido) {
+  if (!p.items.length) return p.detalle
+  return p.items.length === 1 ? '1 producto' : `${p.items.length} productos`
 }
 
-function TarjetaPedido({ p, ahora, ocupado, onDespachar, onPendiente, onEliminar }: TarjetaProps) {
-  const [confirmar, setConfirmar] = useState(false)
+/** Tarjeta compacta: lo justo para ubicar el pedido. Al tocarla se abre el detalle. */
+function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: number; onAbrir: () => void }) {
+  const { total } = totalPedido(p.items)
   const pendiente = p.estado === 'Pendiente'
-  const urge = pendiente ? urgencia(p.paraCuando) : null
-
+  const tipos = [...new Set(p.items.map((i) => iconoItem(i.tipo)))]
   return (
-    <article aria-label={`Pedido ${p.codigo}`}
-      className={cx('flex flex-col gap-3 rounded-[14px] border bg-white p-4 sm:p-5', pendiente ? 'border-linea' : 'border-linea opacity-80')}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold tabular-nums text-pizarra">{p.codigo}</span>
-            <span className="text-lg font-bold">{p.cliente}</span>
-          </div>
-          <a href={`https://wa.me/57${p.celular}`} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-esmeralda-oscuro">
-            <Icon name="whatsapp" size={16} />
-            {cel(p.celular)}
-          </a>
-        </div>
-        <div className="flex flex-col items-end gap-1 text-sm text-pizarra">
-          <span title={fechaHora(p.creadoAt)}>{haceCuanto(p.creadoAt, ahora)}</span>
-          {p.paraCuando && (
-            <span className={cx('rounded-full px-2.5 py-0.5 font-semibold',
-              urge === 'vencido' ? 'bg-red-100 text-red-800' : urge === 'hoy' ? 'bg-amber-100 text-amber-900' : 'bg-rocio-claro text-bosque')}>
-              {urge === 'hoy' ? 'Para hoy' : `Para el ${fecha(p.paraCuando)}`}
+    <article aria-label={`Pedido ${p.codigo}`} style={{ animationDelay: `${Math.min(n, 12) * 35}ms` }} className="motion-safe:animate-aparecer">
+      <button type="button" onClick={onAbrir} aria-haspopup="dialog"
+        className={cx('group relative flex min-h-[160px] w-full flex-col gap-1.5 overflow-hidden rounded-[16px] border bg-white p-3.5 pt-4 text-left text-bosque shadow-sm',
+          'transition duration-200 ease-out hover:border-esmeralda hover:shadow-lg focus-visible:border-esmeralda motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
+          'min-[420px]:aspect-square',
+          pendiente ? 'border-linea' : 'border-linea bg-rocio/60 opacity-80 hover:opacity-100')}>
+        <span className={cx('absolute inset-x-0 top-0 h-1.5', pendiente ? 'bg-amber-400' : 'bg-esmeralda')} aria-hidden="true" />
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-[14px] font-bold tabular-nums text-pizarra">{p.codigo}</span>
+          <EstadoPedidoChip estado={p.estado} />
+        </span>
+        <span className="mt-1 flex items-start gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro transition-colors group-hover:bg-esmeralda group-hover:text-white">
+            <Icon name="usuario" size={17} />
+          </span>
+          <span className="line-clamp-2 break-words text-[17px] font-bold leading-tight">{p.cliente}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[14px] text-pizarra tabular-nums">
+          <Icon name="whatsapp" size={14} />
+          {cel(p.celular)}
+        </span>
+        {p.entrega && (
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-pizarra-suave">
+            <Icon name="ubicacion" size={15} />
+            <span className="line-clamp-1 break-words">{p.entrega}</span>
+          </span>
+        )}
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-pizarra-suave">
+          {tipos.length ? tipos.map((t) => <Icon key={t} name={t} size={15} />) : <Icon name="nota" size={15} />}
+          <span className="line-clamp-1 break-words">{resumen(p)}</span>
+        </span>
+        <span className="mt-auto flex flex-col gap-1.5">
+          {p.items.length > 0 && <span className="font-display text-xl font-bold tabular-nums text-esmeralda-oscuro">{money(total)}</span>}
+          <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave">
+            <ParaCuandoChip p={p} />
+            <span className="inline-flex items-center gap-1" title={fechaHora(p.creadoAt)}>
+              <Icon name="reloj" size={13} />
+              {haceCuanto(p.creadoAt, ahora)}
             </span>
-          )}
-          {!pendiente && p.despachadoAt && <span>Despachado {fechaHora(p.despachadoAt)}</span>}
-        </div>
-      </div>
-
-      <p className="m-0 whitespace-pre-wrap break-words text-[16px]">{p.detalle}</p>
-
-      <div className="flex flex-wrap justify-end gap-2">
-        {pendiente && onEliminar && (confirmar ? (
-          <>
-            <span className="self-center text-[15px] text-pizarra">¿Eliminar este pedido?</span>
-            <Button variant="outline" size="sm" onClick={() => setConfirmar(false)}>No</Button>
-            <Button variant="danger" size="sm" disabled={ocupado} onClick={onEliminar}>Sí, eliminar</Button>
-          </>
-        ) : (
-          <Button variant="dangerOutline" size="sm" disabled={ocupado} onClick={() => setConfirmar(true)}>Eliminar</Button>
-        ))}
-        {pendiente && onDespachar && !confirmar && (
-          <Button size="sm" disabled={ocupado} onClick={onDespachar} className="font-bold">
-            <Icon name="check" size={18} />
-            {ocupado ? 'Guardando…' : 'Marcar despachado'}
-          </Button>
-        )}
-        {!pendiente && onPendiente && (
-          <Button variant="outline" size="sm" disabled={ocupado} onClick={onPendiente}>Volver a pendiente</Button>
-        )}
-      </div>
+          </span>
+        </span>
+        <span className="absolute bottom-3 right-3 text-pizarra-suave opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">
+          <Icon name="adelante" size={18} />
+        </span>
+      </button>
     </article>
   )
 }
