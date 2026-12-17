@@ -45,7 +45,7 @@ export function validarPresentacion(v: PresentacionBorrador, total: number | nul
   const suma = sumar(v)
   if (!suma) return 'Agrega cuántos kilos van molidos y cuántos en grano.'
   if (suma < total) return `Falta agregar ${kgDeG(total - suma)} kg. Si no cupieron en las bolsas, escríbelos en «Sobrante sin empacar».`
-  if (suma > total) return `Agregaste ${kgDeG(suma)} kg y lo empacado son ${kgDeG(total)} kg. Quita uno y agrégalo otra vez.`
+  if (suma > total) return `Agregaste ${kgDeG(suma)} kg y lo empacado son ${kgDeG(total)} kg. Quita uno o corrige los kilos.`
   return undefined
 }
 
@@ -93,7 +93,8 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
               <span className="min-w-0 flex-1 text-[17px] font-semibold">
                 {nombreTipo(t)}{t === 'Molido' && v.molienda && <span className="font-normal text-pizarra-suave"> · {v.molienda}</span>}
               </span>
-              <span className="font-display text-xl font-bold tabular-nums">{kgDeG(v.partes[t])} kg</span>
+              <KilosEditables etiqueta={`Editar kilos ${t === 'Grano' ? 'en grano' : 'molidos'}`} gramos={v.partes[t]}
+                cambiar={(g) => editar({ partes: { ...v.partes, [t]: g } })} />
               <button type="button" aria-label={`Quitar ${nombreTipo(t).toLowerCase()}`}
                 onClick={() => editar({ partes: { ...v.partes, [t]: 0 }, tipo: t })}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-peligro hover:bg-red-50">
@@ -148,6 +149,26 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
       )}
       {mensaje && <FieldError>{mensaje}</FieldError>}
     </section>
+  )
+}
+
+/** Kilos de una línea ya agregada. Vacío o no válido no se guarda: al salir vuelve lo que había. */
+function KilosEditables({ etiqueta, gramos, cambiar }: { etiqueta: string; gramos: number; cambiar: (g: number) => void }) {
+  const [texto, setTexto] = useState<string | null>(null)
+  return (
+    <span className="relative w-[116px] shrink-0">
+      <input aria-label={etiqueta} inputMode="decimal" autoComplete="off" value={texto ?? kgDeG(gramos)}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          setTexto(e.target.value)
+          const g = parseKgAG(e.target.value)
+          if (g !== null && g > 0) cambiar(g)
+        }}
+        onBlur={() => setTexto(null)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
+        className="h-11 w-full rounded-lg border border-verde-salvia bg-white pl-2 pr-9 text-right text-xl font-bold tabular-nums focus:border-esmeralda" />
+      <span className="pointer-events-none absolute right-2.5 top-2.5 font-semibold text-pizarra-suave">kg</span>
+    </span>
   )
 }
 

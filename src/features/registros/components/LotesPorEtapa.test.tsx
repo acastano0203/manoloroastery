@@ -253,7 +253,7 @@ describe('Tablero de lotes por etapa', () => {
     const v = within(screen.getByRole('dialog', { name: 'Empacar' }))
     const escribir = (n: string | RegExp, value: string) => fireEvent.change(v.getByLabelText(n), { target: { value } })
     const tocar = (name: string) => fireEvent.click(v.getByRole('button', { name }))
-    const agregado = () => within(v.getByRole('list', { name: 'Agregado' })).getAllByRole('listitem').map((x) => x.textContent)
+    const agregado = () => within(v.getByRole('list', { name: 'Agregado' })).getAllByRole('listitem').map((x) => `${x.querySelector('span')!.textContent} ${x.querySelector('input')!.value}`)
     escribir('Peso del café tostado', '12,2')
     escribir(/Sobrante/, '200')
     tocar('Molido')
@@ -265,7 +265,7 @@ describe('Tablero de lotes por etapa', () => {
     tocar('Pasar a Empacado')
     expect(v.getByText(/Toca «Agregar»/)).toBeTruthy()
     tocar('Agregar')
-    expect(agregado()).toEqual(['Molido · Medio8 kg'])
+    expect(agregado()).toEqual(['Molido · Medio 8'])
     expect(v.getByText('8 de 12 kg · faltan 4 kg')).toBeTruthy()
     tocar('Pasar a Empacado')
     expect(v.getByText(/Falta agregar 4 kg/)).toBeTruthy()
@@ -275,12 +275,22 @@ describe('Tablero de lotes por etapa', () => {
     expect(v.getByText('Solo faltan 4 kg por agregar.')).toBeTruthy()
     escribir('Kilos en grano', '4')
     tocar('Agregar')
-    expect(agregado()).toEqual(['Molido · Medio8 kg', 'En grano4 kg'])
+    expect(agregado()).toEqual(['Molido · Medio 8', 'En grano 4'])
+    expect(v.getByText('12 de 12 kg: está completo')).toBeTruthy()
+    // Los kilos agregados se corrigen en la misma línea.
+    escribir('Editar kilos molidos', '9')
+    expect(v.getByText('13 de 12 kg · sobran 1 kg')).toBeTruthy()
+    tocar('Pasar a Empacado')
+    expect(v.getByText(/Agregaste 13 kg y lo empacado son 12 kg/)).toBeTruthy()
+    escribir('Editar kilos en grano', '')
+    fireEvent.blur(v.getByLabelText('Editar kilos en grano'))
+    expect(agregado()[1]).toBe('En grano 4')
+    escribir('Editar kilos en grano', '3')
     expect(v.getByText('12 de 12 kg: está completo')).toBeTruthy()
     expect(ctx.avanzar).not.toHaveBeenCalled()
     tocar('Pasar a Empacado')
     expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({
-      gramosTostado: 12200, gramosSobrante: 200, presentacion: 'Molido', molienda: 'Medio', gramosMolido: 8000,
+      gramosTostado: 12200, gramosSobrante: 200, presentacion: 'Molido', molienda: 'Medio', gramosMolido: 9000,
     }))
   })
 
