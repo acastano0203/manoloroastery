@@ -1,7 +1,7 @@
 // Reporte de la tostaduría en PDF (A4, 595×842 pt, varias páginas): lo mismo que la pantalla de Reportes.
 import { dec, fecha, money } from '../../../lib/format'
 import { armarPdf, rgb } from '../../../lib/pdf'
-import { NEGOCIO } from '../../remision/negocio'
+import { membrete } from '../../../lib/membrete'
 import { SERIES, UNICO } from '../colores'
 import {
   duracion, fmtKg, fmtNum, type FilaProceso, type LoteAtrasado, type Parte, type Pendiente, type Periodo, type Rango, type Totales,
@@ -36,8 +36,7 @@ export function construirReporte(d: DatosReporte): Uint8Array<ArrayBuffer> {
   let y = 0
 
   function encabezado() {
-    o += T(L, 800, NEGOCIO.nombre, 14, true, esmeralda)
-    o += T(L, 785, `NIT ${NEGOCIO.nit} · ${NEGOCIO.ciudad}`, 8.5, false, gris)
+    o += membrete(L, 769)
     o += TR(R, 803, 'REPORTE DEL CENTRO DE TOSTIÓN', 7.5, true, gris)
     o += TR(R, 786, fecha(d.hoy, true), 14, true)
     o += TR(R, 772, `${d.nombreRango}: ${fecha(d.rango.desde, true)} a ${fecha(d.rango.hasta, true)}`, 8.5, false, gris)

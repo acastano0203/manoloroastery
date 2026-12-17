@@ -1,4 +1,4 @@
-import { NEGOCIO } from '../negocio'
+import { DATOS_NEGOCIO, NEGOCIO } from '../negocio'
 import type { DatosRemision } from '../types'
 
 /** Vista en pantalla del PDF de la remisión. */
@@ -6,12 +6,14 @@ export function RemisionDocumento({ d }: { d: DatosRemision }) {
   return (
     <article className="flex flex-col gap-[22px] rounded border border-linea bg-white px-5 py-7 shadow-[0_2px_12px_rgba(18,38,32,0.08)] sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-esmeralda pb-[18px]">
-        <div className="flex flex-col gap-0.5">
-          <div className="text-[19px] font-bold text-esmeralda-oscuro">{NEGOCIO.nombre}</div>
-          <div className="text-[13px] text-pizarra-suave">NIT {NEGOCIO.nit} · {NEGOCIO.ciudad}</div>
-          <div className="text-[13px] text-pizarra-suave">{NEGOCIO.celular}</div>
+        <div className="flex min-w-0 items-start gap-3.5">
+          <img src="/logo.png" alt="Don Manolo" width={72} height={72} className="h-[72px] w-[72px] shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="text-base font-bold text-esmeralda-oscuro">{NEGOCIO.nombre}</div>
+            {DATOS_NEGOCIO.map((s) => <div key={s} className="text-xs break-words text-pizarra-suave">{s}</div>)}
+          </div>
         </div>
-        <div className="flex flex-col items-end gap-0.5">
+        <div className="ml-auto flex flex-col items-end gap-0.5">
           <div className="text-xs font-bold tracking-[0.06em] text-pizarra-suave">REMISIÓN</div>
           <div className="text-[21px] font-bold tabular-nums">{d.codigo}</div>
           <div className="text-[13px] text-pizarra-suave">{d.fechaLarga}</div>
@@ -45,7 +47,7 @@ export function RemisionDocumento({ d }: { d: DatosRemision }) {
                 <div className="text-[15px] font-semibold">{l.concepto}</div>
                 <div className="text-[13px] text-pizarra-suave">{l.detalle}</div>
               </td>
-              <td className="border-b border-rocio-claro py-2.5 text-right font-semibold">{l.valor}</td>
+              <td className="border-b border-rocio-claro py-2.5 pl-3 text-right font-semibold whitespace-nowrap">{l.valor}</td>
             </tr>
           ))}
         </tbody>

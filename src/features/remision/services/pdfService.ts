@@ -1,5 +1,6 @@
 // Remisión en PDF de una página (420×595 pt).
 import { ancho, armarPdf, escapar } from '../../../lib/pdf'
+import { membrete } from '../../../lib/membrete'
 import { NEGOCIO } from '../negocio'
 import type { DatosRemision } from '../types'
 
@@ -13,9 +14,7 @@ export function construirPdf(d: DatosRemision): Uint8Array<ArrayBuffer> {
   const linea = (y: number, rgb = '0.9 0.9 0.89', w = 0.6) => `${rgb} RG ${w} w ${L} ${y} m ${R} ${y} l S\n`
 
   let o = ''
-  o += T(L, 547, NEGOCIO.nombre, 13, true, esmeralda)
-  o += T(L, 532, `NIT ${NEGOCIO.nit} · ${NEGOCIO.ciudad}`, 8.5, false, gris)
-  o += T(L, 520, NEGOCIO.celular, 8.5, false, gris)
+  o += membrete(L, 513, 10)
   o += TR(R, 550, 'REMISIÓN', 7.5, true, gris)
   o += TR(R, 533, d.codigo, 15, true)
   o += TR(R, 520, d.fechaLarga, 8.5, false, gris)

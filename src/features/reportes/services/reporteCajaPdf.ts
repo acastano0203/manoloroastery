@@ -2,7 +2,7 @@
 import { fecha, money } from '../../../lib/format'
 import { armarPdf, rgb } from '../../../lib/pdf'
 import { pesos as pesosPantalla } from '../../caja/caja'
-import { NEGOCIO } from '../../remision/negocio'
+import { membrete } from '../../../lib/membrete'
 import { SERIES, UNICO } from '../colores'
 import { ejePesos, type Parte, type Rango } from '../reportes'
 import type { ResumenCaja } from '../reporteCaja'
@@ -22,8 +22,7 @@ export function construirReporteCaja(d: DatosReporteCaja): Uint8Array<ArrayBuffe
   function cerrarPagina() { paginas.push(o + TC(W / 2, 22, `Página ${paginas.length + 1}`, 7.5, false, gris)) }
   function nuevaPagina() {
     if (o) cerrarPagina()
-    o = T(L, 800, NEGOCIO.nombre, 14, true, esmeralda)
-    o += T(L, 785, `NIT ${NEGOCIO.nit} · ${NEGOCIO.ciudad}`, 8.5, false, gris)
+    o = membrete(L, 769)
     o += TR(R, 803, 'REPORTE DE CAJA MENOR', 7.5, true, gris)
     o += TR(R, 786, fecha(d.hoy, true), 14, true)
     o += TR(R, 772, `${d.nombreRango}: ${fecha(d.rango.desde, true)} a ${fecha(d.rango.hasta, true)}`, 8.5, false, gris)

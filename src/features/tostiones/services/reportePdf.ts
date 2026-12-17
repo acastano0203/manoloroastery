@@ -1,7 +1,7 @@
 // Reporte de una tostión en PDF (A4, 595×842 pt): datos, curva de temperaturas, aire y llama, y tabla de lecturas.
 import { ancho, armarPdf, escapar, rgb } from '../../../lib/pdf'
 import { dec, fecha } from '../../../lib/format'
-import { NEGOCIO } from '../../remision/negocio'
+import { membrete } from '../../../lib/membrete'
 import type { Registro } from '../../registros/types'
 import { COLORES } from '../colores'
 import type { Tostion } from '../types'
@@ -39,8 +39,7 @@ export function paginaTostion({ r, t, numero }: Datos): string {
   let o = ''
 
   // Encabezado
-  o += T(L, 800, NEGOCIO.nombre, 14, true, esmeralda)
-  o += T(L, 785, `NIT ${NEGOCIO.nit} · ${NEGOCIO.ciudad}`, 8.5, false, gris)
+  o += membrete(L, 769)
   o += TR(R, 803, 'REPORTE DE TOSTIÓN', 7.5, true, gris)
   o += TR(R, 786, `${r.codigo} · Bache ${numero}`, 14, true)
   o += TR(R, 772, fecha(t.creadaAt.slice(0, 10), true), 8.5, false, gris)

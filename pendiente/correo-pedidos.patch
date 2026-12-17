@@ -14,13 +14,6 @@ index af09ba8..b5b6485 100644
  5. Regenera los tipos (opcional, `src/types/database.ts` ya está escrito a mano según la migración):
     ```bash
     npx supabase gen types typescript --project-id <id-del-proyecto> > src/types/database.ts
-@@ -107,5 +112,5 @@ Para que VS Code no marque errores de `Deno` en `supabase/functions`, instala la
- 
- ## Pendiente
- 
--- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts`.
-+- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts` y vuelve a publicar `pedido-correo`.
- - **Al publicar** (Vercel, Netlify…): configura que todas las rutas sirvan `index.html` (app de una sola página) y agrega las dos variables `VITE_SUPABASE_*`.
 diff --git a/src/features/pedidos/components/DatosCobroCampos.tsx b/src/features/pedidos/components/DatosCobroCampos.tsx
 index 012d958..f204815 100644
 --- a/src/features/pedidos/components/DatosCobroCampos.tsx

@@ -1,4 +1,5 @@
 // Remisión y cuenta de cobro de un pedido, en PDF. La app las descarga.
+import { membrete } from './membrete.ts'
 import { NEGOCIO } from './negocio.ts'
 import { ancho, armarPdf, escapar } from './pdf.ts'
 import { nombreItem, unidadTxt, type ItemDoc } from './pedidoItems.ts'
@@ -66,11 +67,7 @@ function documento(p: PedidoDoc, cobro: boolean): Uint8Array<ArrayBuffer> {
   let y = 0
 
   function encabezado() {
-    o += T(L, 547, NEGOCIO.nombre, 13, true, esmeralda)
-    // Mientras no esté el NIT real, no se imprime el texto de relleno.
-    const nit = NEGOCIO.nit.startsWith('[') ? '' : `NIT ${NEGOCIO.nit} · `
-    o += T(L, 532, `${nit}${NEGOCIO.ciudad}`, 8, false, gris)
-    o += T(L, 520, NEGOCIO.celular, 8, false, gris)
+    o += membrete(L, 513, 10)
     o += TR(R, 550, cobro ? 'CUENTA DE COBRO' : 'REMISIÓN', 7.5, true, gris)
     o += TR(R, 533, p.codigo, 15, true)
     o += TR(R, 520, fechaDoc(p.fecha), 8.5, false, gris)

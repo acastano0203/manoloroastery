@@ -1,9 +1,15 @@
-// Datos de la tostadora que salen en el encabezado de los documentos (pantalla, PDF y correo).
-// Ciudad y teléfono: del catálogo 2025. Falta el NIT: reemplaza [NIT] por el real.
+// Datos de la empresa que salen en el encabezado de los documentos (pantalla, PDF y correo).
 export const NEGOCIO = {
-  nombre: 'Don Manolo',
-  nit: '[NIT]',
-  ciudad: 'Vda. El Estanquillo, Pereira, Risaralda',
-  celular: '+57 6 3321831',
+  nombre: 'GRUPO EMPRESARIAL ESPERANZA SAS',
+  nit: '901.814.648-4',
+  direccion: 'FINCA DON MANOLO VEREDA EL ESTANQUILLO',
+  telefono: '(57) 3187880930',
+  ciudad: 'Dosquebradas - Colombia',
+  correo: 'contabilidadesperanzasas@gmail.com',
   nota: 'Este documento es una remisión. No reemplaza la factura electrónica.',
 }
+
+/** Renglones que van debajo del nombre en el encabezado. */
+export const DATOS_NEGOCIO = [
+  `NIT ${NEGOCIO.nit}`, NEGOCIO.direccion, `Tel: ${NEGOCIO.telefono}`, NEGOCIO.ciudad, NEGOCIO.correo,
+]

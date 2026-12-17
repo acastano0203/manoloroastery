@@ -15,7 +15,8 @@ describe('documentos del pedido', () => {
     for (const s of ['CUENTA DE COBRO', 'P-0012', 'La Loma SAS', 'NIT 900123456-7', '$ 80.000', '$ 120.000', 'Forma de pago: Bold']) expect(t).toContain(s)
     // Son las 9 p. m. del 17 en Colombia.
     expect(t).toContain('17 dic 2026')
-    expect(t).not.toContain('[NIT]')
+    for (const s of ['GRUPO EMPRESARIAL ESPERANZA SAS', 'NIT 901.814.648-4', 'FINCA DON MANOLO VEREDA EL ESTANQUILLO',
+      'Tel: \\(57\\) 3187880930', 'Dosquebradas - Colombia', 'contabilidadesperanzasas@gmail.com', '/DCTDecode']) expect(t).toContain(s)
   })
 
   it('la remisión lleva cantidades y firma, sin precios; con muchos productos usa varias páginas', () => {

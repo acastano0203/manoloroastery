@@ -105,7 +105,8 @@ npx supabase functions deploy siigo  # publica la función
 
 Para que VS Code no marque errores de `Deno` en `supabase/functions`, instala la extensión **Deno** (`denoland.vscode-deno`, recomendada en `.vscode/extensions.json`) y Deno (`winget install DenoLand.Deno`). La carpeta ya está habilitada en `.vscode/settings.json`.
 
+**Datos de la empresa** en el encabezado de remisiones, cuentas de cobro y reportes: se cambian en `supabase/functions/_shared/negocio.ts`; el logo de los PDF, en `supabase/functions/_shared/logo.ts`.
+
 ## Pendiente
 
-- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts`.
 - **Al publicar** (Vercel, Netlify…): configura que todas las rutas sirvan `index.html` (app de una sola página) y agrega las dos variables `VITE_SUPABASE_*`.

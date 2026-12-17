@@ -2,7 +2,7 @@
 // Después, una página con la curva de cada bache registrado a mano.
 import { ancho, armarPdf, escapar, rgb } from '../../../lib/pdf'
 import { cel, dec, fecha, hoyISO, kg, kgDeG, miles } from '../../../lib/format'
-import { NEGOCIO } from '../../remision/negocio'
+import { membrete } from '../../../lib/membrete'
 import { paginaTostion } from '../../tostiones/services/reportePdf'
 import type { Tostion } from '../../tostiones/types'
 import { yaEsta } from '../etapas'
@@ -94,8 +94,7 @@ export function construirReporteLote(r: Registro, tostiones: readonly Tostion[] 
   let o = ''
 
   // Encabezado
-  o += T(L, 800, NEGOCIO.nombre, 14, true, esmeralda)
-  o += T(L, 785, `NIT ${NEGOCIO.nit} · ${NEGOCIO.ciudad}`, 8.5, false, gris)
+  o += membrete(L, 769)
   o += TR(R, 803, 'REPORTE DE LOTE', 7.5, true, gris)
   o += TR(R, 786, r.codigo, 14, true)
   o += TR(R, 772, `Etapa: ${r.etapa}`, 8.5, false, gris)
