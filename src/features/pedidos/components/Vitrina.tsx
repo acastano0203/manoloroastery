@@ -43,14 +43,14 @@ export function Vitrina({ catalogo, error, items, onAgregar }: Props) {
         {[null, ...categorias].map((c) => (
           <button key={c ?? 'todos'} type="button" aria-pressed={filtro === c} onClick={() => setFiltro(c)}
             className={cx('min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition-colors',
-              filtro === c ? 'border-bosque bg-bosque text-white' : 'border-linea-oscuro bg-white text-bosque hover:border-esmeralda')}>
+              filtro === c ? 'border-tinta bg-tinta text-white' : 'border-arena bg-white text-tinta hover:border-oliva')}>
             {c ?? 'Todos'}
           </button>
         ))}
       </div>
-      {filtro && <p className="m-0 text-[16px] text-pizarra">{TEXTOS[filtro]}</p>}
+      {filtro && <p className="m-0 text-[16px] text-cafe">{TEXTOS[filtro]}</p>}
       {!visibles.length && (
-        <p role="status" className="m-0 text-[16px] text-pizarra">No hay cafés con «{q.trim()}»{filtro ? ` en ${filtro}` : ''}.</p>
+        <p role="status" className="m-0 text-[16px] text-cafe">No hay cafés con «{q.trim()}»{filtro ? ` en ${filtro}` : ''}.</p>
       )}
       <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {visibles.map((p) => (

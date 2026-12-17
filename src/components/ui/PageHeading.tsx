@@ -26,7 +26,7 @@ export function PageHeading({ title, back, subtitle, action, hideTitleOnMobile =
         <h1 className={hideTitleOnMobile ? 'm-0 hidden text-3xl font-bold md:block' : 'm-0 text-[28px] font-bold'}>
           {title}
         </h1>
-        {subtitle && <div className="text-[15px] text-pizarra-suave">{subtitle}</div>}
+        {subtitle && <div className="text-[15px] text-cafe-suave">{subtitle}</div>}
       </div>
       {action}
     </div>

@@ -7,7 +7,7 @@ import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas } fro
 function Dato({ label, valor }: { label: string; valor: string }) {
   return (
     <div>
-      <dt className="text-sm text-pizarra-suave">{label}</dt>
+      <dt className="text-sm text-cafe-suave">{label}</dt>
       <dd className="m-0 font-semibold tabular-nums">{valor}</dd>
     </div>
   )
@@ -21,8 +21,8 @@ export function DatosAnteriores({ r }: { r: Registro }) {
   const pasoEmpaque = yaEsta(r, 'Entregado')
 
   return (
-    <Card title="Datos de etapas anteriores" className="bg-rocio-claro">
-      <p className="m-0 -mt-1 text-[15px] text-pizarra-suave">
+    <Card title="Datos de etapas anteriores" className="bg-marfil-oscuro">
+      <p className="m-0 -mt-1 text-[15px] text-cafe-suave">
         No se cambian aquí. Para corregir uno, devuelve el lote a esa etapa con «Volver a…» en el detalle del lote.
       </p>
       <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -20,7 +20,7 @@ export function Ventana({ titulo, onCerrar, children, alerta }: Props) {
     return () => document.removeEventListener('keydown', tecla)
   }, [])
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(42,31,26,0.45)] sm:items-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
       <div role={alerta ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby={id}
         className="flex max-h-full w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl">

@@ -7,7 +7,7 @@ import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas, merm
 function Dato({ label, valor, alerta }: { label: string; valor: string; alerta?: string }) {
   return (
     <div>
-      <dt className="text-sm text-pizarra-suave">{label}</dt>
+      <dt className="text-sm text-cafe-suave">{label}</dt>
       <dd className={cx('font-semibold', alerta && 'text-peligro')}>{valor}</dd>
       {alerta && <dd className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-[15px] font-medium text-red-800">{alerta}</dd>}
     </div>

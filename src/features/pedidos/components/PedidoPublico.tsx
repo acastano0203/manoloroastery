@@ -120,21 +120,21 @@ export function PedidoPublico() {
   const unidades = form.items.reduce((s, i) => s + i.cantidad, 0)
   const { total } = totalPedido(form.items.map((i) => ({ ...i, precio: precioVitrina(catalogo ?? [], i) })))
   const ancho = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8'
-  const tarjeta = 'rounded-[18px] border border-linea bg-white p-4 shadow-sm sm:p-6'
+  const tarjeta = 'rounded-[18px] border border-crema bg-white p-4 shadow-sm sm:p-6'
 
   return (
-    <div className="min-h-screen bg-rocio text-bosque">
-      <header className={cx('sticky top-0 z-20 border-b transition-colors duration-300', bajo || enviado ? 'border-linea bg-white/90 backdrop-blur-md' : 'border-transparent')}>
+    <div className="tienda min-h-screen bg-marfil text-tinta">
+      <header className={cx('sticky top-0 z-20 border-b transition-colors duration-300', bajo || enviado ? 'border-crema bg-marfil/95 text-granate backdrop-blur-md' : 'border-transparent text-white')}>
         <div className={`${ancho} flex h-[75px] items-center justify-between gap-3`}>
           <span className="flex items-center gap-2.5">
             <img src="/logo.png" alt="" width={56} height={56} className="h-12 w-12 rounded-full shadow-sm sm:h-14 sm:w-14" />
-            <span className="whitespace-nowrap font-display text-[18px] font-bold sm:text-[21px]">Don Manolo</span>
+            <span className="whitespace-nowrap pt-1 font-marca text-[26px] font-bold leading-none sm:text-[38px]">Don Manolo</span>
           </span>
           {!enviado && (
             <Button variant="secondary" size="sm" className="rounded-full! border-transparent! whitespace-nowrap shadow-sm" onClick={irAlCierre} aria-label={`Ver mi pedido, ${unidades} en total`}>
               <Icon name="bolsa" size={20} />
               Mi pedido
-              <span aria-live="polite" className="flex h-6 min-w-6 items-center justify-center rounded-full bg-esmeralda px-1.5 text-[13px] font-bold tabular-nums text-white">{unidades}</span>
+              <span aria-live="polite" className="flex h-6 min-w-6 items-center justify-center rounded-full bg-oliva px-1.5 text-[13px] font-bold tabular-nums text-white">{unidades}</span>
             </Button>
           )}
         </div>
@@ -143,10 +143,10 @@ export function PedidoPublico() {
       {enviado ? (
         <main className={`${ancho} py-10 sm:py-16`}>
           <section className={`${tarjeta} mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 text-center motion-safe:animate-aparecer`}>
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-esmeralda/15 text-esmeralda-oscuro">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-oliva/15 text-oliva-oscuro">
               <Icon name="check" size={34} />
             </span>
-            <h1 className="m-0 text-2xl font-bold text-esmeralda-oscuro">¡Recibimos tu pedido!</h1>
+            <h1 className="m-0 text-2xl font-bold text-oliva-oscuro">¡Recibimos tu pedido!</h1>
             <p className="m-0 text-[17px]">
               Tu número de pedido es <strong className="tabular-nums">{enviado}</strong>. Te escribimos al WhatsApp para confirmarlo y coordinar el pago.
             </p>
@@ -165,7 +165,7 @@ export function PedidoPublico() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-64">
                   <h3 className="m-0 text-[19px] font-bold">Café en almendra, bolsas y otros tamaños</h3>
-                  <p className="m-0 mt-1 text-[15px] text-pizarra">Para tostadores, tiendas y pedidos grandes. Te cotizamos por WhatsApp.</p>
+                  <p className="m-0 mt-1 text-[15px] text-cafe">Para tostadores, tiendas y pedidos grandes. Te cotizamos por WhatsApp.</p>
                 </div>
                 <Button variant="outline" aria-expanded={otros} onClick={() => setOtros((v) => !v)}>
                   {otros ? 'Ocultar opciones' : 'Ver opciones'}
@@ -180,7 +180,7 @@ export function PedidoPublico() {
             </div>
           </section>
 
-          <form ref={cierre} noValidate onSubmit={enviar} className="scroll-mt-[76px] border-t border-linea bg-panel">
+          <form ref={cierre} noValidate onSubmit={enviar} className="scroll-mt-[76px] border-t border-crema bg-panel">
             <div className={`${ancho} flex flex-col gap-5 pb-28 pt-8 sm:pt-10 lg:pb-14`}>
               <h2 className="m-0 text-[26px] font-bold sm:text-[30px]">Finaliza tu pedido</h2>
               <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
@@ -217,7 +217,7 @@ export function PedidoPublico() {
                       <textarea id="ped-detalle" rows={2} maxLength={DETALLE_MAX} value={form.detalle}
                         placeholder="Ej.: molido para prensa francesa"
                         onChange={(e) => cambiar({ detalle: e.target.value })}
-                        className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-lg focus:border-esmeralda" />
+                        className="rounded-[10px] border border-arena-oscura bg-white px-4 py-3 text-lg focus:border-oliva" />
                     </Field>
                   </section>
 
@@ -238,7 +238,7 @@ export function PedidoPublico() {
 
           {/* Celular y tablet: siempre a mano lo que lleva. */}
           {unidades > 0 && !enCierre && (
-            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-white p-3 shadow-[0_-6px_20px_rgba(18,38,32,0.12)] motion-safe:animate-subir lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-crema bg-white p-3 shadow-[0_-6px_20px_rgba(42,31,26,0.12)] motion-safe:animate-subir lg:hidden">
               <Button size="xl" onClick={irAlCierre} className="w-full font-bold">
                 <span className="flex w-full items-center justify-between gap-3">
                   <span>Finalizar pedido ({unidades})</span>
@@ -250,9 +250,9 @@ export function PedidoPublico() {
         </main>
       )}
 
-      <footer className="border-t border-linea bg-white">
-        <div className={`${ancho} flex flex-col gap-1 py-6 text-[14px] text-pizarra-suave`}>
-          <span className="font-bold text-bosque">Café Don Manolo</span>
+      <footer className="border-t border-crema bg-white">
+        <div className={`${ancho} flex flex-col gap-1 py-6 text-[14px] text-cafe-suave`}>
+          <span className="font-bold text-tinta">Café Don Manolo</span>
           <span>Vda. El Estanquillo, Pereira, Risaralda · Tel. +57 6 3321831</span>
         </div>
       </footer>

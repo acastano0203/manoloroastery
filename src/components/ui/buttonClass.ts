@@ -1,18 +1,20 @@
 import { cx } from '../../lib/cx'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerOutline' | 'link' | 'claro' | 'aviso'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerOutline' | 'link' | 'claro' | 'marfil' | 'aviso'
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl' | 'xxl'
 
 const variantes: Record<ButtonVariant, string> = {
-  primary: 'bg-esmeralda text-white hover:bg-esmeralda-oscuro font-semibold',
-  secondary: 'bg-white text-esmeralda-oscuro border border-esmeralda hover:bg-esmeralda/10 font-bold',
-  outline: 'bg-white text-bosque border border-verde-salvia hover:border-esmeralda hover:bg-esmeralda/10 font-semibold',
+  primary: 'bg-oliva text-white hover:bg-oliva-oscuro font-semibold',
+  secondary: 'bg-white text-oliva-oscuro border border-oliva hover:bg-oliva/10 font-bold',
+  outline: 'bg-white text-tinta border border-arena-oscura hover:border-oliva hover:bg-oliva/10 font-semibold',
   danger: 'bg-peligro text-white hover:bg-red-800 font-semibold',
   dangerOutline: 'bg-white text-peligro border border-red-200 hover:bg-red-50',
-  link: 'bg-transparent text-esmeralda-oscuro font-semibold hover:text-esmeralda hover:underline',
+  link: 'bg-transparent text-oliva-oscuro font-semibold hover:text-oliva hover:underline',
+  /** Sobre los colores del carrusel. */
+  marfil: 'bg-marfil text-granate hover:bg-white font-bold',
   /** Sobre fondo oscuro (el cronómetro). */
-  claro: 'bg-white text-verde-botella hover:bg-verde-menta font-bold disabled:bg-white/60 disabled:text-verde-botella/70',
-  aviso: 'bg-amber-400 text-bosque hover:bg-amber-300 font-bold',
+  claro: 'bg-white text-oliva-profundo hover:bg-oliva-claro font-bold disabled:bg-white/60 disabled:text-oliva-profundo/70',
+  aviso: 'bg-amber-400 text-tinta hover:bg-amber-300 font-bold',
 }
 
 const tamanos: Record<ButtonSize, string> = {

@@ -6,7 +6,7 @@ import { membrete } from '../../../lib/membrete'
 import { SERIES, UNICO } from '../colores'
 import { ejePesos, type Parte, type Rango } from '../reportes'
 import type { ResumenCaja } from '../reporteCaja'
-import { borde, cabe, caja, esmeralda, fondo, gris, H, L, linea, oscuro, pasoEje, R, raya, T, TC, TR, W } from './pdfBase'
+import { borde, cabe, caja, granate, fondo, gris, H, L, linea, oscuro, pasoEje, R, raya, T, TC, TR, W } from './pdfBase'
 
 export interface DatosReporteCaja extends ResumenCaja { hoy: string; rango: Rango; nombreRango: string }
 
@@ -26,7 +26,7 @@ export function construirReporteCaja(d: DatosReporteCaja): Uint8Array<ArrayBuffe
     o += TR(R, 803, 'REPORTE DE CAJA MENOR', 7.5, true, gris)
     o += TR(R, 786, fecha(d.hoy, true), 14, true)
     o += TR(R, 772, `${d.nombreRango}: ${fecha(d.rango.desde, true)} a ${fecha(d.rango.hasta, true)}`, 8.5, false, gris)
-    o += raya(L, 762, R, 762, esmeralda, 1.4)
+    o += raya(L, 762, R, 762, granate, 1.4)
     y = 740
   }
   nuevaPagina()
@@ -38,7 +38,7 @@ export function construirReporteCaja(d: DatosReporteCaja): Uint8Array<ArrayBuffe
   const w = (R - L - 24) / 4
   tarjetas.forEach(([k, v], i) => {
     const x = L + i * (w + 8)
-    o += borde(x, y - 42, w, 42, i === 3 ? esmeralda : linea)
+    o += borde(x, y - 42, w, 42, i === 3 ? granate : linea)
     o += T(x + 8, y - 14, k.toUpperCase(), 6.5, true, gris)
     o += T(x + 8, y - 32, cabe(v, w - 16, 13, true), 13, true)
   })

@@ -44,7 +44,7 @@ export function TostionManual({ r, t, numero, editable, api }: Props) {
       {completas.length > 0 && <CurvaGrafica t={t} lecturas={completas} minutos={minutoFinal(t, MINUTOS_NORMALES)} />}
       <TablaLecturas lecturas={completas} editable={editable} api={api} />
 
-      {editable ? <Notas t={t} api={api} /> : t.notas && <p className="m-0 text-[15px] text-pizarra"><strong>Notas:</strong> {t.notas}</p>}
+      {editable ? <Notas t={t} api={api} /> : t.notas && <p className="m-0 text-[15px] text-cafe"><strong>Notas:</strong> {t.notas}</p>}
 
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="lg" onClick={descargarPdf} className="flex-1">
@@ -101,18 +101,18 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
     void api.ejecutar(() => actualizarTostion(t.id, { secadoSeg: t.secadoSeg, crackSeg: t.crackSeg, descargaSeg: t.descargaSeg, ...c }))
 
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] bg-verde-botella p-4 text-white sm:p-5">
+    <div className="flex flex-col gap-3 rounded-[14px] bg-oliva-profundo p-4 text-white sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <span className="text-sm font-semibold text-verde-menta">{!t.iniciadaAt ? 'Cronómetro' : corriendo ? 'Tostando' : 'Tostión terminada'}</span>
-          <span className="font-display text-5xl font-bold tabular-nums" aria-live="off">{mmss(transcurrido)}</span>
-          {pasado && <span className="text-sm text-verde-menta">Pasó de {MINUTOS_NORMALES} minutos</span>}
+          <span className="text-sm font-semibold text-oliva-claro">{!t.iniciadaAt ? 'Cronómetro' : corriendo ? 'Tostando' : 'Tostión terminada'}</span>
+          <span className="text-5xl font-bold tabular-nums" aria-live="off">{mmss(transcurrido)}</span>
+          {pasado && <span className="text-sm text-oliva-claro">Pasó de {MINUTOS_NORMALES} minutos</span>}
         </div>
         {desdeCrack !== null && (
           <div className="flex flex-col">
-            <span className="text-sm font-semibold text-verde-menta">Desde el 1er crack</span>
-            <span className="font-display text-5xl font-bold tabular-nums" aria-live="off">{mmss(desdeCrack)}</span>
-            {transcurrido > 0 && <span className="text-sm text-verde-menta">DTR {dec((desdeCrack / transcurrido) * 100, 1)} %</span>}
+            <span className="text-sm font-semibold text-oliva-claro">Desde el 1er crack</span>
+            <span className="text-5xl font-bold tabular-nums" aria-live="off">{mmss(desdeCrack)}</span>
+            {transcurrido > 0 && <span className="text-sm text-oliva-claro">DTR {dec((desdeCrack / transcurrido) * 100, 1)} %</span>}
           </div>
         )}
         {!t.iniciadaAt ? (
@@ -130,13 +130,13 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
         )}
       </div>
       {corriendo && t.secadoSeg === null && t.crackSeg === null && (
-        <p className="m-0 text-sm text-verde-menta">Pulsa «Fin de secado» cuando el grano se ponga amarillo.</p>
+        <p className="m-0 text-sm text-oliva-claro">Pulsa «Fin de secado» cuando el grano se ponga amarillo.</p>
       )}
       {corriendo && t.secadoSeg !== null && t.crackSeg === null && (
-        <p className="m-0 text-sm text-verde-menta">El 1er crack suele darse con el grano cerca de 190 °C. Al pulsarlo arranca el tiempo desde el crack.</p>
+        <p className="m-0 text-sm text-oliva-claro">El 1er crack suele darse con el grano cerca de 190 °C. Al pulsarlo arranca el tiempo desde el crack.</p>
       )}
       {t.iniciadaAt && (
-        <div className="flex flex-wrap gap-3 text-bosque">
+        <div className="flex flex-wrap gap-3 text-tinta">
           <Momento label="Fin de secado" seg={t.secadoSeg} onGuardar={(s) => marcar({ secadoSeg: s })} />
           <Momento label="1er crack (pop)" seg={t.crackSeg} onGuardar={(s) => marcar({ crackSeg: s })} />
           <Momento label="Fin de curva" seg={t.descargaSeg} onGuardar={(s) => marcar({ descargaSeg: s })} />
@@ -159,7 +159,7 @@ function Momento({ label, seg, onGuardar }: { label: string; seg: number | null;
       <input id={id} value={texto} placeholder="m:ss" inputMode="numeric" aria-invalid={malo || undefined}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={() => { if (!malo && valor !== seg) onGuardar(valor) }}
-        className={cx('h-10 w-20 rounded-md border bg-white px-2 text-center font-bold tabular-nums', malo ? 'border-peligro' : 'border-verde-salvia')} />
+        className={cx('h-10 w-20 rounded-md border bg-white px-2 text-center font-bold tabular-nums', malo ? 'border-peligro' : 'border-arena-oscura')} />
     </label>
   )
 }
@@ -236,25 +236,25 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   }
 
   return (
-    <form onSubmit={(e) => void registrar(e)} className="flex flex-col gap-4 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
+    <form onSubmit={(e) => void registrar(e)} className="flex flex-col gap-4 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h4 className="m-0 text-lg font-bold text-esmeralda-oscuro">Minuto {minuto}</h4>
+        <h4 className="m-0 text-lg font-bold text-oliva-oscuro">Minuto {minuto}</h4>
         {!corriendo && (
           <div className="flex items-center gap-1" role="group" aria-label="Minuto">
             <button type="button" aria-label="Minuto anterior" onClick={() => setElegido(Math.max(0, minuto - 1))}
-              className="flex h-12 w-12 items-center justify-center rounded-xl border border-verde-salvia bg-white"><Icon name="menos" size={22} /></button>
-            <span className="w-12 text-center font-display text-2xl font-bold tabular-nums">{minuto}</span>
+              className="flex h-12 w-12 items-center justify-center rounded-xl border border-arena-oscura bg-white"><Icon name="menos" size={22} /></button>
+            <span className="w-12 text-center text-2xl font-bold tabular-nums">{minuto}</span>
             <button type="button" aria-label="Minuto siguiente" onClick={() => setElegido(Math.min(MINUTO_MAXIMO, minuto + 1))}
-              className="flex h-12 w-12 items-center justify-center rounded-xl border border-verde-salvia bg-white"><Icon name="mas" size={22} /></button>
+              className="flex h-12 w-12 items-center justify-center rounded-xl border border-arena-oscura bg-white"><Icon name="mas" size={22} /></button>
           </div>
         )}
       </div>
       {corriendo && marca < MINUTO_MAXIMO && (
-        <p className="m-0 -mt-2 text-[15px] text-pizarra">
+        <p className="m-0 -mt-2 text-[15px] text-cafe">
           Se registra solo cuando el cronómetro marque <strong className="tabular-nums">{minuto}:00</strong> (faltan {mmss(minuto * 60 - transcurrido)}).
         </p>
       )}
-      {yaHay && <p className="m-0 -mt-2 text-sm text-pizarra-suave">Este minuto ya tiene lectura: al registrar se reemplaza.</p>}
+      {yaHay && <p className="m-0 -mt-2 text-sm text-cafe-suave">Este minuto ya tiene lectura: al registrar se reemplaza.</p>}
 
       <Campo id={`${id}-grano`} label="Temp. grano" sufijo="°C" value={grano} onChange={(v) => { setGrano(v); setError(null) }} inputMode="decimal" grande />
       <Opciones label="Aire" opciones={AIRES} valor={aire ?? aireVigente} sufijo="%" onElegir={setAire} />
@@ -285,22 +285,22 @@ function Resumen({ t }: { t: Tostion }) {
     ['Desarrollo (DTR)', '1er crack → fin de curva', fases.desarrollo],
   ]
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-rocio-claro p-3.5">
+    <div className="flex flex-col gap-3 rounded-xl bg-marfil-oscuro p-3.5">
       <dl className="m-0 grid grid-cols-3 gap-3 sm:grid-cols-5">
         {datos.map(([k, v]) => (
           <div key={k}>
-            <dt className="text-[13px] text-pizarra-suave">{k}</dt>
-            <dd className="m-0 font-display text-lg font-bold tabular-nums">{v}</dd>
+            <dt className="text-[13px] text-cafe-suave">{k}</dt>
+            <dd className="m-0 text-lg font-bold tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
-      <dl aria-label="Fases respecto al tiempo total" className="m-0 grid grid-cols-1 gap-2 border-t border-linea pt-3 sm:grid-cols-3">
+      <dl aria-label="Fases respecto al tiempo total" className="m-0 grid grid-cols-1 gap-2 border-t border-crema pt-3 sm:grid-cols-3">
         {porFase.map(([nombre, tramo, f]) => (
           <div key={nombre} className="rounded-lg bg-white px-3 py-2">
-            <dt className="text-[13px] text-pizarra-suave"><span className="font-semibold text-pizarra">{nombre}</span> · {tramo}</dt>
+            <dt className="text-[13px] text-cafe-suave"><span className="font-semibold text-cafe">{nombre}</span> · {tramo}</dt>
             <dd className="m-0 flex items-baseline justify-between gap-2 tabular-nums">
-              <span className="font-display text-2xl font-bold">{f.pct === null ? '—' : `${dec(f.pct, 1)} %`}</span>
-              <span className="text-[15px] text-pizarra-suave">{f.seg === null ? '' : mmss(f.seg)}</span>
+              <span className="text-2xl font-bold">{f.pct === null ? '—' : `${dec(f.pct, 1)} %`}</span>
+              <span className="text-[15px] text-cafe-suave">{f.seg === null ? '' : mmss(f.seg)}</span>
             </dd>
           </div>
         ))}
@@ -310,13 +310,13 @@ function Resumen({ t }: { t: Tostion }) {
 }
 
 function TablaLecturas({ lecturas, editable, api }: { lecturas: Lectura[]; editable: boolean; api: TostionesApi }) {
-  if (!lecturas.length) return <p className="m-0 text-[15px] text-pizarra-suave">Todavía no hay lecturas.</p>
+  if (!lecturas.length) return <p className="m-0 text-[15px] text-cafe-suave">Todavía no hay lecturas.</p>
   return (
-    <div className="overflow-x-auto rounded-xl border border-linea">
+    <div className="overflow-x-auto rounded-xl border border-crema">
       <table className="w-full border-collapse text-left tabular-nums">
         <caption className="sr-only">Lecturas de la tostión</caption>
         <thead>
-          <tr className="bg-rocio-claro text-sm text-pizarra">
+          <tr className="bg-marfil-oscuro text-sm text-cafe">
             <th className="px-3 py-2 font-semibold">Min</th>
             <th className="px-3 py-2 font-semibold">Grano °C</th>
             <th className="px-3 py-2 font-semibold">Aire %</th>
@@ -326,7 +326,7 @@ function TablaLecturas({ lecturas, editable, api }: { lecturas: Lectura[]; edita
         </thead>
         <tbody>
           {lecturas.map((l) => (
-            <tr key={l.id} className="border-t border-linea">
+            <tr key={l.id} className="border-t border-crema">
               <td className="px-3 py-2 font-semibold">{mmss(l.segundo)}</td>
               <td className="px-3 py-2">{l.tempGrano === null ? '—' : dec(l.tempGrano, 1)}</td>
               <td className="px-3 py-2">{l.aire ?? '—'}</td>
@@ -335,7 +335,7 @@ function TablaLecturas({ lecturas, editable, api }: { lecturas: Lectura[]; edita
                 <td className="px-1 py-1 text-right">
                   <button type="button" aria-label={`Borrar lectura del minuto ${mmss(l.segundo)}`}
                     onClick={() => void api.ejecutar(() => borrarLectura(l.id))}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-pizarra-suave hover:bg-red-50 hover:text-peligro">
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-cafe-suave hover:bg-red-50 hover:text-peligro">
                     <Icon name="eliminar" size={18} />
                   </button>
                 </td>
@@ -357,7 +357,7 @@ function Notas({ t, api }: { t: Tostion; api: TostionesApi }) {
       <textarea id={id} value={texto} maxLength={500} rows={2} onChange={(e) => setTexto(e.target.value)}
         onBlur={() => { if (texto.trim() !== (t.notas ?? '')) void api.ejecutar(() => actualizarTostion(t.id, { notas: texto.trim() || null })) }}
         placeholder="Ej: bajé la llama a 30 en el minuto 4, abrí aire al 75 en el crack"
-        className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-base focus:border-esmeralda" />
+        className="rounded-[10px] border border-arena-oscura bg-white px-4 py-3 text-base focus:border-oliva" />
     </div>
   )
 }
@@ -403,9 +403,9 @@ function Campo({ id, label, sufijo, value, onChange, onBlur, inputMode = 'numeri
       <div className="relative">
         <input id={id} inputMode={inputMode} value={value} placeholder={oculto ? 'Otra' : '0'}
           onChange={(e) => onChange(e.target.value)} onBlur={onBlur}
-          className={cx('w-full rounded-[10px] border border-verde-salvia bg-white pl-4 pr-12 font-bold tabular-nums focus:border-esmeralda',
+          className={cx('w-full rounded-[10px] border border-arena-oscura bg-white pl-4 pr-12 font-bold tabular-nums focus:border-oliva',
             grande ? 'h-16 text-[28px]' : 'h-12 text-lg')} />
-        <span className={cx('pointer-events-none absolute right-4 text-pizarra-suave', grande ? 'top-[18px] text-lg' : 'top-3')}>{sufijo}</span>
+        <span className={cx('pointer-events-none absolute right-4 text-cafe-suave', grande ? 'top-[18px] text-lg' : 'top-3')}>{sufijo}</span>
       </div>
     </div>
   )
@@ -429,7 +429,7 @@ function Opciones({ label, opciones, valor, sufijo, onElegir }: OpcionesProps) {
         {opciones.map((v) => (
           <button key={v} type="button" aria-pressed={valor === v} onClick={() => onElegir(v)}
             className={cx('h-12 rounded-xl border-2 text-[15px] font-bold tabular-nums',
-              valor === v ? 'border-esmeralda bg-esmeralda text-white' : 'border-linea-oscuro bg-white text-pizarra hover:bg-rocio-claro')}>
+              valor === v ? 'border-oliva bg-oliva text-white' : 'border-arena bg-white text-cafe hover:bg-marfil-oscuro')}>
             {v}{sufijo}
           </button>
         ))}

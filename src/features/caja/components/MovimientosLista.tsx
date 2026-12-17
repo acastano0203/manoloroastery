@@ -13,21 +13,21 @@ interface Props {
 }
 
 const Valor = ({ m }: { m: Movimiento }) => (
-  <span className={cx('whitespace-nowrap font-bold tabular-nums', m.tipo === 'Gasto' ? 'text-red-800' : 'text-verde-botella')}>
+  <span className={cx('whitespace-nowrap font-bold tabular-nums', m.tipo === 'Gasto' ? 'text-red-800' : 'text-oliva-profundo')}>
     {m.tipo === 'Gasto' ? '−' : '+'}{money(m.valor)}
   </span>
 )
 
 const Tipo = ({ m }: { m: Movimiento }) => (
   <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold',
-    m.tipo === 'Gasto' ? 'bg-red-100 text-red-800' : 'bg-verde-menta text-verde-botella')}>{m.tipo}</span>
+    m.tipo === 'Gasto' ? 'bg-red-100 text-red-800' : 'bg-oliva-claro text-oliva-profundo')}>{m.tipo}</span>
 )
 
 /** Ingresos y gastos: tabla en escritorio, tarjetas en celular. Cada uno se edita o se elimina. */
 export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
   const { veLotes } = usePermisos()
   const concepto = (m: Movimiento) => m.loteId && veLotes
-    ? <Link to={`/registros/${m.loteId}`} className="text-bosque underline decoration-verde-salvia underline-offset-[3px]">{m.concepto}</Link>
+    ? <Link to={`/registros/${m.loteId}`} className="text-tinta underline decoration-arena-oscura underline-offset-[3px]">{m.concepto}</Link>
     : m.concepto
   const acciones = (m: Movimiento) => (
     <span className="flex shrink-0 justify-end gap-2">
@@ -37,10 +37,10 @@ export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
   )
   return (
     <>
-      <div className="relative hidden overflow-x-auto rounded-xl border border-linea bg-white lg:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-crema bg-white lg:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="bg-rocio-claro text-sm text-pizarra">
+            <tr className="bg-marfil-oscuro text-sm text-cafe">
               <th className="px-4 py-3 font-semibold">Fecha</th>
               <th className="px-4 py-3 font-semibold">Tipo</th>
               <th className="w-full px-4 py-3 font-semibold">Concepto</th>
@@ -51,11 +51,11 @@ export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
           </thead>
           <tbody>
             {lista.map((m) => (
-              <tr key={m.id} className="border-t border-linea hover:bg-rocio-claro/60">
-                <td className="whitespace-nowrap px-4 py-3 text-sm text-pizarra tabular-nums">{fecha(m.fecha, true)}</td>
+              <tr key={m.id} className="border-t border-crema hover:bg-marfil-oscuro/60">
+                <td className="whitespace-nowrap px-4 py-3 text-sm text-cafe tabular-nums">{fecha(m.fecha, true)}</td>
                 <td className="px-4 py-3"><Tipo m={m} /></td>
                 <td className="px-4 py-3 font-semibold [overflow-wrap:anywhere]">{concepto(m)}</td>
-                <td className="px-4 py-3 text-pizarra">{m.metodo}</td>
+                <td className="px-4 py-3 text-cafe">{m.metodo}</td>
                 <td className="px-4 py-3 text-right"><Valor m={m} /></td>
                 <td className="px-4 py-2">{acciones(m)}</td>
               </tr>
@@ -65,13 +65,13 @@ export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
         {lista.map((m) => (
-          <li key={m.id} className="flex flex-col gap-2 rounded-xl border border-linea bg-white p-3.5">
+          <li key={m.id} className="flex flex-col gap-2 rounded-xl border border-crema bg-white p-3.5">
             <span className="flex items-baseline justify-between gap-3 text-[17px]">
               <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{concepto(m)}</span>
               <Valor m={m} />
             </span>
             <span className="flex items-center justify-between gap-2">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-pizarra-suave"><Tipo m={m} />{m.metodo} · {fecha(m.fecha)}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-cafe-suave"><Tipo m={m} />{m.metodo} · {fecha(m.fecha)}</span>
               {acciones(m)}
             </span>
           </li>

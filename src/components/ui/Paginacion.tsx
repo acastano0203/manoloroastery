@@ -31,25 +31,25 @@ export function Paginacion({ pagina, paginas, desde, hasta, total, onCambiar, no
   const boton = 'flex h-11 min-w-11 items-center justify-center rounded-lg px-3 text-[15px] font-semibold disabled:opacity-40'
   return (
     <nav aria-label={`Páginas de ${nombre[1]}`} className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-[15px] text-pizarra-suave tabular-nums" aria-live="polite">
+      <span className="text-[15px] text-cafe-suave tabular-nums" aria-live="polite">
         Mostrando {desde}–{hasta} de {total} {total === 1 ? nombre[0] : nombre[1]}
       </span>
       {paginas > 1 && (
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => onCambiar(pagina - 1)} disabled={pagina === 1} aria-label="Página anterior"
-            className={cx(boton, 'border border-linea-oscuro bg-white')}>
+            className={cx(boton, 'border border-arena bg-white')}>
             <Icon name="atras" size={18} />
           </button>
           {numeros(pagina, paginas).map((n, i) => n === '…' ? (
-            <span key={`s${i}`} className="px-1 text-pizarra-suave" aria-hidden>…</span>
+            <span key={`s${i}`} className="px-1 text-cafe-suave" aria-hidden>…</span>
           ) : (
             <button key={n} type="button" onClick={() => onCambiar(n)} aria-label={`Página ${n}`} aria-current={n === pagina ? 'page' : undefined}
-              className={cx(boton, 'tabular-nums', n === pagina ? 'bg-esmeralda text-white' : 'border border-linea-oscuro bg-white text-pizarra hover:bg-rocio-claro')}>
+              className={cx(boton, 'tabular-nums', n === pagina ? 'bg-oliva text-white' : 'border border-arena bg-white text-cafe hover:bg-marfil-oscuro')}>
               {n}
             </button>
           ))}
           <button type="button" onClick={() => onCambiar(pagina + 1)} disabled={pagina === paginas} aria-label="Página siguiente"
-            className={cx(boton, 'border border-linea-oscuro bg-white')}>
+            className={cx(boton, 'border border-arena bg-white')}>
             <Icon name="adelante" size={18} />
           </button>
         </div>

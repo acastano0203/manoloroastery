@@ -20,7 +20,7 @@ export function PagoCampos({ f }: { f: RegistroFormApi }) {
   )
 }
 
-const unidad = 'pointer-events-none absolute right-4 top-4 text-[17px] text-pizarra-suave'
+const unidad = 'pointer-events-none absolute right-4 top-4 text-[17px] text-cafe-suave'
 
 /** Según la etapa del lote: el café recibido (en Recibido) o el peso en almendra (en Tostado). */
 export function CafeCampos({ f }: { f: RegistroFormApi }) {

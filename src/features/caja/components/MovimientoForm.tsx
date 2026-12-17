@@ -54,13 +54,13 @@ export function MovimientoForm({ tipo, movimiento: m, onCerrar, onGuardar }: Pro
     <Ventana titulo={`${m ? 'Editar' : 'Nuevo'} ${gasto ? 'gasto' : 'ingreso'}`} onCerrar={onCerrar}>
       <form onSubmit={(e) => void guardar(e)} noValidate className="flex flex-col gap-4">
         {m && esAutomatico(m) && (
-          <p className="m-0 rounded-lg bg-rocio-claro px-3 py-2 text-[15px] text-pizarra">
+          <p className="m-0 rounded-lg bg-marfil-oscuro px-3 py-2 text-[15px] text-cafe">
             Entró solo, de un {m.loteId ? 'lote' : 'pedido'}. Lo que cambies aquí solo cambia la caja menor.
           </p>
         )}
         <Field label="Valor" htmlFor={`${id}-v`} error={ver(errores.valor)}>
           <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-3.5 text-lg text-pizarra-suave">$</span>
+            <span className="pointer-events-none absolute left-4 top-3.5 text-lg text-cafe-suave">$</span>
             <TextInput id={`${id}-v`} inputMode="numeric" autoComplete="off" autoFocus placeholder="0" maxLength={15} value={valor} error={ver(errores.valor)}
               className="pl-9 tabular-nums" onChange={(e) => { const d = soloDigitos(e.target.value); setValor(d ? miles(Number(d)) : '') }} />
           </div>

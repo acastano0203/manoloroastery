@@ -78,11 +78,11 @@ export function PreciosPedidoCard({ config }: { config: Configuracion }) {
     }
   }
 
-  const celda = 'h-12 w-full min-w-[110px] rounded-lg border border-verde-salvia bg-white pl-6 pr-2 text-right tabular-nums focus:border-esmeralda'
+  const celda = 'h-12 w-full min-w-[110px] rounded-lg border border-arena-oscura bg-white pl-6 pr-2 text-right tabular-nums focus:border-oliva'
 
   return (
     <Card title="Pedidos: variedades y precios" className="gap-[18px]">
-      <p className="m-0 text-sm text-pizarra-suave">
+      <p className="m-0 text-sm text-cafe-suave">
         Precios con IVA incluido. Cada pedido guarda el precio que había cuando llegó; el cliente no ve los precios. Déjalo vacío si no lo vendes.
       </p>
 
@@ -90,10 +90,10 @@ export function PreciosPedidoCard({ config }: { config: Configuracion }) {
         <legend className="mb-2 p-0 text-[17px] font-bold">Variedades que se ofrecen</legend>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {variedades.map((v) => (
-            <li key={v} className="inline-flex items-center gap-1 rounded-full bg-esmeralda/10 py-1 pl-3.5 pr-1 font-semibold text-esmeralda-oscuro motion-safe:animate-aparecer">
+            <li key={v} className="inline-flex items-center gap-1 rounded-full bg-oliva/10 py-1 pl-3.5 pr-1 font-semibold text-oliva-oscuro motion-safe:animate-aparecer">
               {v}
               <button type="button" aria-label={`Quitar ${v}`} onClick={() => quitarVariedad(v)}
-                className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-esmeralda/20">
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-oliva/20">
                 <Icon name="cerrar" size={16} />
               </button>
             </li>
@@ -103,7 +103,7 @@ export function PreciosPedidoCard({ config }: { config: Configuracion }) {
           <label htmlFor="pp-nueva" className="sr-only">Nueva variedad</label>
           <input id="pp-nueva" value={nueva} maxLength={MAX_VARIEDAD} placeholder="Nueva variedad, ej.: Caturra"
             onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarVariedad() } }}
-            className="h-12 min-w-0 flex-1 rounded-[10px] border border-verde-salvia bg-white px-4 text-lg focus:border-esmeralda" />
+            className="h-12 min-w-0 flex-1 rounded-[10px] border border-arena-oscura bg-white px-4 text-lg focus:border-oliva" />
           <Button variant="secondary" onClick={agregarVariedad} disabled={!nueva.trim()}>
             <Icon name="mas" size={18} />
             Agregar
@@ -116,7 +116,7 @@ export function PreciosPedidoCard({ config }: { config: Configuracion }) {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[15px]">
             <thead>
-              <tr className="text-left text-[13px] text-pizarra-suave">
+              <tr className="text-left text-[13px] text-cafe-suave">
                 <th className="py-1.5 pr-2 font-semibold">Tamaño</th>
                 {variedades.map((v) => <th key={v} className="px-1 py-1.5 font-semibold">{v}</th>)}
               </tr>
@@ -128,7 +128,7 @@ export function PreciosPedidoCard({ config }: { config: Configuracion }) {
                   {variedades.map((v) => (
                     <td key={v} className="px-1 py-1">
                       <span className="relative flex items-center">
-                        <span className="pointer-events-none absolute left-2.5 text-pizarra-suave" aria-hidden="true">$</span>
+                        <span className="pointer-events-none absolute left-2.5 text-cafe-suave" aria-hidden="true">$</span>
                         <input inputMode="numeric" aria-label={`Café tostado ${v} de ${tamanoTxt(g)}`} className={celda}
                           value={t.tostado[v]?.[String(g)] ?? ''}
                           onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); fijarTostado(v, g, d ? miles(d) : '') }} />

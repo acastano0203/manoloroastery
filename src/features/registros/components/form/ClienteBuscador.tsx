@@ -107,7 +107,7 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
   return (
     <div className="relative">
       <div className="relative">
-        <span className="pointer-events-none absolute left-4 top-[17px] flex text-pizarra-suave"><Icon name="buscar" /></span>
+        <span className="pointer-events-none absolute left-4 top-[17px] flex text-cafe-suave"><Icon name="buscar" /></span>
         <TextInput
           id="buscar-cliente" type="text" role="combobox" aria-expanded={abierto} aria-controls="lista-clientes"
           aria-autocomplete="list" aria-activedescendant={abierto && total ? `cliente-op-${activo}` : undefined}
@@ -118,16 +118,16 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
           onBlur={() => { setAbierto(false); onBlur() }}
           onKeyDown={onKeyDown}
         />
-        <span className="pointer-events-none absolute right-4 top-[17px] flex text-pizarra-suave"><Icon name="abajo" /></span>
+        <span className="pointer-events-none absolute right-4 top-[17px] flex text-cafe-suave"><Icon name="abajo" /></span>
       </div>
 
       {/* Estado de Siigo, siempre visible bajo el campo: así se sabe si la búsqueda ya incluye Siigo. */}
-      <p className="m-0 mt-2 flex min-h-5 flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave" aria-live="polite">
-        {siigo.cargando && <><span className="size-3 animate-spin rounded-full border-2 border-esmeralda border-t-transparent" aria-hidden />Consultando clientes de Siigo…</>}
+      <p className="m-0 mt-2 flex min-h-5 flex-wrap items-center gap-1.5 text-[13px] text-cafe-suave" aria-live="polite">
+        {siigo.cargando && <><span className="size-3 animate-spin rounded-full border-2 border-oliva border-t-transparent" aria-hidden />Consultando clientes de Siigo…</>}
         {!siigo.cargando && siigo.error && (
           <>
             <span className="text-amber-800">No se pudo consultar Siigo: se busca solo en los lotes.</span>
-            <button type="button" onClick={siigo.reintentar} className="font-semibold text-esmeralda-oscuro underline underline-offset-2">Reintentar</button>
+            <button type="button" onClick={siigo.reintentar} className="font-semibold text-oliva-oscuro underline underline-offset-2">Reintentar</button>
           </>
         )}
         {!siigo.cargando && !siigo.error && siigo.clientes && (
@@ -137,16 +137,16 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
 
       {abierto && (
         <div id="lista-clientes" role="listbox" aria-label="Clientes"
-          className="absolute inset-x-0 top-[58px] z-30 max-h-[380px] overflow-y-auto rounded-xl border border-verde-salvia bg-white shadow-[0_12px_32px_rgba(18,38,32,0.16)]">
+          className="absolute inset-x-0 top-[58px] z-30 max-h-[380px] overflow-y-auto rounded-xl border border-arena-oscura bg-white shadow-[0_12px_32px_rgba(42,31,26,0.16)]">
           {coincidencias.map((o, i) => (
             <button key={o.clave} id={`cliente-op-${i}`} type="button" role="option" aria-selected={i === activo}
               onMouseDown={(e) => { e.preventDefault(); elegir(i) }}
               onMouseEnter={() => setActivo(i)}
-              className={cx('flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-rocio-claro px-4 py-2 text-left',
-                i === activo ? 'bg-verde-menta' : 'bg-white')}>
+              className={cx('flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-marfil-oscuro px-4 py-2 text-left',
+                i === activo ? 'bg-oliva-claro' : 'bg-white')}>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-base font-semibold">{o.nombre}</span>
-                <span className="truncate text-[13px] text-pizarra-suave">
+                <span className="truncate text-[13px] text-cafe-suave">
                   {[o.celular && cel(o.celular), o.doc || 'Falta el documento'].filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -157,12 +157,12 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
             </button>
           ))}
           {nq && coincidencias.length === 0 && (
-            <div className="px-4 py-3.5 text-[15px] text-pizarra-suave">
+            <div className="px-4 py-3.5 text-[15px] text-cafe-suave">
               No hay clientes con «{q}»{siigo.cargando ? ' (aún se consulta Siigo)' : ''}.
             </div>
           )}
           {!nq && coincidencias.length === 0 && (
-            <div className="px-4 py-3.5 text-[15px] text-pizarra-suave">
+            <div className="px-4 py-3.5 text-[15px] text-cafe-suave">
               {siigo.cargando ? 'Consultando clientes de Siigo…' : 'Aún no hay clientes. Escribe el nombre para crear uno.'}
             </div>
           )}
@@ -170,8 +170,8 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
             <button id={`cliente-op-${coincidencias.length}`} type="button" role="option" aria-selected={activo === coincidencias.length}
               onMouseDown={(e) => { e.preventDefault(); onCrear(q.trim()) }}
               onMouseEnter={() => setActivo(coincidencias.length)}
-              className={cx('flex min-h-14 w-full items-center gap-2.5 border-t border-linea px-4 text-left text-base font-bold text-esmeralda-oscuro',
-                activo === coincidencias.length ? 'bg-verde-menta' : 'bg-rocio')}>
+              className={cx('flex min-h-14 w-full items-center gap-2.5 border-t border-crema px-4 text-left text-base font-bold text-oliva-oscuro',
+                activo === coincidencias.length ? 'bg-oliva-claro' : 'bg-marfil')}>
               <Icon name="mas" size={20} />
               Crear cliente nuevo: «{q.trim()}»
             </button>
@@ -185,7 +185,7 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
 export function Etiqueta({ tono, children }: { tono: 'app' | 'siigo' | 'nuevo'; children: string }) {
   return (
     <span className={cx('whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-bold',
-      tono === 'app' && 'bg-verde-menta text-verde-botella',
+      tono === 'app' && 'bg-oliva-claro text-oliva-profundo',
       tono === 'siigo' && 'bg-sky-100 text-sky-800',
       tono === 'nuevo' && 'bg-amber-100 text-amber-800')}>
       {children}

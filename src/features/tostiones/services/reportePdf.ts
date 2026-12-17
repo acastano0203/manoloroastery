@@ -8,7 +8,7 @@ import type { Tostion } from '../types'
 import { fasesTostion, lecturasCompletas, minutoFinal, mmss, type Fase } from '../utils'
 
 const W = 595, H = 842, L = 40, R = 555
-const oscuro = rgb('#122620'), gris = rgb('#52665A'), esmeralda = rgb('#0B5E42'), linea = rgb('#D9E5DB')
+const oscuro = rgb('#2A1F1A'), gris = rgb('#675B4E'), granate = rgb('#7A1919'), linea = rgb('#E5DAC2')
 
 const T = (x: number, y: number, s: string, size: number, bold = false, color = oscuro) =>
   `${color} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${escapar(s)}) Tj ET\n`
@@ -43,7 +43,7 @@ export function paginaTostion({ r, t, numero }: Datos): string {
   o += TR(R, 803, 'REPORTE DE TOSTIÓN', 7.5, true, gris)
   o += TR(R, 786, `${r.codigo} · Bache ${numero}`, 14, true)
   o += TR(R, 772, fecha(t.creadaAt.slice(0, 10), true), 8.5, false, gris)
-  o += raya(L, 762, R, 762, esmeralda, 1.4)
+  o += raya(L, 762, R, 762, granate, 1.4)
 
   // Datos
   const datos: Array<[string, string]> = [

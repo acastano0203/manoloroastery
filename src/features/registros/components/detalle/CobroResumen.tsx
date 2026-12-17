@@ -6,9 +6,9 @@ import { IvaDesglose } from '../IvaDesglose'
 function Dato({ label, valor, formula }: { label: string; valor: string; formula: string }) {
   return (
     <div>
-      <dt className="text-sm text-pizarra-suave">{label}</dt>
-      <dd className="font-display text-xl font-bold">{valor}</dd>
-      <dd className="text-[13px] text-pizarra-suave">{formula}</dd>
+      <dt className="text-sm text-cafe-suave">{label}</dt>
+      <dd className="text-xl font-bold">{valor}</dd>
+      <dd className="text-[13px] text-cafe-suave">{formula}</dd>
     </div>
   )
 }
@@ -30,10 +30,10 @@ export function CobroResumen({ c, pago, iva, totalUsd, tasa }: Props) {
         <Dato label="Tostión" valor={c.tostionTxt} formula={c.fTostion} />
         <Dato label="Bolsas y drips" valor={c.bolsasTxt} formula={c.fBolsas} />
       </dl>
-      <IvaDesglose iva={iva ?? null} totalUsd={totalUsd} tasa={tasa} className="border-t border-linea pt-3.5" />
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-linea pt-3.5">
+      <IvaDesglose iva={iva ?? null} totalUsd={totalUsd} tasa={tasa} className="border-t border-crema pt-3.5" />
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-crema pt-3.5">
         <div className="font-semibold">Total cobrado · {pago}{iva?.tarifas.length ? ' · IVA incluido' : ''}</div>
-        <div className="text-[32px] font-bold text-esmeralda-oscuro tabular-nums">{c.totalTxt}</div>
+        <div className="text-[32px] font-bold text-oliva-oscuro tabular-nums">{c.totalTxt}</div>
       </div>
     </Card>
   )

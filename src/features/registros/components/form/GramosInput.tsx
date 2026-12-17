@@ -21,16 +21,16 @@ interface Props {
 /** Panel grande del café a tostar: su peso en almendra (café verde) en kilos, con la equivalencia en libras. */
 export function GramosInput({ id, value, onChange, onBlur, error, aviso, librasTxt, autoFocus, children }: Props) {
   return (
-    <div className="flex flex-col gap-2.5 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
-      <label htmlFor={id} className="text-lg font-bold text-esmeralda-oscuro">Peso en almendra (café verde)</label>
+    <div className="flex flex-col gap-2.5 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
+      <label htmlFor={id} className="text-lg font-bold text-oliva-oscuro">Peso en almendra (café verde)</label>
       <div className="relative">
         <input id={id} inputMode="decimal" placeholder="0" value={value} autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => onChange(e.target.value)} onBlur={onBlur}
           className={cx('h-[72px] w-full rounded-xl bg-white pl-5 pr-16 text-[32px] font-bold tabular-nums border-2',
-            error ? 'border-peligro' : 'border-verde-salvia focus:border-esmeralda')} />
-        <span className="pointer-events-none absolute right-5 top-5 text-[22px] font-semibold text-pizarra-suave">kg</span>
+            error ? 'border-peligro' : 'border-arena-oscura focus:border-oliva')} />
+        <span className="pointer-events-none absolute right-5 top-5 text-[22px] font-semibold text-cafe-suave">kg</span>
       </div>
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
       {aviso && (
@@ -39,8 +39,8 @@ export function GramosInput({ id, value, onChange, onBlur, error, aviso, librasT
           {aviso}
         </p>
       )}
-      <div className="text-[15px] text-pizarra-suave">
-        Equivale a <strong className="text-bosque">{librasTxt ?? '—'}</strong> para tostar
+      <div className="text-[15px] text-cafe-suave">
+        Equivale a <strong className="text-tinta">{librasTxt ?? '—'}</strong> para tostar
       </div>
       {children}
     </div>

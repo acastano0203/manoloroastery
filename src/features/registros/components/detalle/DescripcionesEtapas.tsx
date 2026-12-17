@@ -22,7 +22,7 @@ export function DescripcionesEtapas({ r }: { r: Registro }) {
   if (!editable && !etapas.some((e) => r.descripciones[e])) return null
 
   return (
-    <section aria-labelledby="t-descripciones" className="flex flex-col gap-4 rounded-[14px] border border-linea bg-white p-4 sm:p-5">
+    <section aria-labelledby="t-descripciones" className="flex flex-col gap-4 rounded-[14px] border border-crema bg-white p-4 sm:p-5">
       <h2 id="t-descripciones" className="m-0 text-xl font-bold">Descripción por etapa</h2>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {etapas.filter((e) => editable || r.descripciones[e]).map((e) => (
@@ -81,13 +81,13 @@ function Descripcion({ r, etapa, editable }: { r: Registro; etapa: Etapa; editab
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[15px] font-semibold">{TITULO_DESCRIPCION[etapa]}</span>
         {r.fechasEtapas[etapa] && (
-          <time dateTime={r.fechasEtapas[etapa]} className="text-sm text-pizarra-suave tabular-nums">
+          <time dateTime={r.fechasEtapas[etapa]} className="text-sm text-cafe-suave tabular-nums">
             {etapa} el {fechaHora(r.fechasEtapas[etapa])}
           </time>
         )}
         {guardada
-          ? <p className="m-0 whitespace-pre-line text-[15px] text-pizarra [overflow-wrap:anywhere]">{guardada}</p>
-          : <p className="m-0 text-[15px] text-pizarra-suave">Sin descripción.</p>}
+          ? <p className="m-0 whitespace-pre-line text-[15px] text-cafe [overflow-wrap:anywhere]">{guardada}</p>
+          : <p className="m-0 text-[15px] text-cafe-suave">Sin descripción.</p>}
       </div>
       {editable && (
         <Button variant="outline" size="sm" onClick={editar} className="shrink-0" aria-label={`Editar ${TITULO_DESCRIPCION[etapa].toLowerCase()}`}>

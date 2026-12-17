@@ -46,10 +46,10 @@ export function DatosCobroCampos({ id, valor: v, errores, cambiar }: Props) {
       </fieldset>
 
       {v.factura === 'Electrónica' && (
-        <div className="grid grid-cols-1 gap-4 rounded-xl bg-rocio-claro p-4 motion-safe:animate-aparecer sm:grid-cols-[110px_1fr]">
+        <div className="grid grid-cols-1 gap-4 rounded-xl bg-marfil-oscuro p-4 motion-safe:animate-aparecer sm:grid-cols-[110px_1fr]">
           <Field label="Documento" htmlFor={`${id}-doc-tipo`} error={errores.docTipo}>
             <select id={`${id}-doc-tipo`} value={v.docTipo} onChange={(e) => cambiar({ docTipo: e.target.value as DatosCobro['docTipo'] })}
-              className="h-14 w-full rounded-[10px] border border-verde-salvia bg-white px-3 text-lg font-semibold">
+              className="h-14 w-full rounded-[10px] border border-arena-oscura bg-white px-3 text-lg font-semibold">
               <option value="CC">CC</option>
               <option value="NIT">NIT</option>
             </select>
@@ -76,16 +76,16 @@ export function DatosCobroCampos({ id, valor: v, errores, cambiar }: Props) {
 /** Radio con forma de tarjeta: título y una línea de explicación. */
 function Opcion({ name, titulo, detalle, elegida, onElegir }: { name: string; titulo: string; detalle: string; elegida: boolean; onElegir: () => void }) {
   return (
-    <label className={cx('relative flex cursor-pointer items-start gap-3 rounded-xl border-2 px-3.5 py-3 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-esmeralda',
-      elegida ? 'border-esmeralda bg-esmeralda/10' : 'border-linea-oscuro bg-white hover:bg-rocio-claro')}>
+    <label className={cx('relative flex cursor-pointer items-start gap-3 rounded-xl border-2 px-3.5 py-3 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-oliva',
+      elegida ? 'border-oliva bg-oliva/10' : 'border-arena bg-white hover:bg-marfil-oscuro')}>
       <input type="radio" name={name} checked={elegida} onChange={onElegir} aria-label={titulo} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       <span aria-hidden="true" className={cx('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
-        elegida ? 'border-esmeralda bg-esmeralda text-white' : 'border-verde-salvia bg-white')}>
+        elegida ? 'border-oliva bg-oliva text-white' : 'border-arena-oscura bg-white')}>
         {elegida && <Icon name="check" size={13} />}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="font-bold leading-tight">{titulo}</span>
-        <span className="text-[14px] text-pizarra-suave">{detalle}</span>
+        <span className="text-[14px] text-cafe-suave">{detalle}</span>
       </span>
     </label>
   )

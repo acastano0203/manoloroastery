@@ -67,7 +67,7 @@ export function ReporteCaja() {
         <div className="-mx-4 overflow-x-auto md:mx-0">
           <table className="w-full min-w-[540px] border-collapse text-left text-[15px]">
             <thead>
-              <tr className="bg-rocio-claro text-sm text-pizarra">
+              <tr className="bg-marfil-oscuro text-sm text-cafe">
                 <th className="px-4 py-2.5 font-semibold">Medio</th>
                 <th className="px-4 py-2.5 text-right font-semibold">Saldo inicial</th>
                 <th className="px-4 py-2.5 text-right font-semibold">Ingresos</th>
@@ -77,7 +77,7 @@ export function ReporteCaja() {
             </thead>
             <tbody>
               {d.cuadre.map((c) => (
-                <tr key={c.nombre} className={cx('whitespace-nowrap border-t border-linea tabular-nums', c.nombre === 'Total' && 'bg-rocio font-bold')}>
+                <tr key={c.nombre} className={cx('whitespace-nowrap border-t border-crema tabular-nums', c.nombre === 'Total' && 'bg-marfil font-bold')}>
                   <td className="px-4 py-2.5 font-semibold">{c.nombre}</td>
                   <td className="px-4 py-2.5 text-right">{pesos(c.inicial)}</td>
                   <td className="px-4 py-2.5 text-right">{money(c.ingresos)}</td>
@@ -96,18 +96,18 @@ export function ReporteCaja() {
           valor={(i, s) => (s === 'i' ? d.periodos[i].ingresos : d.periodos[i].gastos)} unidad={money}
           eje={ejePesos} />
         <button type="button" onClick={() => setVerTabla((v) => !v)} aria-expanded={verTabla}
-          className="self-start text-[15px] font-semibold text-esmeralda-oscuro hover:underline">
+          className="self-start text-[15px] font-semibold text-oliva-oscuro hover:underline">
           {verTabla ? 'Ocultar la tabla' : 'Ver como tabla'}
         </button>
         {verTabla && (
           <div className="max-h-[320px] overflow-auto">
             <table className="w-full border-collapse text-left text-[15px]">
-              <thead className="sticky top-0 bg-rocio-claro text-sm text-pizarra">
+              <thead className="sticky top-0 bg-marfil-oscuro text-sm text-cafe">
                 <tr><th className="px-3 py-2">Período</th><th className="px-3 py-2 text-right">Ingresos</th><th className="px-3 py-2 text-right">Gastos</th><th className="px-3 py-2 text-right">Saldo</th></tr>
               </thead>
               <tbody>
                 {d.periodos.map((x) => (
-                  <tr key={x.inicio} className="whitespace-nowrap border-t border-linea tabular-nums">
+                  <tr key={x.inicio} className="whitespace-nowrap border-t border-crema tabular-nums">
                     <td className="px-3 py-2">{x.nombre}</td>
                     <td className="px-3 py-2 text-right">{money(x.ingresos)}</td>
                     <td className="px-3 py-2 text-right">{money(x.gastos)}</td>
@@ -129,9 +129,9 @@ export function ReporteCaja() {
         </Panel>
       </div>
 
-      <p className="m-0 text-[15px] text-pizarra">
+      <p className="m-0 text-[15px] text-cafe">
         {cuantos} {cuantos === 1 ? 'movimiento' : 'movimientos'} en el período. El PDF los trae uno por uno; para corregirlos, entra a{' '}
-        <Link to="/caja-menor" className="font-semibold text-esmeralda-oscuro">Caja menor</Link>.
+        <Link to="/caja-menor" className="font-semibold text-oliva-oscuro">Caja menor</Link>.
       </p>
     </main>
   )

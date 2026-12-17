@@ -25,29 +25,29 @@ export function AlmacenamientoDetalle({ r }: { r: Registro }) {
       <div className="flex flex-col gap-4 sm:flex-row">
         <dl className="m-0 grid flex-1 grid-cols-2 gap-3 tabular-nums">
           <div>
-            <dt className="text-sm text-pizarra-suave">Días</dt>
+            <dt className="text-sm text-cafe-suave">Días</dt>
             <dd className="m-0 font-semibold">{a.dias} {a.dias === 1 ? 'día' : 'días'}</dd>
           </div>
           <div>
-            <dt className="text-sm text-pizarra-suave">Hasta</dt>
+            <dt className="text-sm text-cafe-suave">Hasta</dt>
             <dd className={vencido ? 'm-0 font-semibold text-peligro' : 'm-0 font-semibold'}>
               {hasta ? fecha(hasta, true) : '—'}{vencido && ' · venció'}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-pizarra-suave">Cantidad</dt>
+            <dt className="text-sm text-cafe-suave">Cantidad</dt>
             <dd className="m-0 font-semibold">{kgDeG(a.gramos)} kg</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-sm text-pizarra-suave">Cómo va marcado</dt>
+            <dt className="text-sm text-cafe-suave">Cómo va marcado</dt>
             <dd className="m-0 font-semibold [overflow-wrap:anywhere]">{a.marcado}</dd>
           </div>
         </dl>
         {foto ? (
           <a href={foto} target="_blank" rel="noreferrer" className="shrink-0 self-start">
-            <img src={foto} alt="Foto del café almacenado" className="max-h-48 w-auto rounded-lg border border-linea object-contain" />
+            <img src={foto} alt="Foto del café almacenado" className="max-h-48 w-auto rounded-lg border border-crema object-contain" />
           </a>
-        ) : <span className="text-sm text-pizarra-suave">Cargando foto…</span>}
+        ) : <span className="text-sm text-cafe-suave">Cargando foto…</span>}
       </div>
     </Card>
   )

@@ -24,7 +24,7 @@ export function IvaDesglose({ iva, totalUsd, tasa, compacto, className }: Props)
   if (compacto) {
     if (!iva?.tarifas.length && !dolares) return null
     return (
-      <div className={cx('flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-pizarra-suave tabular-nums', className)}>
+      <div className={cx('flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-cafe-suave tabular-nums', className)}>
         {iva && iva.tarifas.length > 0 && <span>Subtotal {money(iva.subtotal)}</span>}
         {iva?.tarifas.map((t) => <span key={t.tarifa}>IVA {t.tarifa} % {money(t.iva)}</span>)}
         {dolares}
@@ -38,12 +38,12 @@ export function IvaDesglose({ iva, totalUsd, tasa, compacto, className }: Props)
       {iva && iva.tarifas.length > 0 && (
         <>
           <div className="flex justify-between gap-3">
-            <dt className="text-pizarra-suave">Subtotal (sin IVA)</dt>
+            <dt className="text-cafe-suave">Subtotal (sin IVA)</dt>
             <dd className="m-0 font-semibold">{money(iva.subtotal)}</dd>
           </div>
           {iva.tarifas.map((t) => (
             <div key={t.tarifa} className="flex justify-between gap-3">
-              <dt className="text-pizarra-suave">IVA {t.tarifa} % <span className="text-[13px]">sobre {money(t.base)}</span></dt>
+              <dt className="text-cafe-suave">IVA {t.tarifa} % <span className="text-[13px]">sobre {money(t.base)}</span></dt>
               <dd className="m-0 font-semibold">{money(t.iva)}</dd>
             </div>
           ))}
@@ -51,7 +51,7 @@ export function IvaDesglose({ iva, totalUsd, tasa, compacto, className }: Props)
       )}
       {dolares && (
         <div className="flex justify-between gap-3">
-          <dt className="text-pizarra-suave">Total en dólares</dt>
+          <dt className="text-cafe-suave">Total en dólares</dt>
           <dd className="m-0 font-semibold">{dolares}</dd>
         </div>
       )}

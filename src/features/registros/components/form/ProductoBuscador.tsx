@@ -58,7 +58,7 @@ export function ProductoBuscador({ id, titulo, productos, cargando, onElegir }: 
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-[15px] font-semibold">{titulo}</label>
       <div className="relative">
-        <span className="pointer-events-none absolute left-4 top-[17px] flex text-pizarra-suave"><Icon name="buscar" /></span>
+        <span className="pointer-events-none absolute left-4 top-[17px] flex text-cafe-suave"><Icon name="buscar" /></span>
         <TextInput
           id={id} type="text" role="combobox" aria-expanded={abierto} aria-controls={`${id}-lista`} aria-autocomplete="list"
           aria-activedescendant={abierto && encontrados.length ? `${id}-${activo}` : undefined}
@@ -74,7 +74,7 @@ export function ProductoBuscador({ id, titulo, productos, cargando, onElegir }: 
       </div>
       {abierto && (
         <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={titulo}
-          className="max-h-[300px] overflow-y-auto rounded-xl border border-verde-salvia bg-white">
+          className="max-h-[300px] overflow-y-auto rounded-xl border border-arena-oscura bg-white">
           {encontrados.map((p, i) => {
             const n = nivel(p.disponible)
             return (
@@ -82,17 +82,17 @@ export function ProductoBuscador({ id, titulo, productos, cargando, onElegir }: 
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => elegir(p)}
                 onMouseEnter={() => setActivo(i)}
-                className={cx('flex min-h-[56px] w-full flex-col justify-center border-b border-rocio-claro px-4 py-2 text-left last:border-b-0',
-                  i === activo ? 'bg-verde-menta' : 'bg-white')}>
+                className={cx('flex min-h-[56px] w-full flex-col justify-center border-b border-marfil-oscuro px-4 py-2 text-left last:border-b-0',
+                  i === activo ? 'bg-oliva-claro' : 'bg-white')}>
                 <span className="break-words text-base font-semibold">{p.nombre}</span>
-                <span className="text-[13px] text-pizarra-suave">
+                <span className="text-[13px] text-cafe-suave">
                   {p.codigo} · {money(p.precio)} ·{' '}
                   <span className={cx(n === 'bajo' && 'text-amber-800', n === 'agotado' && 'text-peligro')}>{quedanTxt(p.disponible)}</span>
                 </span>
               </button>
             )
           })}
-          {!encontrados.length && <p className="m-0 px-4 py-3.5 text-[15px] text-pizarra-suave">No hay productos con «{q.trim()}».</p>}
+          {!encontrados.length && <p className="m-0 px-4 py-3.5 text-[15px] text-cafe-suave">No hay productos con «{q.trim()}».</p>}
         </div>
       )}
     </div>

@@ -7,9 +7,9 @@ import { probarConexionSiigo } from '../services/siigoService'
 import type { EstadoConexion } from '../types'
 
 const ESTADOS: Record<EstadoConexion, { label: string; badge: string; punto: string }> = {
-  sin: { label: 'Sin probar', badge: 'bg-rocio-claro text-pizarra', punto: 'bg-verde-salvia' },
+  sin: { label: 'Sin probar', badge: 'bg-marfil-oscuro text-cafe', punto: 'bg-arena-oscura' },
   probando: { label: 'Probando…', badge: 'bg-amber-100 text-amber-800', punto: 'bg-amber-600' },
-  ok: { label: 'Conectado', badge: 'bg-verde-menta text-verde-botella', punto: 'bg-verde-hoja' },
+  ok: { label: 'Conectado', badge: 'bg-oliva-claro text-oliva-profundo', punto: 'bg-exito' },
   error: { label: 'Sin conexión', badge: 'bg-red-100 text-red-800', punto: 'bg-peligro' },
 }
 
@@ -43,7 +43,7 @@ export function SiigoConexion() {
           {e.label}
         </span>
       </div>
-      <p className="m-0 text-[15px] text-pizarra-suave">
+      <p className="m-0 text-[15px] text-cafe-suave">
         El usuario API y la llave de acceso están guardados de forma segura en Supabase; no se escriben ni se ven en la app.
       </p>
       {error && <p className="m-0 text-[15px] font-medium text-peligro">{error}</p>}

@@ -37,14 +37,14 @@ export function CurvaTostion({ r }: { r: Registro }) {
   if (!editable && !cargando && tostiones.length === 0) return null
 
   return (
-    <section aria-labelledby="t-curva" className="flex flex-col gap-4 rounded-[14px] border border-linea bg-white p-4 sm:p-5">
+    <section aria-labelledby="t-curva" className="flex flex-col gap-4 rounded-[14px] border border-crema bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="t-curva" className="m-0 text-xl font-bold">Curva de tostión</h2>
-        <div role="tablist" aria-label="Forma de registrar la curva" className="flex rounded-xl bg-rocio-claro p-1">
+        <div role="tablist" aria-label="Forma de registrar la curva" className="flex rounded-xl bg-marfil-oscuro p-1">
           {([['manual', 'Manual'], ['automatica', 'Automática (PDF)']] as const).map(([k, texto]) => (
             <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={pestana === k} aria-controls={`panel-${k}`}
               onClick={() => setPestana(k)}
-              className={cx('h-11 rounded-lg px-4 text-[15px] font-semibold', pestana === k ? 'bg-white text-esmeralda-oscuro shadow-sm' : 'text-pizarra')}>
+              className={cx('h-11 rounded-lg px-4 text-[15px] font-semibold', pestana === k ? 'bg-white text-oliva-oscuro shadow-sm' : 'text-cafe')}>
               {texto}
             </button>
           ))}
@@ -58,7 +58,7 @@ export function CurvaTostion({ r }: { r: Registro }) {
             {manuales.map((t) => (
               <button key={t.id} type="button" aria-pressed={t.id === actual?.id} onClick={() => setElegida(t.id)}
                 className={cx('h-11 rounded-full border-2 px-4 text-[15px] font-semibold',
-                  t.id === actual?.id ? 'border-esmeralda bg-esmeralda text-white' : 'border-linea-oscuro bg-white text-pizarra')}>
+                  t.id === actual?.id ? 'border-oliva bg-oliva text-white' : 'border-arena bg-white text-cafe')}>
                 Bache {tostiones.indexOf(t) + 1}
               </button>
             ))}
@@ -72,7 +72,7 @@ export function CurvaTostion({ r }: { r: Registro }) {
           </div>
           {actual ? (
             <TostionManual key={actual.id} r={r} t={actual} numero={tostiones.indexOf(actual) + 1} editable={editable} api={api} />
-          ) : !editable && <p className="m-0 text-[15px] text-pizarra-suave">No se registró curva manual.</p>}
+          ) : !editable && <p className="m-0 text-[15px] text-cafe-suave">No se registró curva manual.</p>}
         </div>
       ) : (
         <div role="tabpanel" id="panel-automatica" aria-labelledby="tab-automatica">

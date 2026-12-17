@@ -5,9 +5,9 @@ import { Icon } from './Icon'
 export type AlertKind = 'ok' | 'error' | 'neutral'
 
 const colores: Record<AlertKind, string> = {
-  ok: 'bg-verde-menta text-verde-botella',
+  ok: 'bg-oliva-claro text-oliva-profundo',
   error: 'bg-red-100 text-red-800',
-  neutral: 'bg-linea text-bosque',
+  neutral: 'bg-crema text-tinta',
 }
 
 interface Props {

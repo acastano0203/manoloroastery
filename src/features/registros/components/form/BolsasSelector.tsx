@@ -31,12 +31,12 @@ function Contador({ nombre, cantidad, quitar, agregar }: { nombre: string; canti
   return (
     <div className="flex items-center gap-1">
       <button type="button" aria-label={`Quitar ${nombre.toLowerCase()}`} onClick={quitar}
-        className="flex h-14 w-14 items-center justify-center rounded-xl border border-verde-salvia bg-white">
+        className="flex h-14 w-14 items-center justify-center rounded-xl border border-arena-oscura bg-white">
         <Icon name="menos" size={24} />
       </button>
-      <div aria-live="polite" className="w-12 text-center font-display text-2xl font-bold tabular-nums">{cantidad}</div>
+      <div aria-live="polite" className="w-12 text-center text-2xl font-bold tabular-nums">{cantidad}</div>
       <button type="button" aria-label={`Agregar ${nombre.toLowerCase()}`} onClick={agregar}
-        className="flex h-14 w-14 items-center justify-center rounded-xl bg-esmeralda text-white hover:bg-esmeralda-oscuro">
+        className="flex h-14 w-14 items-center justify-center rounded-xl bg-oliva text-white hover:bg-oliva-oscuro">
         <Icon name="mas" size={24} />
       </button>
     </div>
@@ -72,27 +72,27 @@ export function BolsasContadores({ valores, cambiar, precios, sinBolsa }: Contad
   }
 
   return (
-    <div className="flex flex-col rounded-xl border border-linea bg-white">
+    <div className="flex flex-col rounded-xl border border-crema bg-white">
       {viejas.map((b) => (
-        <div key={b.n} className="flex items-center gap-3 border-b border-rocio-claro px-4 py-3.5">
+        <div key={b.n} className="flex items-center gap-3 border-b border-marfil-oscuro px-4 py-3.5">
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="text-[17px] font-semibold">{b.nombre}</span>
-            <span className="text-sm text-pizarra-suave">{precios ? money(precios[b.p]) : '—'} c/u · de antes de Siigo</span>
+            <span className="text-sm text-cafe-suave">{precios ? money(precios[b.p]) : '—'} c/u · de antes de Siigo</span>
           </div>
           <Contador nombre={b.nombre} cantidad={valores[b.n]}
             quitar={() => cambiar({ [b.n]: Math.max(0, valores[b.n] - 1) })} agregar={() => cambiar({ [b.n]: valores[b.n] + 1 })} />
         </div>
       ))}
       {elegidas.map((b) => (
-        <div key={b.codigo} className="flex items-center gap-3 border-b border-rocio-claro px-4 py-3.5">
+        <div key={b.codigo} className="flex items-center gap-3 border-b border-marfil-oscuro px-4 py-3.5">
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="break-words text-[17px] font-semibold">{b.nombre}</span>
-            <span className="text-sm text-pizarra-suave">{money(b.precio)} c/u · {b.codigo}</span>
+            <span className="text-sm text-cafe-suave">{money(b.precio)} c/u · {b.codigo}</span>
             <EnBodega quedan={disponible(b.codigo)} />
-            <label className="mt-1.5 flex flex-col gap-1 text-[13px] font-semibold text-pizarra">
+            <label className="mt-1.5 flex flex-col gap-1 text-[13px] font-semibold text-cafe">
               Se factura como
               <select value={b.tipo ?? 'empaque'} onChange={(e) => fijarTipo(b.codigo, e.target.value as TipoBolsa)}
-                className="h-10 max-w-full rounded-lg border border-verde-salvia bg-white px-2 text-[15px] font-normal">
+                className="h-10 max-w-full rounded-lg border border-arena-oscura bg-white px-2 text-[15px] font-normal">
                 {TIPOS_BOLSA.map((t) => <option key={t.tipo} value={t.tipo}>{t.nombre}</option>)}
               </select>
             </label>
@@ -119,7 +119,7 @@ function EnBodega({ quedan }: { quedan: number | null }) {
   const n = nivel(quedan)
   if (n === 'sin') return null
   return (
-    <span className={cx('text-[13px] font-semibold', n === 'ok' ? 'text-pizarra-suave' : n === 'bajo' ? 'text-amber-800' : 'text-peligro')}>
+    <span className={cx('text-[13px] font-semibold', n === 'ok' ? 'text-cafe-suave' : n === 'bajo' ? 'text-amber-800' : 'text-peligro')}>
       {quedanTxt(quedan!)} en Siigo{n === 'bajo' && ' · por agotarse'}
     </span>
   )
@@ -151,39 +151,39 @@ export function EmpaqueCampos({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2.5 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
-        <label htmlFor={idTostado} className="text-lg font-bold text-esmeralda-oscuro">Peso del café tostado</label>
+      <div className="flex flex-col gap-2.5 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
+        <label htmlFor={idTostado} className="text-lg font-bold text-oliva-oscuro">Peso del café tostado</label>
         <div className="relative">
           <input id={idTostado} inputMode="decimal" placeholder="0" value={valores.gramosTostado} autoFocus={autoFocus}
             aria-invalid={errorTostado ? true : undefined} aria-describedby={errorTostado ? `${idTostado}-error` : undefined}
             onChange={(e) => cambiar({ gramosTostado: e.target.value })} onBlur={onBlurTostado}
             className={cx('h-[72px] w-full rounded-xl border-2 bg-white pl-5 pr-16 text-[32px] font-bold tabular-nums',
-              errorTostado ? 'border-peligro' : 'border-verde-salvia focus:border-esmeralda')} />
-          <span className="pointer-events-none absolute right-5 top-5 text-[22px] font-semibold text-pizarra-suave">kg</span>
+              errorTostado ? 'border-peligro' : 'border-arena-oscura focus:border-oliva')} />
+          <span className="pointer-events-none absolute right-5 top-5 text-[22px] font-semibold text-cafe-suave">kg</span>
         </div>
         {errorTostado && <FieldError id={`${idTostado}-error`}>{errorTostado}</FieldError>}
         {perdida !== null && gramosAlmendra !== null && t !== null && (
-          <div className="flex flex-col gap-0.5 border-t border-linea pt-2.5">
+          <div className="flex flex-col gap-0.5 border-t border-crema pt-2.5">
             <span className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">Pérdida en el tueste</span>
-              <span className="font-display text-xl font-bold tabular-nums">{dec(perdida, 1)} %</span>
+              <span className="text-xl font-bold tabular-nums">{dec(perdida, 1)} %</span>
             </span>
-            <span className="text-[13px] text-pizarra-suave tabular-nums">
+            <span className="text-[13px] text-cafe-suave tabular-nums">
               {kgDeG(gramosAlmendra)} kg en almendra → {kgDeG(t)} kg tostado
             </span>
           </div>
         )}
-        <div className="flex flex-col gap-1.5 border-t border-linea pt-2.5">
-          <label htmlFor={idSobrante} className="font-semibold">Sobrante sin empacar <span className="font-normal text-pizarra-suave">(opcional)</span></label>
+        <div className="flex flex-col gap-1.5 border-t border-crema pt-2.5">
+          <label htmlFor={idSobrante} className="font-semibold">Sobrante sin empacar <span className="font-normal text-cafe-suave">(opcional)</span></label>
           <div className="relative max-w-[220px]">
             <input id={idSobrante} inputMode="numeric" placeholder="0" value={valores.gramosSobrante}
               aria-invalid={errorSobrante ? true : undefined} aria-describedby={`${idSobrante}-ayuda${errorSobrante ? ` ${idSobrante}-error` : ''}`}
               onChange={(e) => cambiar({ gramosSobrante: e.target.value })} onBlur={onBlurSobrante}
               className={cx('h-14 w-full rounded-xl border-2 bg-white pl-4 pr-10 text-2xl font-bold tabular-nums',
-                errorSobrante ? 'border-peligro' : 'border-verde-salvia focus:border-esmeralda')} />
-            <span className="pointer-events-none absolute right-4 top-3.5 text-lg font-semibold text-pizarra-suave">g</span>
+                errorSobrante ? 'border-peligro' : 'border-arena-oscura focus:border-oliva')} />
+            <span className="pointer-events-none absolute right-4 top-3.5 text-lg font-semibold text-cafe-suave">g</span>
           </div>
-          <span id={`${idSobrante}-ayuda`} className="text-[13px] text-pizarra-suave">
+          <span id={`${idSobrante}-ayuda`} className="text-[13px] text-cafe-suave">
             Lo que no cupo en las bolsas. Se entrega suelto y ya va cobrado: hace parte del peso tostado.
           </span>
           {errorSobrante && <FieldError id={`${idSobrante}-error`}>{errorSobrante}</FieldError>}
@@ -210,12 +210,12 @@ export function BolsasCampos({ valores, cambiar, precios }: BolsasProps) {
   return (
     <div className="flex flex-col gap-3">
       <label className={cx('flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3',
-        valores.bolsasCliente ? 'border-esmeralda bg-esmeralda/10' : 'border-linea-oscuro bg-white')}>
-        <input type="checkbox" checked={valores.bolsasCliente} className="h-6 w-6 shrink-0 accent-esmeralda"
+        valores.bolsasCliente ? 'border-oliva bg-oliva/10' : 'border-arena bg-white')}>
+        <input type="checkbox" checked={valores.bolsasCliente} className="h-6 w-6 shrink-0 accent-oliva"
           onChange={(e) => cambiar(e.target.checked ? { bolsasCliente: true, n340: 0, n500: 0, n2500: 0, bolsas: [] } : { bolsasCliente: false })} />
         <span className="flex flex-col">
           <span className="text-[17px] font-semibold">Sin bolsa</span>
-          <span className="text-sm text-pizarra-suave">El cliente trae sus bolsas: no se cobran. Si lleva drips, agrégalos abajo.</span>
+          <span className="text-sm text-cafe-suave">El cliente trae sus bolsas: no se cobran. Si lleva drips, agrégalos abajo.</span>
         </span>
       </label>
       <BolsasContadores valores={valores} cambiar={cambiar} precios={precios} sinBolsa={valores.bolsasCliente} />
@@ -227,12 +227,12 @@ export function BolsasCampos({ valores, cambiar, precios }: BolsasProps) {
 function BolsasTarjeta({ valores, cambiar, precios }: BolsasProps) {
   const [editando, setEditando] = useState(false)
   return (
-    <section aria-label="Bolsas y drips" className="flex flex-col gap-3 rounded-[14px] border border-linea bg-rocio-claro p-4">
+    <section aria-label="Bolsas y drips" className="flex flex-col gap-3 rounded-[14px] border border-crema bg-marfil-oscuro p-4">
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3 className="m-0 text-lg font-bold">Bolsas y drips</h3>
-          <p className="m-0 text-[15px] text-pizarra">{describirBolsas(valores)}</p>
-          {!editando && <p className="m-0 text-[13px] text-pizarra-suave">Se anotaron al recibir el café.</p>}
+          <p className="m-0 text-[15px] text-cafe">{describirBolsas(valores)}</p>
+          {!editando && <p className="m-0 text-[13px] text-cafe-suave">Se anotaron al recibir el café.</p>}
         </div>
         <Button variant="outline" onClick={() => setEditando((v) => !v)} aria-expanded={editando}>
           {editando ? 'Listo' : 'Cambiar'}
@@ -276,7 +276,7 @@ export function BolsasSelector({ f }: { f: RegistroFormApi }) {
         cambiar={(p) => { set(p); if ('gramosTostado' in p) tocar('gramosTostado'); if ('gramosSobrante' in p) tocar('gramosSobrante') }}
         precios={precios} gramosAlmendra={g && g > 0 ? g : null} errorTostado={errores.gramosTostado} onBlurTostado={() => tocar('gramosTostado')}
         errorSobrante={errores.gramosSobrante} onBlurSobrante={() => tocar('gramosSobrante')} />
-      <p className="m-0 text-sm text-pizarra-suave">Los precios de las bolsas son los de Siigo.</p>
+      <p className="m-0 text-sm text-cafe-suave">Los precios de las bolsas son los de Siigo.</p>
     </div>
   )
 }

@@ -83,15 +83,15 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
   }
 
   return (
-    <section aria-label="Molido y en grano" className="flex flex-col gap-3 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
-      <span id={`${id}-p`} className="text-lg font-bold text-esmeralda-oscuro">¿Cuánto va molido y cuánto en grano?</span>
+    <section aria-label="Molido y en grano" className="flex flex-col gap-3 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
+      <span id={`${id}-p`} className="text-lg font-bold text-oliva-oscuro">¿Cuánto va molido y cuánto en grano?</span>
 
       {agregados.length > 0 && (
         <ul aria-label="Agregado" className="m-0 flex list-none flex-col gap-2 p-0">
           {agregados.map((t) => (
-            <li key={t} className="flex items-center gap-3 rounded-xl border border-linea bg-white py-1.5 pl-4 pr-1.5">
+            <li key={t} className="flex items-center gap-3 rounded-xl border border-crema bg-white py-1.5 pl-4 pr-1.5">
               <span className="min-w-0 flex-1 text-[17px] font-semibold">
-                {nombreTipo(t)}{t === 'Molido' && v.molienda && <span className="font-normal text-pizarra-suave"> · {v.molienda}</span>}
+                {nombreTipo(t)}{t === 'Molido' && v.molienda && <span className="font-normal text-cafe-suave"> · {v.molienda}</span>}
               </span>
               <KilosEditables etiqueta={`Editar kilos ${t === 'Grano' ? 'en grano' : 'molidos'}`} gramos={v.partes[t]}
                 cambiar={(g) => editar({ partes: { ...v.partes, [t]: g } })} />
@@ -106,7 +106,7 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
       )}
 
       {total !== null && suma > 0 && (
-        <p aria-live="polite" className={cx('m-0 flex items-center gap-1.5 text-[15px] font-semibold tabular-nums', falta === 0 ? 'text-esmeralda-oscuro' : 'text-amber-800')}>
+        <p aria-live="polite" className={cx('m-0 flex items-center gap-1.5 text-[15px] font-semibold tabular-nums', falta === 0 ? 'text-oliva-oscuro' : 'text-amber-800')}>
           {falta === 0 && <Icon name="check" size={18} />}
           {kgDeG(suma)} de {kgDeG(total)} kg{falta === 0 ? ': está completo' : falta! > 0 ? ` · faltan ${kgDeG(falta!)} kg` : ` · sobran ${kgDeG(-falta!)} kg`}
         </p>
@@ -130,8 +130,8 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
                 <input id={`${id}-k`} inputMode="decimal" autoComplete="off" placeholder="0" value={v.kilos}
                   onChange={(e) => editar({ kilos: e.target.value })}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(parseKgAG(v.kilos)) } }}
-                  className="h-14 w-full rounded-xl border-2 border-verde-salvia bg-white pl-4 pr-12 text-2xl font-bold tabular-nums focus:border-esmeralda" />
-                <span className="pointer-events-none absolute right-4 top-3.5 text-lg font-semibold text-pizarra-suave">kg</span>
+                  className="h-14 w-full rounded-xl border-2 border-arena-oscura bg-white pl-4 pr-12 text-2xl font-bold tabular-nums focus:border-oliva" />
+                <span className="pointer-events-none absolute right-4 top-3.5 text-lg font-semibold text-cafe-suave">kg</span>
               </div>
               <Button size="lg" className="shrink-0" onClick={() => agregar(parseKgAG(v.kilos))}>
                 <Icon name="mas" size={20} />
@@ -141,7 +141,7 @@ export function PresentacionCampos({ valores: v, cambiar, total, error }: Props)
           </div>
           {falta !== null && v.tipo && !v.kilos.trim() && (
             <button type="button" onClick={() => agregar(falta)}
-              className="min-h-11 self-start text-left text-[15px] font-semibold text-esmeralda-oscuro underline underline-offset-2">
+              className="min-h-11 self-start text-left text-[15px] font-semibold text-oliva-oscuro underline underline-offset-2">
               {suma ? `Agregar los ${kgDeG(falta)} kg que faltan` : `Agregar todo (${kgDeG(falta)} kg)`} {v.tipo === 'Grano' ? 'en grano' : 'molido'}
             </button>
           )}
@@ -166,8 +166,8 @@ function KilosEditables({ etiqueta, gramos, cambiar }: { etiqueta: string; gramo
         }}
         onBlur={() => setTexto(null)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
-        className="h-11 w-full rounded-lg border border-verde-salvia bg-white pl-2 pr-9 text-right text-xl font-bold tabular-nums focus:border-esmeralda" />
-      <span className="pointer-events-none absolute right-2.5 top-2.5 font-semibold text-pizarra-suave">kg</span>
+        className="h-11 w-full rounded-lg border border-arena-oscura bg-white pl-2 pr-9 text-right text-xl font-bold tabular-nums focus:border-oliva" />
+      <span className="pointer-events-none absolute right-2.5 top-2.5 font-semibold text-cafe-suave">kg</span>
     </span>
   )
 }
@@ -186,7 +186,7 @@ function Botones<T extends string>({ etiqueta, opciones, valor, onElegir, grande
       {opciones.map((o) => (
         <button key={o} type="button" aria-pressed={valor === o} onClick={() => onElegir(o)}
           className={cx('rounded-xl border-2 font-bold', grande ? 'h-14 text-lg' : 'h-12 text-[15px]',
-            valor === o ? 'border-esmeralda bg-esmeralda text-white' : 'border-linea-oscuro bg-white text-pizarra hover:bg-rocio-claro')}>
+            valor === o ? 'border-oliva bg-oliva text-white' : 'border-arena bg-white text-cafe hover:bg-marfil-oscuro')}>
           {nombreTipo(o)}
         </button>
       ))}

@@ -56,14 +56,14 @@ export function EliminarLote({ r, compacto, size = 'sm', className, alEliminar }
         {!compacto && 'Eliminar lote'}
       </Button>
       {abierto && createPortal(
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(42,31,26,0.45)] sm:items-center sm:p-4"
           // Sin propagar: en el tablero, la tarjeta que abre la ventana se puede arrastrar.
           onTouchStart={(e) => e.stopPropagation()}
           onMouseDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setAbierto(false) }}>
           <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}
             className="flex w-full max-w-[440px] flex-col gap-4 rounded-t-2xl bg-white p-5 sm:rounded-2xl">
             <h2 id={`${id}-t`} className="m-0 text-xl font-bold">¿Eliminar {r.codigo} de {r.cliente}?</h2>
-            <div id={`${id}-d`} className="flex flex-col gap-2 text-[15px] text-pizarra">
+            <div id={`${id}-d`} className="flex flex-col gap-2 text-[15px] text-cafe">
               <p className="m-0">Se borra de la app con todo lo anotado: remisión, abonos y curvas de tostión. <strong>No se puede deshacer.</strong></p>
               {enSiigo && <p className="m-0 rounded-lg bg-amber-100 px-3 py-2 text-amber-900">En Siigo no se borra {enSiigo}: hazlo allá.</p>}
             </div>

@@ -34,9 +34,9 @@ export function OptionGroup<T extends string>({
               aria-pressed={on}
               onClick={() => onChange(op)}
               className={cx(
-                'rounded-xl border-2 px-3 font-bold text-bosque',
+                'rounded-xl border-2 px-3 font-bold text-tinta',
                 big ? 'h-16 text-lg' : 'h-14 text-[17px]',
-                on ? 'border-esmeralda bg-esmeralda/15' : 'border-linea-oscuro bg-white hover:bg-rocio-claro',
+                on ? 'border-oliva bg-oliva/15' : 'border-arena bg-white hover:bg-marfil-oscuro',
                 buttonClassName,
               )}
             >

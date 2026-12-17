@@ -58,7 +58,7 @@ export function ProductosPedido<T extends ItemPedido>({
   }
 
   return (
-    <section aria-label="Productos" className="flex flex-col gap-4 rounded-xl border border-linea bg-rocio-claro p-4">
+    <section aria-label="Productos" className="flex flex-col gap-4 rounded-xl border border-crema bg-marfil-oscuro p-4">
       <OptionGroup label={preguntaTipo} options={TIPOS} value={tipo} onChange={setTipo} gridClassName="grid-cols-1 min-[400px]:grid-cols-3" />
       {esCafe && (
         <>
@@ -82,7 +82,7 @@ export function ProductosPedido<T extends ItemPedido>({
       </Button>
 
       {conLista && (
-        <div className="border-t border-linea pt-3">
+        <div className="border-t border-crema pt-3">
           <ListaItems titulo={titulo} items={items} cambiar={cambiar} extra={extra} />
         </div>
       )}
@@ -107,7 +107,7 @@ export function ListaItems<T extends ItemPedido>({ items, cambiar, extra, titulo
           {items.map((i) => (
             <li key={`${i.producto}-${i.tipo}-${i.gramos}-${i.presentacion}-${i.variedad}-${i.proceso}`}
               className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm motion-safe:animate-aparecer">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-oliva/10 text-oliva-oscuro">
                 <Icon name={iconoItem(i.tipo)} size={20} />
               </span>
               <span className="min-w-0 flex-1 text-[16px]">{nombreItem(i)}</span>
@@ -122,7 +122,7 @@ export function ListaItems<T extends ItemPedido>({ items, cambiar, extra, titulo
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-[15px] text-pizarra-suave">Aún no has agregado nada.</p>
+        <p className="m-0 text-[15px] text-cafe-suave">Aún no has agregado nada.</p>
       )}
     </div>
   )
@@ -148,7 +148,7 @@ export function Cantidad({ valor, unidad, cambiar, id, nombre, pequeno }: Cantid
   return (
     <div className="flex items-center gap-2">
       <button type="button" aria-label={nombre ? `Menos de ${nombre}` : 'Menos'} disabled={valor <= 1} onClick={() => cambiar(limitar(valor - 1))}
-        className={`flex ${boton} items-center justify-center rounded-xl border border-verde-salvia bg-white disabled:opacity-40`}>
+        className={`flex ${boton} items-center justify-center rounded-xl border border-arena-oscura bg-white disabled:opacity-40`}>
         <Icon name="menos" size={pequeno ? 18 : 24} />
       </button>
       <input id={id} inputMode="numeric" aria-label={id ? undefined : `Cantidad de ${nombre ?? ''}`}
@@ -159,10 +159,10 @@ export function Cantidad({ valor, unidad, cambiar, id, nombre, pequeno }: Cantid
           if (t) cambiar(limitar(Number(t)))
         }}
         onBlur={() => setTexto(null)}
-        className={`${pequeno ? 'h-10 w-14 text-lg' : 'h-14 w-20 text-2xl'} rounded-xl border border-verde-salvia bg-white text-center font-bold tabular-nums`} />
-      {unidad && <span className="min-w-12 text-[15px] text-pizarra">{unidad}</span>}
+        className={`${pequeno ? 'h-10 w-14 text-lg' : 'h-14 w-20 text-2xl'} rounded-xl border border-arena-oscura bg-white text-center font-bold tabular-nums`} />
+      {unidad && <span className="min-w-12 text-[15px] text-cafe">{unidad}</span>}
       <button type="button" aria-label={nombre ? `Más de ${nombre}` : 'Más'} disabled={valor >= MAX} onClick={() => cambiar(limitar(valor + 1))}
-        className={`flex ${boton} items-center justify-center rounded-xl bg-esmeralda text-white hover:bg-esmeralda-oscuro disabled:opacity-40`}>
+        className={`flex ${boton} items-center justify-center rounded-xl bg-oliva text-white hover:bg-oliva-oscuro disabled:opacity-40`}>
         <Icon name="mas" size={pequeno ? 18 : 24} />
       </button>
     </div>

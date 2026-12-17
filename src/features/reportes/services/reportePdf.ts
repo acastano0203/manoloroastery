@@ -6,7 +6,7 @@ import { SERIES, UNICO } from '../colores'
 import {
   duracion, fmtKg, fmtNum, type FilaProceso, type LoteAtrasado, type Parte, type Pendiente, type Periodo, type Rango, type Totales,
 } from '../reportes'
-import { borde, cabe, caja, esmeralda, fondo, gris, H, L, linea, oscuro, pasoEje, R, raya, T, TC, TR, W } from './pdfBase'
+import { borde, cabe, caja, granate, fondo, gris, H, L, linea, oscuro, pasoEje, R, raya, T, TC, TR, W } from './pdfBase'
 
 const kgTxt = (v: number) => `${fmtKg(v)} kg`
 const lotesTxt = (v: number) => `${v} ${v === 1 ? 'lote' : 'lotes'}`
@@ -40,7 +40,7 @@ export function construirReporte(d: DatosReporte): Uint8Array<ArrayBuffer> {
     o += TR(R, 803, 'REPORTE DEL CENTRO DE TOSTIÓN', 7.5, true, gris)
     o += TR(R, 786, fecha(d.hoy, true), 14, true)
     o += TR(R, 772, `${d.nombreRango}: ${fecha(d.rango.desde, true)} a ${fecha(d.rango.hasta, true)}`, 8.5, false, gris)
-    o += raya(L, 762, R, 762, esmeralda, 1.4)
+    o += raya(L, 762, R, 762, granate, 1.4)
     y = 740
   }
   function nuevaPagina() {

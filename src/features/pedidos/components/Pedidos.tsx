@@ -67,10 +67,10 @@ export function Pedidos() {
         subtitle="Los clientes los montan desde el link. Mientras haya pedidos sin despachar, a Manuel le llega un recordatorio por WhatsApp."
       />
 
-      <section className="flex flex-col gap-3 rounded-[14px] border border-linea bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <section className="flex flex-col gap-3 rounded-[14px] border border-crema bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">Link para los clientes</div>
-          <div className="truncate text-[15px] text-pizarra">{linkPedir()}</div>
+          <div className="truncate text-[15px] text-cafe">{linkPedir()}</div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={copiarLink}>
@@ -78,7 +78,7 @@ export function Pedidos() {
             {copiado ? 'Copiado' : 'Copiar link'}
           </Button>
           <a href={`https://wa.me/?text=${textoWhatsapp}`} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-verde-salvia bg-white px-3.5 text-[15px] font-semibold text-bosque no-underline hover:border-esmeralda hover:bg-esmeralda/10">
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-arena-oscura bg-white px-3.5 text-[15px] font-semibold text-tinta no-underline hover:border-oliva hover:bg-oliva/10">
             <Icon name="whatsapp" size={18} />
             Enviar por WhatsApp
           </a>
@@ -95,12 +95,12 @@ export function Pedidos() {
           <section aria-labelledby="ped-pendientes" className="flex flex-col gap-3">
             <h2 id="ped-pendientes" className="m-0 flex items-center gap-2 text-xl font-bold">
               <Icon name="reloj" size={22} className="text-amber-600" />
-              Por despachar <span className="text-pizarra-suave">({porDespachar.length})</span>
+              Por despachar <span className="text-cafe-suave">({porDespachar.length})</span>
             </h2>
             {porDespachar.length === 0
               ? (
-                <p className="m-0 flex items-center gap-2 rounded-[14px] border border-dashed border-linea bg-white p-5 text-[15px] text-pizarra motion-safe:animate-aparecer">
-                  <Icon name="check" size={20} className="text-esmeralda" />
+                <p className="m-0 flex items-center gap-2 rounded-[14px] border border-dashed border-crema bg-white p-5 text-[15px] text-cafe motion-safe:animate-aparecer">
+                  <Icon name="check" size={20} className="text-oliva" />
                   {q.trim() && pendientes.length ? `No hay pedidos pendientes con «${q.trim()}».` : 'No hay pedidos pendientes.'}
                 </p>
               )
@@ -114,7 +114,7 @@ export function Pedidos() {
           {yaDespachados.length > 0 && (
             <section aria-labelledby="ped-despachados" className="flex flex-col gap-3">
               <h2 id="ped-despachados" className="m-0 flex items-center gap-2 text-xl font-bold">
-                <Icon name="check" size={22} className="text-esmeralda" />
+                <Icon name="check" size={22} className="text-oliva" />
                 Despachados recientes
               </h2>
               <div className={GRILLA}>
@@ -150,41 +150,41 @@ function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: 
   return (
     <article aria-label={`Pedido ${p.codigo}`} style={{ animationDelay: `${Math.min(n, 12) * 35}ms` }} className="motion-safe:animate-aparecer">
       <button type="button" onClick={onAbrir} aria-haspopup="dialog"
-        className={cx('group relative flex min-h-[160px] w-full flex-col gap-1.5 overflow-hidden rounded-[16px] border bg-white p-3.5 pt-4 text-left text-bosque shadow-sm',
-          'transition duration-200 ease-out hover:border-esmeralda hover:shadow-lg focus-visible:border-esmeralda motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
+        className={cx('group relative flex min-h-[160px] w-full flex-col gap-1.5 overflow-hidden rounded-[16px] border bg-white p-3.5 pt-4 text-left text-tinta shadow-sm',
+          'transition duration-200 ease-out hover:border-oliva hover:shadow-lg focus-visible:border-oliva motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
           'min-[420px]:min-h-[230px]',
-          pendiente ? 'border-linea' : 'border-linea bg-rocio/60 opacity-80 hover:opacity-100')}>
-        <span className={cx('absolute inset-x-0 top-0 h-1.5', pendiente ? 'bg-amber-400' : 'bg-esmeralda')} aria-hidden="true" />
+          pendiente ? 'border-crema' : 'border-crema bg-marfil/60 opacity-80 hover:opacity-100')}>
+        <span className={cx('absolute inset-x-0 top-0 h-1.5', pendiente ? 'bg-amber-400' : 'bg-oliva')} aria-hidden="true" />
         <span className="flex items-center justify-between gap-2">
-          <span className="text-[14px] font-bold tabular-nums text-pizarra">{p.codigo}</span>
+          <span className="text-[14px] font-bold tabular-nums text-cafe">{p.codigo}</span>
           <EstadoPedidoChip estado={p.estado} />
         </span>
         <span className="mt-1 flex items-start gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro transition-colors group-hover:bg-esmeralda group-hover:text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-oliva/10 text-oliva-oscuro transition-colors group-hover:bg-oliva group-hover:text-white">
             <Icon name="usuario" size={17} />
           </span>
           <span className="line-clamp-2 break-words text-[17px] font-bold leading-tight">{p.cliente}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[14px] text-pizarra tabular-nums">
+        <span className="inline-flex items-center gap-1.5 text-[14px] text-cafe tabular-nums">
           <Icon name="whatsapp" size={14} />
           {cel(p.celular)}
         </span>
         {p.entrega && (
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-pizarra-suave">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-cafe-suave">
             <Icon name="ubicacion" size={15} />
             <span className="line-clamp-1 break-words">{p.entrega}</span>
           </span>
         )}
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-pizarra-suave">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[14px] text-cafe-suave">
           {tipos.length ? tipos.map((t) => <Icon key={t} name={t} size={15} />) : <Icon name="nota" size={15} />}
           <span className="line-clamp-1 break-words">{resumen(p)}</span>
         </span>
         <span className="mt-auto flex flex-col gap-1.5">
-          {p.items.length > 0 && <span className="font-display text-xl font-bold tabular-nums text-esmeralda-oscuro">{money(total)}</span>}
-          <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave">
+          {p.items.length > 0 && <span className="text-xl font-bold tabular-nums text-oliva-oscuro">{money(total)}</span>}
+          <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-cafe-suave">
             <ParaCuandoChip p={p} />
             {p.factura === 'Electrónica' && (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rocio-claro px-2.5 py-0.5 font-semibold text-bosque">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-marfil-oscuro px-2.5 py-0.5 font-semibold text-tinta">
                 <Icon name="nota" size={14} />
                 F. electrónica
               </span>
@@ -195,7 +195,7 @@ function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: 
             </span>
           </span>
         </span>
-        <span className="absolute bottom-3 right-3 text-pizarra-suave opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">
+        <span className="absolute bottom-3 right-3 text-cafe-suave opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">
           <Icon name="adelante" size={18} />
         </span>
       </button>

@@ -58,35 +58,35 @@ export function CatalogoCard() {
 
   return (
     <Card title="Vitrina: cafés del catálogo" className="gap-[18px]">
-      <p className="m-0 text-sm text-pizarra-suave">
+      <p className="m-0 text-sm text-cafe-suave">
         Es lo que ven los clientes en el link de pedidos, con precios por bolsa. Marca los tamaños que vendes; si dejas el precio vacío, sale «Por cotizar».
       </p>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {lista.map((p) => (
-          <li key={p.slug} className="flex flex-wrap items-center gap-3 rounded-xl border border-linea p-3">
+          <li key={p.slug} className="flex flex-wrap items-center gap-3 rounded-xl border border-crema p-3">
             <img src={p.imagen} alt="" width={48} height={64} loading="lazy" className="h-16 w-12 shrink-0 rounded-lg object-cover" />
             <span className="flex min-w-[140px] flex-1 flex-col">
               <span className="font-bold leading-tight">{p.nombre}</span>
-              <span className="text-[13px] text-pizarra-suave">{p.categoria}</span>
+              <span className="text-[13px] text-cafe-suave">{p.categoria}</span>
               <label className="mt-1 inline-flex min-h-8 items-center gap-2 self-start text-[14px]">
-                <input type="checkbox" className="h-5 w-5 accent-esmeralda" checked={p.activo} aria-label={`Mostrar ${p.nombre}`}
+                <input type="checkbox" className="h-5 w-5 accent-oliva" checked={p.activo} aria-label={`Mostrar ${p.nombre}`}
                   onChange={(e) => cambiar(p.slug, () => ({ activo: e.target.checked }))} />
                 Se muestra
               </label>
             </span>
             <span className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
               {TAMANOS.map((g) => (
-                <span key={g} className="flex flex-col gap-1 text-[14px] font-semibold text-pizarra">
+                <span key={g} className="flex flex-col gap-1 text-[14px] font-semibold text-cafe">
                   <label className="inline-flex min-h-8 items-center gap-2">
-                    <input type="checkbox" className="h-5 w-5 accent-esmeralda" checked={p.precios[String(g)] != null}
+                    <input type="checkbox" className="h-5 w-5 accent-oliva" checked={p.precios[String(g)] != null}
                       aria-label={`Vender ${p.nombre} de ${tamanoTxt(g)}`} onChange={(e) => vender(p.slug, g, e.target.checked)} />
                     {tamanoTxt(g)}
                   </label>
-                  <span className="relative flex items-center text-bosque">
-                    <span className="pointer-events-none absolute left-2.5 text-pizarra-suave" aria-hidden="true">$</span>
+                  <span className="relative flex items-center text-tinta">
+                    <span className="pointer-events-none absolute left-2.5 text-cafe-suave" aria-hidden="true">$</span>
                     <input inputMode="numeric" disabled={p.precios[String(g)] == null} placeholder={p.precios[String(g)] == null ? 'No se vende' : 'Por cotizar'} aria-label={`Precio de ${p.nombre} de ${tamanoTxt(g)}`} value={p.precios[String(g)] ? miles(p.precios[String(g)]) : ''}
                       onChange={(e) => fijarPrecio(p.slug, g, e.target.value)}
-                      className="h-12 w-full rounded-lg border border-verde-salvia bg-white pl-6 pr-2 text-right text-[15px] tabular-nums focus:border-esmeralda disabled:bg-rocio-claro" />
+                      className="h-12 w-full rounded-lg border border-arena-oscura bg-white pl-6 pr-2 text-right text-[15px] tabular-nums focus:border-oliva disabled:bg-marfil-oscuro" />
                   </span>
                 </span>
               ))}

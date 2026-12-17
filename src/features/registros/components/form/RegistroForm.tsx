@@ -40,7 +40,7 @@ export function RegistroForm({ registroId }: { registroId?: string }) {
       <main className="mx-auto flex w-full max-w-[1640px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 md:px-6">
         <PageHeading title={f.titulo} back={{ to: '/', label: 'Volver a Registros' }}
           subtitle={f.existente
-            ? <>El lote está en <strong className="text-bosque">{etapa}</strong>: aquí cambias los datos de esa etapa y los del cliente.</>
+            ? <>El lote está en <strong className="text-tinta">{etapa}</strong>: aquí cambias los datos de esa etapa y los del cliente.</>
             : 'Busca el cliente, anota el café que llega y guarda. Lo demás se completa en cada etapa.'} />
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -63,7 +63,7 @@ export function RegistroForm({ registroId }: { registroId?: string }) {
 
             <Seccion id="sec-cliente" n={sig()} titulo="Cliente" descripcion="Se busca en Siigo y en los lotes anteriores. La cotización sale a nombre de este documento.">
               <ClienteCampos f={f} />
-              <div className="border-t border-linea pt-5">
+              <div className="border-t border-crema pt-5">
                 <FacturaCampos f={f} />
               </div>
             </Seccion>

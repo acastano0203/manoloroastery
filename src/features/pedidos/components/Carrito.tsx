@@ -15,7 +15,7 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
   const { total, sinPrecio } = totalPedido(items.map((i) => ({ ...i, precio: precioVitrina(catalogo, i) })))
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-linea-oscuro px-4 py-7 text-center text-pizarra-suave">
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-arena px-4 py-7 text-center text-cafe-suave">
         <Icon name="bolsa" size={30} />
         <p className="m-0 text-[15px]">Aún no has agregado nada.</p>
       </div>
@@ -23,7 +23,7 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
   }
   return (
     <div className="flex flex-col gap-3">
-      <ul className="m-0 flex list-none flex-col divide-y divide-linea p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-crema p-0">
         {items.map((i) => {
           const nombre = nombreItem(i)
           const precio = precioVitrina(catalogo, i)
@@ -33,7 +33,7 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
               {foto
                 ? <img src={foto} alt="" width={56} height={72} className="h-[72px] w-14 shrink-0 rounded-lg object-cover" />
                 : (
-                  <span className="flex h-[72px] w-14 shrink-0 items-center justify-center rounded-lg bg-esmeralda/10 text-esmeralda-oscuro">
+                  <span className="flex h-[72px] w-14 shrink-0 items-center justify-center rounded-lg bg-oliva/10 text-oliva-oscuro">
                     <Icon name={iconoItem(i.tipo)} size={24} />
                   </span>
                 )}
@@ -41,7 +41,7 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-[15px] font-semibold leading-snug">{nombre}</span>
                   <button type="button" aria-label={`Quitar ${nombre}`} onClick={() => cambiar(items.filter((x) => x !== i))}
-                    className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-pizarra-suave transition-colors hover:bg-red-50 hover:text-peligro">
+                    className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-cafe-suave transition-colors hover:bg-red-50 hover:text-peligro">
                     <Icon name="eliminar" size={19} />
                   </button>
                 </div>
@@ -55,12 +55,12 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
           )
         })}
       </ul>
-      <div className="flex items-baseline justify-between border-t-2 border-bosque pt-3">
+      <div className="flex items-baseline justify-between border-t-2 border-tinta pt-3">
         <span className="text-[17px] font-bold">Total</span>
-        <span className="font-display text-2xl font-bold tabular-nums text-esmeralda-oscuro">{total ? money(total) : 'Por cotizar'}</span>
+        <span className="font-display text-2xl font-bold tabular-nums text-oliva-oscuro">{total ? money(total) : 'Por cotizar'}</span>
       </div>
       {total > 0 && sinPrecio > 0 && (
-        <p className="m-0 text-[14px] text-pizarra-suave">No incluye lo que está por cotizar: te confirmamos ese valor por WhatsApp.</p>
+        <p className="m-0 text-[14px] text-cafe-suave">No incluye lo que está por cotizar: te confirmamos ese valor por WhatsApp.</p>
       )}
     </div>
   )

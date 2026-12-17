@@ -1,18 +1,18 @@
 import type { CategoriaCatalogo, ProductoCatalogo } from './types'
 
-/** Color de fondo de cada café en el carrusel, según a qué sabe. */
+/** Color de fondo de cada café en el carrusel: gama del catálogo, según a qué sabe. Encima va texto blanco. */
 const COLORES: Record<string, string> = {
-  'colombia-lavado': '#C5E3C4', // fresco y limpio
-  'natural': '#F4C0C8', // frutos rojos
-  'honey': '#F9D98A', // miel
-  'fermentado': '#D9C6EA', // tropical y vino
-  'gesha': '#DCEBA0', // bergamota y jazmín
-  'caturro': '#F0CDA6', // caramelo
-  'bourbon-rosado': '#FCC6AF', // durazno
-  'full-city': '#D9C2AF', // chocolate
+  'colombia-lavado': '#62633F', // el oliva del catálogo
+  'natural': '#7A1F2B', // frutos rojos
+  'honey': '#8A6420', // miel
+  'fermentado': '#572337', // vino tinto
+  'gesha': '#4F5F3A', // jazmín y bergamota
+  'caturro': '#7D4A26', // caramelo
+  'bourbon-rosado': '#96503F', // durazno
+  'full-city': '#46291D', // chocolate amargo
 }
 const POR_CATEGORIA: Record<CategoriaCatalogo, string> = {
-  'Tradicional': '#C5E3C4', 'Procesos especiales': '#F9D98A', 'Varietales': '#DCEBA0', 'Tostiones': '#D9C2AF',
+  'Tradicional': '#62633F', 'Procesos especiales': '#8A6420', 'Varietales': '#4F5F3A', 'Tostiones': '#46291D',
 }
 
 export const colorSabor = (p: ProductoCatalogo) => COLORES[p.slug] ?? POR_CATEGORIA[p.categoria]

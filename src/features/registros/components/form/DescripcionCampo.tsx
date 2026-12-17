@@ -38,11 +38,11 @@ export function DescripcionCampo({ id: idDado, etapa, value, onChange, onBlur, o
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[15px] font-semibold">
-        {TITULO_DESCRIPCION[etapa]}{opcional && <span className="font-normal text-pizarra-suave"> (opcional)</span>}
+        {TITULO_DESCRIPCION[etapa]}{opcional && <span className="font-normal text-cafe-suave"> (opcional)</span>}
       </label>
       <textarea id={id} value={value} maxLength={DESCRIPCION_MAX} rows={3} onChange={(e) => onChange(e.target.value)} onBlur={onBlur}
         placeholder={EJEMPLO[etapa]}
-        className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-base focus:border-esmeralda" />
+        className="rounded-[10px] border border-arena-oscura bg-white px-4 py-3 text-base focus:border-oliva" />
     </div>
   )
 }

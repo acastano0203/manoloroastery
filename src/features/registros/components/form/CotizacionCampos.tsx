@@ -18,7 +18,7 @@ export function CotizacionCampos({ f }: { f: RegistroFormApi }) {
           <div className="relative">
             <TextInput id="tasa" inputMode="decimal" placeholder="Ej: 4.012,50" value={form.tasa} error={errores.tasa} className="pl-8"
               onChange={(e) => { set({ tasa: e.target.value }); tocar('tasa') }} onBlur={() => tocar('tasa')} />
-            <span className="pointer-events-none absolute left-4 top-4 text-[17px] text-pizarra-suave">$</span>
+            <span className="pointer-events-none absolute left-4 top-4 text-[17px] text-cafe-suave">$</span>
           </div>
         </Field>
       )}

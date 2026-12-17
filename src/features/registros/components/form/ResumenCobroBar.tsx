@@ -17,9 +17,9 @@ export function ResumenCobroBar({ f }: { f: RegistroFormApi }) {
   // Antes de tostar no hay cobro: se estima con el peso en almendra, que se anota al tostar.
   if (!f.conCobro) {
     return (
-      <div className="sticky bottom-0 z-10 border-t border-verde-salvia bg-white shadow-[0_-6px_20px_rgba(18,38,32,0.06)] lg:hidden">
+      <div className="sticky bottom-0 z-10 border-t border-arena-oscura bg-white shadow-[0_-6px_20px_rgba(42,31,26,0.06)] lg:hidden">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-2.5 px-4 pb-4 pt-3 md:flex-row md:items-center md:gap-6 md:px-6">
-          <p className="m-0 flex-1 text-sm text-pizarra-suave">El cobro se estima al tostar y queda con el peso tostado al empacar.</p>
+          <p className="m-0 flex-1 text-sm text-cafe-suave">El cobro se estima al tostar y queda con el peso tostado al empacar.</p>
           <div className="flex flex-col gap-2 md:min-w-[300px]">
             <div className="flex gap-2">{botones}</div>
             {mensaje}
@@ -30,19 +30,19 @@ export function ResumenCobroBar({ f }: { f: RegistroFormApi }) {
   }
 
   return (
-    <div className="sticky bottom-0 z-10 border-t border-verde-salvia bg-white shadow-[0_-6px_20px_rgba(18,38,32,0.06)] lg:hidden">
+    <div className="sticky bottom-0 z-10 border-t border-arena-oscura bg-white shadow-[0_-6px_20px_rgba(42,31,26,0.06)] lg:hidden">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-2.5 px-4 pb-4 pt-3 md:px-6">
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col">
-            <span className="text-[13px] font-semibold text-pizarra-suave">Total a cobrar</span>
-            <span className="text-[30px] font-bold leading-[1.1] text-esmeralda-oscuro tabular-nums">{c?.totalTxt ?? '—'}</span>
+            <span className="text-[13px] font-semibold text-cafe-suave">Total a cobrar</span>
+            <span className="text-[30px] font-bold leading-[1.1] text-oliva-oscuro tabular-nums">{c?.totalTxt ?? '—'}</span>
           </div>
-          <div className="text-right text-sm text-pizarra tabular-nums">
+          <div className="text-right text-sm text-cafe tabular-nums">
             <div>{c?.librasTxt} · {c?.tostionTxt}</div>
             <div>Bolsas y drips {c?.bolsasTxt}</div>
           </div>
         </div>
-        <div className="text-[13px] text-pizarra-suave">{c?.fTotal}</div>
+        <div className="text-[13px] text-cafe-suave">{c?.fTotal}</div>
         <IvaDesglose iva={f.iva} totalUsd={f.totalUsd} compacto />
         {mensaje}
         <div className="flex gap-2">{botones}</div>

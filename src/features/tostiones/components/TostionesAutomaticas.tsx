@@ -27,7 +27,7 @@ export function TostionesAutomaticas({ r, todas, editable, api }: Props) {
     <div className="flex flex-col gap-4">
       {editable && <SubirPdf r={r} api={api} />}
       {automaticas.length === 0 ? (
-        <p className="m-0 text-[15px] text-pizarra-suave">Todavía no hay curvas en PDF para este lote.</p>
+        <p className="m-0 text-[15px] text-cafe-suave">Todavía no hay curvas en PDF para este lote.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {automaticas.map((t) => (
@@ -72,25 +72,25 @@ function SubirPdf({ r, api }: { r: Registro; api: TostionesApi }) {
   }
 
   return (
-    <form onSubmit={(e) => void subir(e)} className="flex flex-col gap-4 rounded-[14px] border-2 border-dashed border-verde-salvia bg-panel p-4 sm:p-5">
+    <form onSubmit={(e) => void subir(e)} className="flex flex-col gap-4 rounded-[14px] border-2 border-dashed border-arena-oscura bg-panel p-4 sm:p-5">
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-pdf`} className="text-[15px] font-semibold">PDF de la curva (del software del tostador)</label>
         <input id={`${id}-pdf`} type="file" accept="application/pdf,.pdf" onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); setError(null) }}
-          className="block w-full rounded-[10px] border border-verde-salvia bg-white p-2 text-[15px] file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-esmeralda file:px-4 file:font-semibold file:text-white" />
+          className="block w-full rounded-[10px] border border-arena-oscura bg-white p-2 text-[15px] file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-oliva file:px-4 file:font-semibold file:text-white" />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-verde`} className="text-[15px] font-semibold">Café verde del bache</label>
           <div className="relative">
             <input id={`${id}-verde`} inputMode="decimal" value={verde} onChange={(e) => setVerde(e.target.value)}
-              className="h-12 w-full rounded-[10px] border border-verde-salvia bg-white pl-4 pr-10 text-lg font-bold tabular-nums focus:border-esmeralda" />
-            <span className="pointer-events-none absolute right-4 top-3 text-pizarra-suave">kg</span>
+              className="h-12 w-full rounded-[10px] border border-arena-oscura bg-white pl-4 pr-10 text-lg font-bold tabular-nums focus:border-oliva" />
+            <span className="pointer-events-none absolute right-4 top-3 text-cafe-suave">kg</span>
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-notas`} className="text-[15px] font-semibold">Notas (opcional)</label>
           <input id={`${id}-notas`} value={notas} maxLength={500} onChange={(e) => setNotas(e.target.value)}
-            className="h-12 w-full rounded-[10px] border border-verde-salvia bg-white px-4 text-base focus:border-esmeralda" />
+            className="h-12 w-full rounded-[10px] border border-arena-oscura bg-white px-4 text-base focus:border-oliva" />
         </div>
       </div>
       {error && <FieldError>{error}</FieldError>}
@@ -125,20 +125,20 @@ function ArchivoCurva({ t, numero, editable, api }: { t: Tostion; numero: number
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-linea bg-white p-3.5">
+    <li className="flex flex-col gap-2 rounded-xl border border-crema bg-white p-3.5">
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex h-11 w-9 shrink-0 items-end justify-center rounded bg-peligro pb-1 text-[10px] font-bold text-white">PDF</span>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold [overflow-wrap:anywhere]">Bache {numero} · {nombre}</span>
-          <span className="text-sm text-pizarra-suave">{dec(t.gramosVerde / 1000, 2)} kg de café verde · {fecha(t.creadaAt.slice(0, 10))}</span>
-          {t.notas && <span className="text-sm text-pizarra">{t.notas}</span>}
+          <span className="text-sm text-cafe-suave">{dec(t.gramosVerde / 1000, 2)} kg de café verde · {fecha(t.creadaAt.slice(0, 10))}</span>
+          {t.notas && <span className="text-sm text-cafe">{t.notas}</span>}
         </div>
         <Button variant="outline" size="md" onClick={() => void abrir()} disabled={abriendo}>
           {abriendo ? 'Abriendo…' : 'Ver PDF'}
         </Button>
         {editable && !confirmando && (
           <button type="button" aria-label={`Eliminar la curva del bache ${numero}`} onClick={() => setConfirmando(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-pizarra-suave hover:bg-red-50 hover:text-peligro">
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-cafe-suave hover:bg-red-50 hover:text-peligro">
             <Icon name="eliminar" size={18} />
           </button>
         )}

@@ -74,19 +74,19 @@ export function AlmacenamientoCampos({ valores, cambiar, errores }: Props) {
       </div>
 
       {valores.requiere && (
-        <div className="flex flex-col gap-4 rounded-[14px] border-2 border-verde-salvia bg-panel p-4">
+        <div className="flex flex-col gap-4 rounded-[14px] border-2 border-arena-oscura bg-panel p-4">
           <div className="flex flex-col gap-1.5">
             <span id={`${id}-dias`} className="text-[15px] font-semibold">Días de almacenamiento</span>
             <div className="flex items-center gap-2" role="group" aria-labelledby={`${id}-dias`}>
               <button type="button" aria-label="Un día menos" disabled={valores.dias <= 1} onClick={() => cambiar({ dias: valores.dias - 1 })}
-                className="flex h-14 w-14 items-center justify-center rounded-xl border border-verde-salvia bg-white"><Icon name="menos" size={24} /></button>
-              <span aria-live="polite" className="w-24 text-center font-display text-2xl font-bold tabular-nums">
+                className="flex h-14 w-14 items-center justify-center rounded-xl border border-arena-oscura bg-white"><Icon name="menos" size={24} /></button>
+              <span aria-live="polite" className="w-24 text-center text-2xl font-bold tabular-nums">
                 {valores.dias} {valores.dias === 1 ? 'día' : 'días'}
               </span>
               <button type="button" aria-label="Un día más" disabled={valores.dias >= ALMACEN_DIAS_MAX} onClick={() => cambiar({ dias: valores.dias + 1 })}
-                className="flex h-14 w-14 items-center justify-center rounded-xl bg-esmeralda text-white hover:bg-esmeralda-oscuro"><Icon name="mas" size={24} /></button>
+                className="flex h-14 w-14 items-center justify-center rounded-xl bg-oliva text-white hover:bg-oliva-oscuro"><Icon name="mas" size={24} /></button>
             </div>
-            <span className="text-sm text-pizarra-suave">Mínimo 1, máximo {ALMACEN_DIAS_MAX} días.</span>
+            <span className="text-sm text-cafe-suave">Mínimo 1, máximo {ALMACEN_DIAS_MAX} días.</span>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -95,8 +95,8 @@ export function AlmacenamientoCampos({ valores, cambiar, errores }: Props) {
                 <input id={`${id}-cantidad`} inputMode="decimal" placeholder="0" value={valores.cantidad}
                   aria-invalid={errores.cantidad ? true : undefined} onChange={(e) => cambiar({ cantidad: e.target.value })}
                   className={cx('h-14 w-full rounded-[10px] border bg-white pl-4 pr-10 text-lg font-bold tabular-nums',
-                    errores.cantidad ? 'border-2 border-peligro' : 'border-verde-salvia focus:border-esmeralda')} />
-                <span className="pointer-events-none absolute right-4 top-4 text-pizarra-suave">kg</span>
+                    errores.cantidad ? 'border-2 border-peligro' : 'border-arena-oscura focus:border-oliva')} />
+                <span className="pointer-events-none absolute right-4 top-4 text-cafe-suave">kg</span>
             </div>
             {errores.cantidad && <FieldError>{errores.cantidad}</FieldError>}
           </div>
@@ -107,7 +107,7 @@ export function AlmacenamientoCampos({ valores, cambiar, errores }: Props) {
               aria-invalid={errores.marcado ? true : undefined} onChange={(e) => cambiar({ marcado: e.target.value })}
               placeholder="Ej: 3 bolsas kraft con etiqueta verde, nombre del cliente y fecha"
               className={cx('rounded-[10px] border bg-white px-4 py-3 text-base',
-                errores.marcado ? 'border-2 border-peligro' : 'border-verde-salvia focus:border-esmeralda')} />
+                errores.marcado ? 'border-2 border-peligro' : 'border-arena-oscura focus:border-oliva')} />
             {errores.marcado && <FieldError>{errores.marcado}</FieldError>}
           </div>
 
@@ -115,8 +115,8 @@ export function AlmacenamientoCampos({ valores, cambiar, errores }: Props) {
             <label htmlFor={`${id}-foto`} className="text-[15px] font-semibold">Foto de evidencia</label>
             <input id={`${id}-foto`} type="file" accept="image/*" capture="environment"
               onChange={(e) => cambiar({ foto: e.target.files?.[0] ?? null })}
-              className="block w-full rounded-[10px] border border-verde-salvia bg-white p-2 text-[15px] file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-esmeralda file:px-4 file:font-semibold file:text-white" />
-            {vista && <img src={vista} alt="Foto del café almacenado" className="mt-1 max-h-48 w-auto self-start rounded-lg border border-linea object-contain" />}
+              className="block w-full rounded-[10px] border border-arena-oscura bg-white p-2 text-[15px] file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-oliva file:px-4 file:font-semibold file:text-white" />
+            {vista && <img src={vista} alt="Foto del café almacenado" className="mt-1 max-h-48 w-auto self-start rounded-lg border border-crema object-contain" />}
             {errores.foto && <FieldError>{errores.foto}</FieldError>}
           </div>
         </div>

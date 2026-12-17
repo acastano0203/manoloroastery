@@ -10,10 +10,10 @@ const fmtPct = (n: number) => `${n.toFixed(n >= 10 || n === 0 ? 0 : 1).replace('
 export function Kpi({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
   return (
     <div className={cx('flex min-w-0 flex-col gap-1 rounded-[14px] border p-4',
-      destacado ? 'border-esmeralda bg-esmeralda/5' : 'border-linea bg-white')}>
-      <span className="text-sm font-semibold text-pizarra">{titulo}</span>
-      <span className="font-display text-2xl font-bold tabular-nums text-bosque [overflow-wrap:anywhere]">{valor}</span>
-      {detalle && <span className="text-[13px] text-pizarra-suave">{detalle}</span>}
+      destacado ? 'border-oliva bg-oliva/5' : 'border-crema bg-white')}>
+      <span className="text-sm font-semibold text-cafe">{titulo}</span>
+      <span className="text-2xl font-bold tabular-nums text-tinta [overflow-wrap:anywhere]">{valor}</span>
+      {detalle && <span className="text-[13px] text-cafe-suave">{detalle}</span>}
     </div>
   )
 }
@@ -22,10 +22,10 @@ export function Kpi({ titulo, valor, detalle, destacado }: { titulo: string; val
 export function Panel({ titulo, subtitulo, children, className }: { titulo: string; subtitulo?: string; children: ReactNode; className?: string }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cx('flex min-w-0 flex-col gap-4 rounded-[14px] border border-linea bg-white p-4 md:p-5', className)}>
+    <section aria-labelledby={id} className={cx('flex min-w-0 flex-col gap-4 rounded-[14px] border border-crema bg-white p-4 md:p-5', className)}>
       <div className="flex flex-col gap-0.5">
         <h2 id={id} className="m-0 text-lg font-bold">{titulo}</h2>
-        {subtitulo && <p className="m-0 text-sm text-pizarra-suave">{subtitulo}</p>}
+        {subtitulo && <p className="m-0 text-sm text-cafe-suave">{subtitulo}</p>}
       </div>
       {children}
     </section>
@@ -60,7 +60,7 @@ export function Dona({ partes, unidad, total: totalTxt, colores = SERIES }: {
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
       <svg viewBox="0 0 180 180" className="h-[180px] w-[180px] shrink-0" role="img"
         aria-label={partes.map((p) => `${p.nombre}: ${unidad(p.valor)} (${fmtPct(pct(p.valor, total))})`).join('; ') || 'Sin datos'}>
-        {total === 0 && <circle cx={C} cy={C} r={(R + r) / 2} fill="none" stroke="var(--color-linea)" strokeWidth={R - r} />}
+        {total === 0 && <circle cx={C} cy={C} r={(R + r) / 2} fill="none" stroke="var(--color-crema)" strokeWidth={R - r} />}
         {arcos.map(({ p, color, d }) => p.valor > 0 && (
           <path key={p.clave} d={d} fill={color} stroke="#fff" strokeWidth={2}
             opacity={foco && foco !== p.clave ? 0.35 : 1}
@@ -68,24 +68,24 @@ export function Dona({ partes, unidad, total: totalTxt, colores = SERIES }: {
             <title>{`${p.nombre}: ${unidad(p.valor)} (${fmtPct(pct(p.valor, total))})${p.detalle ? ` · ${p.detalle}` : ''}`}</title>
           </path>
         ))}
-        <text x={C} y={C - 2} textAnchor="middle" fontSize={enFoco ? 15 : 17} fontWeight={700} fill="var(--color-bosque)">
+        <text x={C} y={C - 2} textAnchor="middle" fontSize={enFoco ? 15 : 17} fontWeight={700} fill="var(--color-tinta)">
           {enFoco ? fmtPct(pct(enFoco.valor, total)) : totalTxt}
         </text>
-        <text x={C} y={C + 16} textAnchor="middle" fontSize={11} fill="var(--color-pizarra-suave)">
+        <text x={C} y={C + 16} textAnchor="middle" fontSize={11} fill="var(--color-cafe-suave)">
           {enFoco ? enFoco.nombre : 'total'}
         </text>
       </svg>
       <ul className="m-0 flex w-full min-w-0 list-none flex-col gap-1.5 p-0">
         {partes.map((p, i) => (
           <li key={p.clave} onPointerEnter={() => setFoco(p.clave)} onPointerLeave={() => setFoco(null)}
-            className={cx('flex items-center gap-2.5 rounded-lg px-2 py-1 text-[15px]', foco === p.clave && 'bg-rocio-claro')}>
+            className={cx('flex items-center gap-2.5 rounded-lg px-2 py-1 text-[15px]', foco === p.clave && 'bg-marfil-oscuro')}>
             <span className="h-3 w-3 shrink-0 rounded-[3px]" style={{ background: colores[i % colores.length] }} aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="font-semibold">{p.nombre}</span>
-              {p.detalle && <span className="text-pizarra-suave"> · {p.detalle}</span>}
+              {p.detalle && <span className="text-cafe-suave"> · {p.detalle}</span>}
             </span>
             <span className="whitespace-nowrap font-semibold tabular-nums">{unidad(p.valor)}</span>
-            <span className="w-12 text-right text-sm text-pizarra-suave tabular-nums">{fmtPct(pct(p.valor, total))}</span>
+            <span className="w-12 text-right text-sm text-cafe-suave tabular-nums">{fmtPct(pct(p.valor, total))}</span>
           </li>
         ))}
       </ul>
@@ -110,7 +110,7 @@ export function BarrasH({ partes, unidad, color = UNICO, vacio = 'Sin datos en e
   vacio?: string
 }) {
   const max = Math.max(0, ...partes.map((p) => p.valor))
-  if (!partes.length || max === 0) return <p className="m-0 text-[15px] text-pizarra-suave">{vacio}</p>
+  if (!partes.length || max === 0) return <p className="m-0 text-[15px] text-cafe-suave">{vacio}</p>
   return (
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
       {partes.map((p) => (
@@ -119,10 +119,10 @@ export function BarrasH({ partes, unidad, color = UNICO, vacio = 'Sin datos en e
             <span className="min-w-0 truncate font-semibold">{p.nombre}</span>
             <span className="whitespace-nowrap tabular-nums">
               <span className="font-semibold">{unidad(p.valor)}</span>
-              {p.detalle && <span className="text-sm text-pizarra-suave"> · {p.detalle}</span>}
+              {p.detalle && <span className="text-sm text-cafe-suave"> · {p.detalle}</span>}
             </span>
           </span>
-          <span className="h-3 w-full rounded-r-[4px] bg-rocio-claro">
+          <span className="h-3 w-full rounded-r-[4px] bg-marfil-oscuro">
             <span className="block h-3 rounded-r-[4px] transition-opacity group-hover:opacity-80"
               style={{ width: `${Math.max(p.valor > 0 ? 1.5 : 0, pct(p.valor, max))}%`, background: color }} />
           </span>
@@ -160,7 +160,7 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-pizarra">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-cafe">
         {series.map((s) => (
           <span key={s.clave} className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-[3px]" style={{ background: s.color }} aria-hidden />{s.nombre}
@@ -176,8 +176,8 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
             const v = paso * k
             return (
               <g key={k}>
-                <line x1={M.izq} x2={VW - M.der} y1={Y(v)} y2={Y(v)} stroke="var(--color-linea)" strokeWidth={1} />
-                <text x={M.izq - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-pizarra-suave)">{eje(v)}</text>
+                <line x1={M.izq} x2={VW - M.der} y1={Y(v)} y2={Y(v)} stroke="var(--color-crema)" strokeWidth={1} />
+                <text x={M.izq - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-cafe-suave)">{eje(v)}</text>
               </g>
             )
           })}
@@ -191,7 +191,7 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
                   return v > 0 && <path key={s.clave} d={barraRedondeada(x0 + j * (anchoBarra + 2), y, anchoBarra, M.arr + H - y)} fill={s.color} />
                 })}
                 {i % cada === 0 && (
-                  <text x={M.izq + i * anchoGrupo + anchoGrupo / 2} y={M.arr + H + 17} textAnchor="middle" fontSize={11} fill="var(--color-pizarra-suave)">{g.nombre}</text>
+                  <text x={M.izq + i * anchoGrupo + anchoGrupo / 2} y={M.arr + H + 17} textAnchor="middle" fontSize={11} fill="var(--color-cafe-suave)">{g.nombre}</text>
                 )}
                 <rect x={M.izq + i * anchoGrupo} y={0} width={anchoGrupo} height={M.arr + H + M.abj} fill="transparent"
                   onPointerEnter={() => setFoco(i)} onPointerDown={() => setFoco(i)} onPointerLeave={() => setFoco(null)} />
@@ -200,13 +200,13 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
           })}
         </svg>
         {foco !== null && grupos[foco] && (
-          <div className="pointer-events-none absolute top-0 rounded-lg border border-linea bg-white px-3 py-2 text-sm shadow-[0_4px_16px_rgba(18,38,32,0.15)]"
+          <div className="pointer-events-none absolute top-0 rounded-lg border border-crema bg-white px-3 py-2 text-sm shadow-[0_4px_16px_rgba(42,31,26,0.15)]"
             style={(foco + 0.5) / grupos.length > 0.6 ? { right: `${100 - ((foco + 0.5) / grupos.length) * 100}%` } : { left: `${((foco + 0.5) / grupos.length) * 100}%` }}>
             <div className="font-bold">{grupos[foco].nombre}</div>
             {series.map((s) => (
               <div key={s.clave} className="flex items-center gap-2 tabular-nums">
                 <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
-                <span className="text-pizarra-suave">{s.nombre}</span>
+                <span className="text-cafe-suave">{s.nombre}</span>
                 <span className="ml-auto pl-3 font-semibold">{unidad(valor(foco, s.clave))}</span>
               </div>
             ))}

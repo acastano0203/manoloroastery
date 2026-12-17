@@ -10,9 +10,9 @@ import type { Estado, Registro } from '../../types'
 
 const cajas: Record<Estado, { caja: string; punto: string; titulo: string }> = {
   Error: { caja: 'bg-red-50 border-red-200 text-red-900', punto: 'bg-peligro', titulo: 'Error al enviar' },
-  Enviando: { caja: 'bg-rocio border-verde-salvia text-bosque', punto: 'bg-pizarra-suave', titulo: 'Enviando…' },
+  Enviando: { caja: 'bg-marfil border-arena-oscura text-tinta', punto: 'bg-cafe-suave', titulo: 'Enviando…' },
   Pendiente: { caja: 'bg-amber-50 border-amber-200 text-amber-900', punto: 'bg-amber-600', titulo: 'Pendiente de enviar' },
-  Enviado: { caja: 'bg-verde-menta/50 border-verde-salvia text-verde-botella', punto: 'bg-verde-hoja', titulo: 'Enviado · Remisión lista' },
+  Enviado: { caja: 'bg-oliva-claro/50 border-arena-oscura text-oliva-profundo', punto: 'bg-exito', titulo: 'Enviado · Remisión lista' },
 }
 
 function texto(r: Registro) {

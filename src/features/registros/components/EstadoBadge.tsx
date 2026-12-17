@@ -2,9 +2,9 @@ import { cx } from '../../../lib/cx'
 import type { Estado } from '../types'
 
 const colores: Record<Estado, string> = {
-  Enviado: 'bg-verde-menta text-verde-botella',
+  Enviado: 'bg-oliva-claro text-oliva-profundo',
   Error: 'bg-red-100 text-red-800',
-  Enviando: 'bg-linea text-bosque',
+  Enviando: 'bg-crema text-tinta',
   Pendiente: 'bg-amber-100 text-amber-800',
 }
 

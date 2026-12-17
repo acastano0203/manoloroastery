@@ -11,7 +11,7 @@ import { almacenHasta, calcularCobro, calcularMerma, calcularPerdidaTueste, capa
 
 const W = 595, H = 842, L = 40, R = 555
 const COL = (R - L) / 3
-const oscuro = rgb('#122620'), gris = rgb('#52665A'), esmeralda = rgb('#0B5E42'), linea = rgb('#D9E5DB'), arena = rgb('#F3E5C8')
+const oscuro = rgb('#2A1F1A'), gris = rgb('#675B4E'), granate = rgb('#7A1919'), linea = rgb('#E5DAC2'), arena = rgb('#F3E5C8')
 
 const T = (x: number, y: number, s: string, size: number, bold = false, color = oscuro) =>
   `${color} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${escapar(s)}) Tj ET\n`
@@ -98,12 +98,12 @@ export function construirReporteLote(r: Registro, tostiones: readonly Tostion[] 
   o += TR(R, 803, 'REPORTE DE LOTE', 7.5, true, gris)
   o += TR(R, 786, r.codigo, 14, true)
   o += TR(R, 772, `Etapa: ${r.etapa}`, 8.5, false, gris)
-  o += raya(762, esmeralda, 1.4)
+  o += raya(762, granate, 1.4)
 
   // Etapas: título y datos en tres columnas
   let y = 740
   for (const sec of secciones(r)) {
-    o += T(L, y, sec.titulo, 11, true, esmeralda)
+    o += T(L, y, sec.titulo, 11, true, granate)
     y -= 18
     sec.datos.forEach(([k, v], i) => {
       const x = L + (i % 3) * COL
@@ -124,7 +124,7 @@ export function construirReporteLote(r: Registro, tostiones: readonly Tostion[] 
   // Cobro: se estima desde que se anota el peso en almendra (al tostar) y queda con el peso tostado (al empacar).
   if (yaEsta(r, 'Tostado')) {
     const c = calcularCobro(r, r.precios)
-    o += T(L, y, 'Cobro', 11, true, esmeralda)
+    o += T(L, y, 'Cobro', 11, true, granate)
     y -= 18
     for (const [concepto, detalle, valor] of [
       ['Tostión', c.fTostion, c.tostionTxt],
@@ -136,9 +136,9 @@ export function construirReporteLote(r: Registro, tostiones: readonly Tostion[] 
       y -= 18
     }
     o += `${arena} rg ${L} ${(y - 32).toFixed(1)} ${R - L} 40 re f\n`
-    o += T(L + 12, y - 9, 'Total', 11, true, esmeralda)
+    o += T(L + 12, y - 9, 'Total', 11, true, granate)
     o += T(L + 12, y - 23, `Forma de pago · ${r.pago ?? 'Sin dato'}`, 8.5, false, gris)
-    o += TR(R - 12, y - 19, c.totalTxt, 17, true, esmeralda)
+    o += TR(R - 12, y - 19, c.totalTxt, 17, true, granate)
   } else {
     o += T(L, y, 'El cobro se estima al tostar y queda con el peso tostado al empacar.', 9, false, gris)
   }

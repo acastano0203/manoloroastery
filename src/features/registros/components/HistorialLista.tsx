@@ -26,16 +26,16 @@ const totalDia = (lista: Registro[]) => money(lista.reduce((s, r) => s + cobroVi
 
 /** Factura de Siigo del lote: su número (tachado si se anuló) y la nota crédito, «Pendiente de factura» o si aún se consulta. */
 function Factura({ e, usd }: { e: EstadoFactura; usd?: boolean }) {
-  if (e.tipo === 'sin_cotizacion') return <span className="text-pizarra-suave">—</span>
-  if (e.tipo === 'consultando') return <span className="text-pizarra-suave">Consultando…</span>
-  if (e.tipo === 'sin_consultar') return <span className="text-pizarra-suave" title={e.error}>No se pudo consultar</span>
+  if (e.tipo === 'sin_cotizacion') return <span className="text-cafe-suave">—</span>
+  if (e.tipo === 'consultando') return <span className="text-cafe-suave">Consultando…</span>
+  if (e.tipo === 'sin_consultar') return <span className="text-cafe-suave" title={e.error}>No se pudo consultar</span>
   const pastilla = 'whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold'
   if (e.tipo === 'pendiente') return <span className={cx(pastilla, 'bg-amber-100 text-amber-800')}>Pendiente de factura</span>
   if (e.estado === 'Anulada') {
     return (
       <span className="inline-flex flex-col items-start gap-1">
         <span className={cx(pastilla, 'bg-red-100 text-red-800')}>Anulada · queda en $ 0</span>
-        <span className="text-[13px] text-pizarra-suave"><s>{e.nombre}</s>{e.notas && ` · ${e.notas}`}</span>
+        <span className="text-[13px] text-cafe-suave"><s>{e.nombre}</s>{e.notas && ` · ${e.notas}`}</span>
       </span>
     )
   }
@@ -45,11 +45,11 @@ function Factura({ e, usd }: { e: EstadoFactura; usd?: boolean }) {
     return (
       <span className="inline-flex flex-col items-start gap-1">
         <span className={cx(pastilla, 'bg-amber-100 text-amber-800')}>{e.nombre} · nota crédito parcial</span>
-        <span className="text-[13px] text-pizarra-suave">{detalle}</span>
+        <span className="text-[13px] text-cafe-suave">{detalle}</span>
       </span>
     )
   }
-  return <span className={cx(pastilla, 'bg-verde-menta text-verde-botella')}>{e.nombre}</span>
+  return <span className={cx(pastilla, 'bg-oliva-claro text-oliva-profundo')}>{e.nombre}</span>
 }
 
 /** «Ver factura», si el lote ya tiene una. */
@@ -60,7 +60,7 @@ function BotonFactura({ r, e }: { r: Registro; e: EstadoFactura }) {
 /** Total del lote; si su factura se anuló, tachado y en 0. */
 function Total({ r, texto }: { r: Registro; texto: string }) {
   if (!facturaAnulada(r)) return <span className="whitespace-nowrap">{texto}</span>
-  return <><s className="whitespace-nowrap font-normal text-pizarra-suave">{texto}</s> <span className="whitespace-nowrap">$ 0</span></>
+  return <><s className="whitespace-nowrap font-normal text-cafe-suave">{texto}</s> <span className="whitespace-nowrap">$ 0</span></>
 }
 
 /** Lotes enviados agrupados por día: tabla en escritorio, tarjetas en celular. Muestra si ya se facturó en Siigo. */
@@ -68,7 +68,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
   const { factura, actualizar, cargando, error, hay } = useFacturasSiigo(grupos.flatMap(([, lista]) => lista))
 
   if (!grupos.length) {
-    return <div className="rounded-xl border border-dashed border-linea-oscuro px-4 py-8 text-center text-pizarra-suave">{vacioTxt}</div>
+    return <div className="rounded-xl border border-dashed border-arena px-4 py-8 text-center text-cafe-suave">{vacioTxt}</div>
   }
 
   return (
@@ -81,10 +81,10 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
           {error && <span role="alert" className="text-[14px] text-amber-800">No se pudo consultar Siigo: {error}</span>}
         </div>
       )}
-      <div className="relative hidden overflow-x-auto rounded-xl border border-linea bg-white md:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-crema bg-white md:block">
         <table className="w-full border-collapse text-left tabular-nums">
           <thead>
-            <tr className="bg-rocio-claro text-sm text-pizarra">
+            <tr className="bg-marfil-oscuro text-sm text-cafe">
               <th className="px-4 py-3 font-semibold">Lote</th>
               <th className="px-4 py-3 font-semibold">Cotización</th>
               <th className="px-4 py-3 font-semibold">Factura</th>
@@ -97,17 +97,17 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
           </thead>
           {grupos.map(([iso, lista]) => (
             <tbody key={iso}>
-              <tr className="border-t border-linea bg-rocio">
-                <th colSpan={8} scope="colgroup" className="px-4 py-2 text-left text-sm font-semibold text-pizarra">
-                  {dia(iso)} <span className="font-normal text-pizarra-suave">· {lista.length} {lista.length === 1 ? 'lote' : 'lotes'} · {totalDia(lista)}</span>
+              <tr className="border-t border-crema bg-marfil">
+                <th colSpan={8} scope="colgroup" className="px-4 py-2 text-left text-sm font-semibold text-cafe">
+                  {dia(iso)} <span className="font-normal text-cafe-suave">· {lista.length} {lista.length === 1 ? 'lote' : 'lotes'} · {totalDia(lista)}</span>
                 </th>
               </tr>
               {lista.map((r) => {
                 const c = calcularCobro(r, r.precios)
                 return (
-                  <tr key={r.id} className="border-t border-linea hover:bg-rocio-claro/60">
-                    <td className="min-w-[88px] px-4 py-3 text-sm font-semibold text-pizarra-suave">{r.codigo}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-pizarra">{r.siigoFactura ?? '—'}</td>
+                  <tr key={r.id} className="border-t border-crema hover:bg-marfil-oscuro/60">
+                    <td className="min-w-[88px] px-4 py-3 text-sm font-semibold text-cafe-suave">{r.codigo}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-sm text-cafe">{r.siigoFactura ?? '—'}</td>
                     <td className="px-4 py-3 text-sm">
                       <span className="flex flex-col items-start">
                         <Factura e={factura(r)} usd={r.moneda === 'USD'} />
@@ -115,12 +115,12 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <Link to={`/registros/${r.id}`} className="font-semibold text-bosque underline decoration-verde-salvia underline-offset-[3px]">{r.cliente}</Link>
-                      {r.almacenamiento && <span className="ml-2 rounded-full bg-verde-menta px-2 py-0.5 text-xs font-semibold text-verde-botella">Almacenado</span>}
+                      <Link to={`/registros/${r.id}`} className="font-semibold text-tinta underline decoration-arena-oscura underline-offset-[3px]">{r.cliente}</Link>
+                      {r.almacenamiento && <span className="ml-2 rounded-full bg-oliva-claro px-2 py-0.5 text-xs font-semibold text-oliva-profundo">Almacenado</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">{c.librasTxt}</td>
                     <td className="px-4 py-3 text-right font-semibold"><Total r={r} texto={c.totalTxt} /></td>
-                    <td className="px-4 py-3 text-pizarra">{r.pago ?? '—'}</td>
+                    <td className="px-4 py-3 text-cafe">{r.pago ?? '—'}</td>
                     <td className="px-4 py-2">
                       <div className="flex justify-end gap-2">
                         <Link to={`/registros/${r.id}/remision`} className={buttonClass('outline', 'sm')}>
@@ -141,19 +141,19 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
       <div className="flex flex-col gap-4 md:hidden">
         {grupos.map(([iso, lista]) => (
           <section key={iso} aria-label={dia(iso)} className="flex flex-col gap-2">
-            <h3 className="m-0 text-[15px] font-semibold text-pizarra">
-              {dia(iso)} <span className="font-normal text-pizarra-suave">· {lista.length} · {totalDia(lista)}</span>
+            <h3 className="m-0 text-[15px] font-semibold text-cafe">
+              {dia(iso)} <span className="font-normal text-cafe-suave">· {lista.length} · {totalDia(lista)}</span>
             </h3>
             {lista.map((r) => {
               const c = calcularCobro(r, r.precios)
               return (
-                <div key={r.id} className="flex flex-col gap-2.5 rounded-xl border border-linea bg-white p-3.5">
-                  <Link to={`/registros/${r.id}`} className="flex w-full flex-col gap-0.5 text-bosque no-underline">
+                <div key={r.id} className="flex flex-col gap-2.5 rounded-xl border border-crema bg-white p-3.5">
+                  <Link to={`/registros/${r.id}`} className="flex w-full flex-col gap-0.5 text-tinta no-underline">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 text-[17px] font-semibold [overflow-wrap:anywhere]">{r.cliente}</span>
                       <span className="whitespace-nowrap text-[17px] font-bold tabular-nums"><Total r={r} texto={c.totalTxt} /></span>
                     </span>
-                    <span className="text-[15px] text-pizarra-suave tabular-nums">
+                    <span className="text-[15px] text-cafe-suave tabular-nums">
                       {r.codigo}{r.siigoFactura && ` · Cotización ${r.siigoFactura}`} · {c.librasTxt} · {r.pago ?? 'Sin dato'}{r.almacenamiento && ' · Almacenado'}
                     </span>
                   </Link>

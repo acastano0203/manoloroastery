@@ -60,7 +60,7 @@ export function ClienteCampos({ f }: { f: RegistroFormApi }) {
             onElegir={elegir} onCrear={crear} onBlur={() => tocar('cliente')} />
         )}
         {elegido && (
-          <div className="flex flex-col gap-2.5 rounded-xl border border-verde-salvia bg-rocio/60 p-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-arena-oscura bg-marfil/60 p-3 sm:flex-row sm:items-center">
             <TextInput id="cliente" autoComplete="off" value={form.cliente} error={errores.cliente} className="sm:flex-1"
               onChange={(e) => set({ cliente: e.target.value })} onBlur={() => tocar('cliente')} />
             <Button variant="outline" size="sm" className="self-start sm:self-center"
@@ -70,7 +70,7 @@ export function ClienteCampos({ f }: { f: RegistroFormApi }) {
           </div>
         )}
         {elegido && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave">
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-cafe-suave">
             {origen === 'nuevo' && <Etiqueta tono="nuevo">Cliente nuevo</Etiqueta>}
             {enSiigo && <Etiqueta tono="siigo">En Siigo</Etiqueta>}
             <span>{estado}{crearEnSiigo}</span>

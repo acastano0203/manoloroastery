@@ -24,10 +24,10 @@ const TIPOS: ReadonlyArray<[TipoMovimiento | null, string]> = [[null, 'Todos'], 
 /** Total con lo que hay en efectivo y en Nequi. */
 function Tarjeta({ titulo, valor, partes, principal }: { titulo: string; valor: number; partes: (m: MetodoCaja) => number; principal?: boolean }) {
   return (
-    <div className={cx('rounded-xl border p-4', principal ? 'border-esmeralda bg-verde-menta/50' : 'border-linea bg-white')}>
-      <div className="text-sm font-medium text-pizarra">{titulo}</div>
-      <div className={cx('mt-1 font-display text-[28px] font-bold tabular-nums', valor < 0 && 'text-red-800')}>{pesos(valor)}</div>
-      <div className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-pizarra tabular-nums">
+    <div className={cx('rounded-xl border p-4', principal ? 'border-oliva bg-oliva-claro/50' : 'border-crema bg-white')}>
+      <div className="text-sm font-medium text-cafe">{titulo}</div>
+      <div className={cx('mt-1 text-[28px] font-bold tabular-nums', valor < 0 && 'text-red-800')}>{pesos(valor)}</div>
+      <div className="mt-1 flex flex-wrap gap-x-4 text-[15px] text-cafe tabular-nums">
         {METODOS_CAJA.map((m) => <span key={m} className="whitespace-nowrap">{m} {pesos(partes(m))}</span>)}
       </div>
     </div>
@@ -89,7 +89,7 @@ export function CajaMenor() {
             {lista.length ? (
               <MovimientosLista lista={pag.items} onEditar={(m) => setForm({ tipo: m.tipo, m })} onEliminar={setBorrar} />
             ) : (
-              <div className="rounded-xl border border-dashed border-linea-oscuro px-4 py-8 text-center text-pizarra-suave">
+              <div className="rounded-xl border border-dashed border-arena px-4 py-8 text-center text-cafe-suave">
                 {movimientos.length ? 'No hay movimientos con estos filtros.' : 'Aún no hay ingresos ni gastos.'}
               </div>
             )}
@@ -119,7 +119,7 @@ function Confirmar({ m, onCerrar, onEliminar }: { m: Movimiento; onCerrar: () =>
   }
   return (
     <Ventana alerta titulo={`¿Eliminar este ${m.tipo.toLowerCase()}?`} onCerrar={onCerrar}>
-      <p className="m-0 text-[15px] text-pizarra">
+      <p className="m-0 text-[15px] text-cafe">
         <strong>{m.concepto}</strong> · {pesos(m.valor)} · {m.metodo}. {esAutomatico(m) && `Sale de la caja menor; el ${m.loteId ? 'lote' : 'pedido'} no se borra. `}No se puede deshacer.
       </p>
       {error && <Alert kind="error">{error}</Alert>}

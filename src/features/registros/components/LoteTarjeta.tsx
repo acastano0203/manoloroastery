@@ -32,31 +32,31 @@ export function LoteTarjeta({ r, turno }: { r: Registro; turno?: number }) {
 
   return (
     <div ref={setNodeRef} {...punteros}
-      className={cx(mueve && 'cursor-grab', 'flex touch-manipulation select-none flex-col gap-3 rounded-xl border border-linea bg-white p-3.5 shadow-[0_1px_2px_rgba(18,38,32,0.06)] [-webkit-touch-callout:none]',
+      className={cx(mueve && 'cursor-grab', 'flex touch-manipulation select-none flex-col gap-3 rounded-xl border border-crema bg-white p-3.5 shadow-[0_1px_2px_rgba(42,31,26,0.06)] [-webkit-touch-callout:none]',
         isDragging && 'opacity-40')}>
-      <Link to={`/registros/${r.id}`} draggable={false} className="flex w-full flex-col gap-1 text-bosque no-underline">
+      <Link to={`/registros/${r.id}`} draggable={false} className="flex w-full flex-col gap-1 text-tinta no-underline">
         <span className="flex w-full items-baseline justify-between gap-3">
           <span className="min-w-0 text-[17px] font-semibold [overflow-wrap:anywhere]">{r.cliente}</span>
-          <span className="whitespace-nowrap text-sm font-semibold text-pizarra-suave">{r.codigo}</span>
+          <span className="whitespace-nowrap text-sm font-semibold text-cafe-suave">{r.codigo}</span>
         </span>
         {turno !== undefined && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
             <span className={cx('rounded-full px-2.5 py-0.5 font-bold tabular-nums',
-              turno === 1 ? 'bg-esmeralda text-white' : 'bg-rocio-claro text-pizarra')}>
+              turno === 1 ? 'bg-oliva text-white' : 'bg-marfil-oscuro text-cafe')}>
               {turno === 1 ? 'En turno' : `Turno ${turno}`}
             </span>
-            {llegada && <span className="text-pizarra-suave tabular-nums">Llegó {fechaHora(llegada)}</span>}
+            {llegada && <span className="text-cafe-suave tabular-nums">Llegó {fechaHora(llegada)}</span>}
           </span>
         )}
         {r.siigoFactura && (
-          <span className="self-start rounded-full bg-rocio-claro px-2.5 py-0.5 text-[13px] font-semibold text-pizarra tabular-nums">
+          <span className="self-start rounded-full bg-marfil-oscuro px-2.5 py-0.5 text-[13px] font-semibold text-cafe tabular-nums">
             Cotización {r.siigoFactura}
           </span>
         )}
         {r.reabiertoAt && r.estado !== 'Enviado' && (
           <span className="self-start rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-semibold text-amber-800">Reabierto</span>
         )}
-        <span className="text-[15px] text-pizarra-suave tabular-nums">
+        <span className="text-[15px] text-cafe-suave tabular-nums">
           {fecha(r.fecha)} · {r.proceso} · {kg(r.kilos)} kg{r.gramos !== null && ` · ${kgDeG(r.gramos)} kg en almendra`}
         </span>
         {!siguiente && (

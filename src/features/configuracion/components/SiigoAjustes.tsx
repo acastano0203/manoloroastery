@@ -10,7 +10,7 @@ import { consultarCatalogoSiigo, type CatalogoSiigo } from '../services/siigoSer
 import { TARIFAS_VALIDAS } from '../../../../supabase/functions/_shared/siigoVenta'
 import type { AjustesSiigo, Configuracion, TarifasIva } from '../types'
 
-const selectClass = 'h-12 w-full min-w-0 rounded-[10px] border border-verde-salvia bg-white px-3 text-[16px]'
+const selectClass = 'h-12 w-full min-w-0 rounded-[10px] border border-arena-oscura bg-white px-3 text-[16px]'
 
 /** Tipos de línea de la cotización y su tarifa de IVA. En la Fase 3 pasan al catálogo de productos. */
 const LINEAS_IVA: ReadonlyArray<{ k: keyof TarifasIva; nombre: string }> = [
@@ -80,7 +80,7 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
         <h2 className="m-0 text-lg font-bold">Cotización en Siigo</h2>
         <Button variant="outline" size="md" onClick={cargar} disabled={cargando}>{cargando ? 'Cargando…' : 'Recargar de Siigo'}</Button>
       </div>
-      <p className="m-0 text-[15px] text-pizarra-suave">
+      <p className="m-0 text-[15px] text-cafe-suave">
         Al enviar un lote entregado se crea una cotización en Siigo con la torrefacción por libras y las bolsas que se eligieron en el lote.
         Contabilidad la revisa y la pasa a factura allá.
       </p>
@@ -111,9 +111,9 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
         </Field>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-linea pt-3.5">
+      <div className="flex flex-col gap-3 border-t border-crema pt-3.5">
         <h3 className="m-0 text-[15px] font-bold">IVA</h3>
-        <p className="m-0 text-sm text-pizarra-suave">
+        <p className="m-0 text-sm text-cafe-suave">
           Los precios de la app y de Siigo traen el IVA incluido. Al cotizar se envía cada línea con su impuesto y Siigo lo descuenta del precio.
           Cada lote guarda las tarifas vigentes al guardarlo.
         </p>
@@ -132,7 +132,7 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
           const ivas = catalogo?.impuestos?.[lista] ?? []
           if (!catalogo?.impuestos) return null
           if (ivas.length === 1) {
-            return <p key={t} className="m-0 text-sm text-pizarra-suave">IVA {t} % en Siigo: {ivas[0].id} · {ivas[0].name}</p>
+            return <p key={t} className="m-0 text-sm text-cafe-suave">IVA {t} % en Siigo: {ivas[0].id} · {ivas[0].name}</p>
           }
           if (!ivas.length) {
             return <p key={t} className="m-0 text-sm text-amber-800">No hay un IVA del {t} % activo en Siigo: los lotes que lo usen no se podrán enviar.</p>
@@ -149,9 +149,9 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
         })}
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-linea pt-3.5">
+      <div className="flex flex-col gap-3 border-t border-crema pt-3.5">
         <h3 className="m-0 text-[15px] font-bold">Cliente</h3>
-        <p className="m-0 text-sm text-pizarra-suave">
+        <p className="m-0 text-sm text-cafe-suave">
           La cotización va siempre a nombre del cliente del lote, con su documento (nunca como consumidor final).
         </p>
         <label className="flex items-center gap-3 text-[15px] font-semibold">
@@ -160,7 +160,7 @@ export function SiigoAjustes({ config }: { config: Configuracion }) {
         </label>
         {a.crearClientes && (
           <>
-            <p className="m-0 text-sm text-pizarra-suave">
+            <p className="m-0 text-sm text-cafe-suave">
               Se crean con el nombre, documento, celular y correo del lote. Siigo además exige dirección y ciudad, que la app no pide: se usan estas.
             </p>
             <Field label="Dirección" htmlFor="siigo-dir">

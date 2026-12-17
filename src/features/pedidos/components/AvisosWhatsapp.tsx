@@ -67,16 +67,16 @@ export function AvisosWhatsapp() {
 
   return (
     <Card title="Recordatorio de pedidos por WhatsApp" className="gap-[18px]">
-      <p className="m-0 text-[15px] text-pizarra">
+      <p className="m-0 text-[15px] text-cafe">
         Mientras haya pedidos sin despachar, le llega a Manuel un WhatsApp con la lista a las 8 a. m., 11 a. m., 2 p. m. y 5 p. m.,
         de lunes a sábado. Deja de llegar cuando todos estén marcados como despachados.
       </p>
-      <details className="rounded-[10px] bg-rocio-claro px-4 py-3 text-[15px]">
+      <details className="rounded-[10px] bg-marfil-oscuro px-4 py-3 text-[15px]">
         <summary className="cursor-pointer font-semibold">Cómo sacar la llave de CallMeBot (una sola vez)</summary>
         <ol className="mb-0 mt-2 flex flex-col gap-1 pl-5">
           <li>
             Abre la página de{' '}
-            <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" className="font-semibold text-esmeralda-oscuro">
+            <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" className="font-semibold text-oliva-oscuro">
               CallMeBot para WhatsApp
             </a>{' '}
             y guarda en los contactos de Manuel el número que aparece ahí.
@@ -94,10 +94,10 @@ export function AvisosWhatsapp() {
         </Field>
       </div>
       <label className="flex items-center gap-3 text-[16px] font-semibold">
-        <input type="checkbox" className="h-5 w-5 accent-esmeralda" checked={a.activo} onChange={(e) => cambiar({ activo: e.target.checked })} />
+        <input type="checkbox" className="h-5 w-5 accent-oliva" checked={a.activo} onChange={(e) => cambiar({ activo: e.target.checked })} />
         Enviar recordatorios
       </label>
-      {a.ultimoEnvio && <p className="m-0 text-sm text-pizarra-suave">Último envío: {fechaHora(a.ultimoEnvio)}</p>}
+      {a.ultimoEnvio && <p className="m-0 text-sm text-cafe-suave">Último envío: {fechaHora(a.ultimoEnvio)}</p>}
       <div className="flex flex-wrap gap-3">
         <Button size="xl" onClick={guardar} disabled={ocupado !== null} className="font-bold">
           {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}

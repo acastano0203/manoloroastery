@@ -12,7 +12,7 @@ export function AvisoRegistros() {
 
   const boton = cx(
     'h-11 rounded-lg border bg-white px-3.5 font-bold',
-    aviso.kind === 'ok' ? 'border-esmeralda-oscuro text-esmeralda-oscuro' : 'border-pizarra-suave text-bosque',
+    aviso.kind === 'ok' ? 'border-oliva-oscuro text-oliva-oscuro' : 'border-cafe-suave text-tinta',
   )
   const { registroId, deshacer } = aviso
 

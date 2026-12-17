@@ -100,11 +100,11 @@ export function Reportes() {
       </div>
 
       <Panel titulo="Lotes más atrasados" subtitulo="Sin entregar, del que lleva más días al que menos">
-        {d.atrasados.length === 0 ? <p className="m-0 text-[15px] text-pizarra-suave">No hay lotes en proceso.</p> : (
+        {d.atrasados.length === 0 ? <p className="m-0 text-[15px] text-cafe-suave">No hay lotes en proceso.</p> : (
           <div className="-mx-4 overflow-x-auto md:mx-0">
             <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
               <thead>
-                <tr className="bg-rocio-claro text-sm text-pizarra">
+                <tr className="bg-marfil-oscuro text-sm text-cafe">
                   <th className="px-4 py-2.5 font-semibold">Lote</th>
                   <th className="px-4 py-2.5 font-semibold">Cliente</th>
                   <th className="px-4 py-2.5 font-semibold">Recibido</th>
@@ -116,9 +116,9 @@ export function Reportes() {
               </thead>
               <tbody>
                 {d.atrasados.map((l) => (
-                  <tr key={l.id} className="border-t border-linea">
+                  <tr key={l.id} className="border-t border-crema">
                     <td className="px-4 py-2.5 font-semibold">
-                      {veLotes ? <Link to={`/registros/${l.id}`} className="text-esmeralda-oscuro">{l.codigo}</Link> : l.codigo}
+                      {veLotes ? <Link to={`/registros/${l.id}`} className="text-oliva-oscuro">{l.codigo}</Link> : l.codigo}
                     </td>
                     <td className="px-4 py-2.5">{l.cliente}</td>
                     <td className="px-4 py-2.5 tabular-nums">{fecha(l.fecha)}</td>
@@ -157,18 +157,18 @@ export function Reportes() {
           series={[{ clave: 'r', nombre: 'Recibido', color: SERIES[0] }, { clave: 't', nombre: 'Tostado (en almendra)', color: SERIES[1] }]}
           valor={(i, s) => (s === 'r' ? periodos[i].recibidoKg : periodos[i].tostadoKg)} unidad={kgTxt} eje={(v) => fmtNum(v, 0)} />
         <button type="button" onClick={() => setVerTabla((v) => !v)} aria-expanded={verTabla}
-          className="self-start text-[15px] font-semibold text-esmeralda-oscuro hover:underline">
+          className="self-start text-[15px] font-semibold text-oliva-oscuro hover:underline">
           {verTabla ? 'Ocultar la tabla' : 'Ver como tabla'}
         </button>
         {verTabla && (
           <div className="max-h-[320px] overflow-auto">
             <table className="w-full border-collapse text-left text-[15px]">
-              <thead className="sticky top-0 bg-rocio-claro text-sm text-pizarra">
+              <thead className="sticky top-0 bg-marfil-oscuro text-sm text-cafe">
                 <tr><th className="px-3 py-2">Período</th><th className="px-3 py-2 text-right">Lotes</th><th className="px-3 py-2 text-right">Recibido</th><th className="px-3 py-2 text-right">Tostado</th><th className="px-3 py-2 text-right">Cobrado</th></tr>
               </thead>
               <tbody>
                 {periodos.map((x) => (
-                  <tr key={x.inicio} className="border-t border-linea tabular-nums">
+                  <tr key={x.inicio} className="border-t border-crema tabular-nums">
                     <td className="px-3 py-2">{x.nombre}</td><td className="px-3 py-2 text-right">{x.lotes}</td>
                     <td className="px-3 py-2 text-right">{kgTxt(x.recibidoKg)}</td><td className="px-3 py-2 text-right">{kgTxt(x.tostadoKg)}</td>
                     <td className="px-3 py-2 text-right">{money(x.cobro)}</td>
@@ -198,7 +198,7 @@ export function Reportes() {
         <Panel titulo="En grano o molido" subtitulo="Lotes empacados en el período">
           {d.presentacion.length ? (
             <Dona partes={d.presentacion} unidad={lotesTxt} total={lotesTxt(d.presentacion.reduce((s, x) => s + x.valor, 0))} />
-          ) : <p className="m-0 text-[15px] text-pizarra-suave">Todavía no hay lotes empacados con la presentación anotada.</p>}
+          ) : <p className="m-0 text-[15px] text-cafe-suave">Todavía no hay lotes empacados con la presentación anotada.</p>}
         </Panel>
       </div>
 
@@ -207,10 +207,10 @@ export function Reportes() {
           <BarrasH partes={d.clientes} unidad={kgTxt} />
         </Panel>
         <Panel titulo="Rendimiento por proceso" subtitulo="Lo que se pierde en la trilla (merma) y al tostar">
-          {d.rendimiento.length === 0 ? <p className="m-0 text-[15px] text-pizarra-suave">Sin datos en este período.</p> : (
+          {d.rendimiento.length === 0 ? <p className="m-0 text-[15px] text-cafe-suave">Sin datos en este período.</p> : (
             <table className="w-full border-collapse text-left text-[15px]">
               <thead>
-                <tr className="bg-rocio-claro text-sm text-pizarra">
+                <tr className="bg-marfil-oscuro text-sm text-cafe">
                   <th className="px-3 py-2 font-semibold">Proceso</th>
                   <th className="px-3 py-2 text-right font-semibold">Lotes</th>
                   <th className="px-3 py-2 text-right font-semibold">Kilos</th>
@@ -220,7 +220,7 @@ export function Reportes() {
               </thead>
               <tbody>
                 {d.rendimiento.map((f) => (
-                  <tr key={f.proceso} className="border-t border-linea tabular-nums">
+                  <tr key={f.proceso} className="border-t border-crema tabular-nums">
                     <td className="px-3 py-2">{f.proceso}</td>
                     <td className="px-3 py-2 text-right">{f.lotes}</td>
                     <td className="px-3 py-2 text-right">{fmtKg(f.kg)}</td>

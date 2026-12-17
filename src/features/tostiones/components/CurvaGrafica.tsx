@@ -62,7 +62,7 @@ export function CurvaGrafica({ t, lecturas, minutos }: Props) {
     <figure className="m-0 flex flex-col gap-2" aria-labelledby={idTitulo}>
       <figcaption id={idTitulo} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="font-semibold">Curva de temperatura (°C)</span>
-        <span className="flex items-center gap-4 text-sm text-pizarra">
+        <span className="flex items-center gap-4 text-sm text-cafe">
           <Leyenda color={COLORES.grano.hex} texto="Grano" />
           <Leyenda color={COLORES.aire.hex} texto="Aire" />
           <Leyenda color={COLORES.llama.hex} texto="Llama" />
@@ -74,19 +74,19 @@ export function CurvaGrafica({ t, lecturas, minutos }: Props) {
           {/* Temperaturas */}
           {Array.from({ length: (tMax - tMin) / 50 + 1 }, (_, i) => tMin + i * 50).map((v) => (
             <g key={v}>
-              <line x1={M.izq} x2={VW - M.der} y1={Y(v)} y2={Y(v)} stroke="var(--color-linea)" strokeWidth={1} />
-              <text x={M.izq - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-pizarra-suave)">{v}</text>
+              <line x1={M.izq} x2={VW - M.der} y1={Y(v)} y2={Y(v)} stroke="var(--color-crema)" strokeWidth={1} />
+              <text x={M.izq - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-cafe-suave)">{v}</text>
             </g>
           ))}
           {Array.from({ length: Math.floor(minutos / pasoMin) + 1 }, (_, i) => i * pasoMin).map((m) => (
-            <text key={m} x={X(m * 60)} y={M.arr + HT + 16} textAnchor="middle" fontSize={11} fill="var(--color-pizarra-suave)">{m}</text>
+            <text key={m} x={X(m * 60)} y={M.arr + HT + 16} textAnchor="middle" fontSize={11} fill="var(--color-cafe-suave)">{m}</text>
           ))}
-          <text x={M.izq + ancho / 2} y={M.arr + HT + 30} textAnchor="middle" fontSize={10} fill="var(--color-pizarra-suave)">minutos</text>
+          <text x={M.izq + ancho / 2} y={M.arr + HT + 30} textAnchor="middle" fontSize={10} fill="var(--color-cafe-suave)">minutos</text>
           {marcas.map(([seg, nombre, dy]) => seg !== null && (
             <g key={nombre}>
-              <line x1={X(seg)} x2={X(seg)} y1={M.arr} y2={yA0 + HA} stroke="var(--color-pizarra-suave)" strokeWidth={1} strokeDasharray="4 3" />
+              <line x1={X(seg)} x2={X(seg)} y1={M.arr} y2={yA0 + HA} stroke="var(--color-cafe-suave)" strokeWidth={1} strokeDasharray="4 3" />
               <text x={X(seg) + (X(seg) > VW - M.der - 90 ? -4 : 4)} y={M.arr + 10 + dy} fontSize={11} fontWeight={700}
-                textAnchor={X(seg) > VW - M.der - 90 ? 'end' : 'start'} fill="var(--color-pizarra)">{nombre} {mmss(seg)}</text>
+                textAnchor={X(seg) > VW - M.der - 90 ? 'end' : 'start'} fill="var(--color-cafe)">{nombre} {mmss(seg)}</text>
             </g>
           ))}
           <path d={camino(grano)} fill="none" stroke={COLORES.grano.hex} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -95,29 +95,29 @@ export function CurvaGrafica({ t, lecturas, minutos }: Props) {
           ))}
           {/* Etiqueta directa al final de la línea */}
           {ultimo && (
-            <text x={X(ultimo.segundo) + 7} y={Y(ultimo.tempGrano!) + 4} fontSize={11} fontWeight={700} fill="var(--color-bosque)">
+            <text x={X(ultimo.segundo) + 7} y={Y(ultimo.tempGrano!) + 4} fontSize={11} fontWeight={700} fill="var(--color-tinta)">
               Grano {dec(ultimo.tempGrano!, 0)}°
             </text>
           )}
 
           {/* Aire y llama */}
-          <text x={M.izq} y={yA0 - 10} fontSize={12} fontWeight={700} fill="var(--color-bosque)">Aire y llama (%)</text>
+          <text x={M.izq} y={yA0 - 10} fontSize={12} fontWeight={700} fill="var(--color-tinta)">Aire y llama (%)</text>
           {[0, 50, 100].map((v) => (
             <g key={v}>
-              <line x1={M.izq} x2={VW - M.der} y1={A(v)} y2={A(v)} stroke="var(--color-linea)" strokeWidth={1} />
-              <text x={M.izq - 6} y={A(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-pizarra-suave)">{v}</text>
+              <line x1={M.izq} x2={VW - M.der} y1={A(v)} y2={A(v)} stroke="var(--color-crema)" strokeWidth={1} />
+              <text x={M.izq - 6} y={A(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-cafe-suave)">{v}</text>
             </g>
           ))}
           <path d={camino(escalon('aire'))} fill="none" stroke={COLORES.aire.hex} strokeWidth={2} />
           <path d={camino(escalon('llama'))} fill="none" stroke={COLORES.llama.hex} strokeWidth={2} />
 
           {/* Mira y zona para pasar el dedo o el mouse (más grande que las marcas) */}
-          {foco && <line x1={X(foco.segundo)} x2={X(foco.segundo)} y1={M.arr} y2={yA0 + HA} stroke="var(--color-bosque)" strokeWidth={1} />}
+          {foco && <line x1={X(foco.segundo)} x2={X(foco.segundo)} y1={M.arr} y2={yA0 + HA} stroke="var(--color-tinta)" strokeWidth={1} />}
           <rect x={M.izq} y={0} width={ancho} height={alto} fill="transparent"
             onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setFoco(null)} />
         </svg>
         {foco && (
-          <div className="pointer-events-none absolute top-2 rounded-lg border border-linea bg-white px-3 py-2 text-sm shadow-[0_4px_16px_rgba(18,38,32,0.15)]"
+          <div className="pointer-events-none absolute top-2 rounded-lg border border-crema bg-white px-3 py-2 text-sm shadow-[0_4px_16px_rgba(42,31,26,0.15)]"
             style={X(foco.segundo) / VW > 0.6 ? { right: `${100 - (X(foco.segundo) / VW) * 100 + 2}%` } : { left: `${(X(foco.segundo) / VW) * 100 + 2}%` }}>
             <div className="font-bold tabular-nums">Minuto {mmss(foco.segundo)}</div>
             <Fila color={COLORES.grano.hex} k="Grano" v={foco.tempGrano === null ? '—' : `${dec(foco.tempGrano, 1)} °C`} />
@@ -138,7 +138,7 @@ function Fila({ color, k, v }: { color: string; k: string; v: string }) {
   return (
     <div className="flex items-center gap-2 tabular-nums">
       <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-      <span className="text-pizarra-suave">{k}</span>
+      <span className="text-cafe-suave">{k}</span>
       <span className="ml-auto pl-3 font-semibold">{v}</span>
     </div>
   )

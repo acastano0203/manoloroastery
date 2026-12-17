@@ -38,7 +38,7 @@ export function RegistrosPage() {
           </>
         )}
       </main>
-      {creaLotes && <div className="sticky bottom-0 border-t border-linea bg-rocio px-4 pb-4 pt-3 md:hidden">
+      {creaLotes && <div className="sticky bottom-0 border-t border-crema bg-marfil px-4 pb-4 pt-3 md:hidden">
         <Link to="/nuevo" className={buttonClass('primary', 'xxl', 'w-full font-bold')}>
           <Icon name="mas" size={24} />
           Nuevo lote

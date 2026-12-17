@@ -13,12 +13,12 @@ export function Merma({ r }: { r: Datos }) {
   const alta = mermaAlta(merma, r.proceso)
 
   return (
-    <div className="flex flex-col gap-0.5 border-t border-linea pt-2.5">
+    <div className="flex flex-col gap-0.5 border-t border-crema pt-2.5">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">Merma <span className="font-normal text-pizarra-suave">(sin {capaTrilla(r.proceso)})</span></span>
-        <span className={cx('font-display text-xl font-bold tabular-nums', alta && 'text-peligro')}>{dec(merma, 1)} %</span>
+        <span className="font-semibold">Merma <span className="font-normal text-cafe-suave">(sin {capaTrilla(r.proceso)})</span></span>
+        <span className={cx('text-xl font-bold tabular-nums', alta && 'text-peligro')}>{dec(merma, 1)} %</span>
       </span>
-      <span className="text-[13px] text-pizarra-suave tabular-nums">
+      <span className="text-[13px] text-cafe-suave tabular-nums">
         {kg(r.kilos)} kg recibidos → {dec(r.gramos / 1000, 2)} kg en almendra
       </span>
       {alta && (

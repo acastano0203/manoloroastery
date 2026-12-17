@@ -20,8 +20,8 @@ export function DocumentosPedido({ p }: { p: Pedido }) {
   const cobrable = puedeCobrar(p.items)
 
   return (
-    <section aria-label="Documentos" className="flex flex-col gap-2.5 rounded-xl border border-linea px-3.5 py-3">
-      <h3 className="m-0 inline-flex items-center gap-1.5 text-[15px] font-bold text-pizarra">
+    <section aria-label="Documentos" className="flex flex-col gap-2.5 rounded-xl border border-crema px-3.5 py-3">
+      <h3 className="m-0 inline-flex items-center gap-1.5 text-[15px] font-bold text-cafe">
         <Icon name="nota" size={17} />
         Documentos
       </h3>

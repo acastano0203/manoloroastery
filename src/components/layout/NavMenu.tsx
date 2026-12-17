@@ -44,19 +44,19 @@ export function NavMenu({ onNavegar }: { onNavegar?: () => void }) {
             aria-current={on && !it.hijos ? 'page' : undefined}
             className={cx(
               'flex h-[52px] w-full items-center gap-3 rounded-[10px] px-3.5 text-base no-underline',
-              on ? 'bg-esmeralda/10 font-bold text-esmeralda-oscuro shadow-[inset_0_0_0_1px_var(--color-esmeralda)] [&_svg]:text-esmeralda' : 'font-medium text-pizarra hover:bg-rocio-claro',
+              on ? 'bg-marfil font-bold text-granate' : 'font-medium text-white hover:bg-white/10',
             )}
           >
             <Icon name={it.icon} />
             {it.label}
           </Link>
           {it.hijos && (
-            <ul aria-label={it.label} className="m-0 ml-6 flex list-none flex-col gap-0.5 border-l-2 border-linea p-0 pl-3">
+            <ul aria-label={it.label} className="m-0 ml-6 flex list-none flex-col gap-0.5 border-l-2 border-white/25 p-0 pl-3">
               {it.hijos.filter((h) => h.ve(permisos)).map((h) => (
                 <li key={h.to}>
                   <Link to={h.to} onClick={onNavegar} aria-current={pathname === h.to ? 'page' : undefined}
                     className={cx('flex min-h-11 items-center rounded-lg px-3 text-[15px] no-underline',
-                      pathname === h.to ? 'bg-esmeralda/10 font-bold text-esmeralda-oscuro' : 'font-medium text-pizarra hover:bg-rocio-claro')}>
+                      pathname === h.to ? 'bg-white/15 font-bold text-white' : 'font-medium text-white/90 hover:bg-white/10')}>
                     {h.label}
                   </Link>
                 </li>

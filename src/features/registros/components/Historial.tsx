@@ -14,10 +14,10 @@ export function Historial() {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div className="flex flex-col gap-0.5">
           <h2 id="t-hist" className="m-0 text-xl font-bold">Historial</h2>
-          <p className="m-0 text-[15px] text-pizarra-suave">Entregados y enviados a contabilidad, con su factura en Siigo. Aquí se comparte la remisión.</p>
+          <p className="m-0 text-[15px] text-cafe-suave">Entregados y enviados a contabilidad, con su factura en Siigo. Aquí se comparte la remisión.</p>
         </div>
         {lotes > 0 && (
-          <p className="m-0 text-[15px] text-pizarra tabular-nums" aria-live="polite">
+          <p className="m-0 text-[15px] text-cafe tabular-nums" aria-live="polite">
             <strong>{lotes}</strong> {lotes === 1 ? 'lote' : 'lotes'} · <strong>{dec(libras, 2)} lb</strong> · <strong>{money(total)}</strong>
           </p>
         )}

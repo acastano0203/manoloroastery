@@ -74,7 +74,7 @@ export function LotesPorEtapa() {
     <section aria-labelledby="t-proceso" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="t-proceso" className="m-0 text-xl font-bold">Lotes en proceso</h2>
-        <p className="m-0 text-[15px] text-pizarra-suave">
+        <p className="m-0 text-[15px] text-cafe-suave">
           <span className="md:hidden">Desliza para ver todas las etapas. Mantén presionado un lote para arrastrarlo.</span>
           <span className="hidden md:inline">Arrastra un lote a la etapa siguiente o a la anterior.</span>
         </p>
@@ -123,30 +123,30 @@ function Columna({ etapa, titulo, texto, numero, total, flecha, destino, childre
     <li ref={setNodeRef} aria-labelledby={id}
       className={cx(
         'flex w-[min(85vw,320px)] shrink-0 snap-start flex-col gap-3 rounded-[14px] border p-3 transition-colors md:w-auto md:min-w-[270px] md:flex-1',
-        destino === null && 'border-linea bg-rocio-claro',
-        destino === true && !isOver && 'border-dashed border-esmeralda bg-esmeralda/5',
-        destino === true && isOver && 'border-esmeralda bg-esmeralda/15 ring-2 ring-esmeralda',
-        destino === false && 'border-linea bg-rocio-claro opacity-50',
+        destino === null && 'border-crema bg-marfil-oscuro',
+        destino === true && !isOver && 'border-dashed border-oliva bg-oliva/5',
+        destino === true && isOver && 'border-oliva bg-oliva/15 ring-2 ring-oliva',
+        destino === false && 'border-crema bg-marfil-oscuro opacity-50',
       )}>
       <div className="flex flex-col gap-1 px-1 pt-1">
         <div className="flex items-center gap-2">
           <span className={total > 0
-            ? 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-esmeralda text-sm font-bold text-white'
-            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-linea-oscuro bg-white text-sm font-bold text-pizarra-suave'}>
+            ? 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-oliva text-sm font-bold text-white'
+            : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-arena bg-white text-sm font-bold text-cafe-suave'}>
             {numero}
           </span>
           <h3 id={id} className="m-0 flex-1 text-[17px] font-bold">{titulo}</h3>
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-sm font-bold tabular-nums text-pizarra" aria-label={`${total} lotes`}>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-sm font-bold tabular-nums text-cafe" aria-label={`${total} lotes`}>
             {total}
           </span>
-          {flecha && <span className="hidden text-verde-salvia md:flex" aria-hidden><Icon name="adelante" size={18} /></span>}
+          {flecha && <span className="hidden text-arena-oscura md:flex" aria-hidden><Icon name="adelante" size={18} /></span>}
         </div>
-        <p className="m-0 text-[13px] text-pizarra-suave">{texto}</p>
+        <p className="m-0 text-[13px] text-cafe-suave">{texto}</p>
       </div>
       {total > 0 ? (
         <div className="flex flex-col gap-2.5">{children}</div>
       ) : (
-        <div className="rounded-xl border border-dashed border-linea-oscuro px-4 py-6 text-center text-[15px] text-pizarra-suave">
+        <div className="rounded-xl border border-dashed border-arena px-4 py-6 text-center text-[15px] text-cafe-suave">
           {destino ? 'Suelta aquí' : 'Ninguno'}
         </div>
       )}
@@ -157,12 +157,12 @@ function Columna({ etapa, titulo, texto, numero, total, flecha, destino, childre
 /** La tarjeta que sigue al puntero mientras se arrastra. */
 function TarjetaFlotante({ r }: { r: Registro }) {
   return (
-    <div className="flex w-[min(85vw,300px)] cursor-grabbing flex-col gap-1 rounded-xl border border-esmeralda bg-white p-3.5 shadow-[0_12px_32px_rgba(18,38,32,0.25)] md:-rotate-2">
+    <div className="flex w-[min(85vw,300px)] cursor-grabbing flex-col gap-1 rounded-xl border border-oliva bg-white p-3.5 shadow-[0_12px_32px_rgba(42,31,26,0.25)] md:-rotate-2">
       <span className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 text-[17px] font-semibold [overflow-wrap:anywhere]">{r.cliente}</span>
-        <span className="whitespace-nowrap text-sm font-semibold text-pizarra-suave">{r.codigo}</span>
+        <span className="whitespace-nowrap text-sm font-semibold text-cafe-suave">{r.codigo}</span>
       </span>
-      <span className="text-[15px] text-pizarra-suave tabular-nums">{fecha(r.fecha)} · {r.proceso} · {kg(r.kilos)} kg</span>
+      <span className="text-[15px] text-cafe-suave tabular-nums">{fecha(r.fecha)} · {r.proceso} · {kg(r.kilos)} kg</span>
     </div>
   )
 }

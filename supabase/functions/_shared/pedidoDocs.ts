@@ -32,7 +32,7 @@ function fechaDoc(iso: string) {
 export const puedeCobrar = (items: ItemDoc[]) => items.length > 0 && items.every((i) => i.precio != null && i.precio > 0)
 
 const W = 420, H = 595, L = 32, R = 388
-const gris = '0.322 0.4 0.353', oscuro = '0.071 0.149 0.125', esmeralda = '0.043 0.369 0.259'
+const gris = '0.404 0.357 0.306', oscuro = '0.165 0.122 0.102', granate = '0.478 0.098 0.098'
 
 const T = (x: number, y: number, s: string, size: number, bold = false, rgb = oscuro) =>
   `${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${escapar(s)}) Tj ET\n`
@@ -122,9 +122,9 @@ function documento(p: PedidoDoc, cobro: boolean): Uint8Array<ArrayBuffer> {
     const total = p.items.reduce((s, i) => s + (i.precio ?? 0) * i.cantidad, 0)
     reservar(80)
     o += `0.953 0.898 0.784 rg ${L} ${y - 38} ${R - L} 46 re f\n`
-    o += T(L + 12, y - 11, 'Total', 11, true, esmeralda)
+    o += T(L + 12, y - 11, 'Total', 11, true, granate)
     if (p.pago) o += T(L + 12, y - 26, `Forma de pago: ${p.pago}`, 8.5, false, gris)
-    o += TR(R - 12, y - 21, pesos(total), 17, true, esmeralda)
+    o += TR(R - 12, y - 21, pesos(total), 17, true, granate)
     y -= 60
     parrafo('Este documento es una cuenta de cobro. No reemplaza la factura electrónica.', 8.5, gris)
   } else {

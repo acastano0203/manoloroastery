@@ -1,61 +1,67 @@
 @import "tailwindcss";
 
-/* TeX Gyre Adventor (títulos y cifras) y TeX Gyre Heros (texto), de GUST/CTAN */
+/* Letras del catálogo (todas con licencia libre OFL): Playfair Display en los títulos,
+   Lato en el texto y las cifras, Tangerine en el nombre de la marca. */
 @font-face {
-  font-family: 'TeX Gyre Adventor';
-  src: url('/fonts/texgyreadventor-regular.woff2') format('woff2');
+  font-family: 'Playfair Display';
+  src: url('/fonts/playfair-display.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/lato-regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'TeX Gyre Adventor';
-  src: url('/fonts/texgyreadventor-bold.woff2') format('woff2');
+  font-family: 'Lato';
+  src: url('/fonts/lato-bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'TeX Gyre Heros';
-  src: url('/fonts/texgyreheros-regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'TeX Gyre Heros';
-  src: url('/fonts/texgyreheros-bold.woff2') format('woff2');
+  font-family: 'Tangerine';
+  src: url('/fonts/tangerine-bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
-/* Colores y fuentes del diseño "Registro de tostión" (Don Manolo).
+/* Colores del catálogo y los empaques de Don Manolo: oliva, granate, dorado y crema.
    Se suman a los colores de Tailwind, no los reemplazan. */
 @theme {
-  --font-display: 'TeX Gyre Adventor', 'Century Gothic', 'Avant Garde', sans-serif;
-  --font-body: 'TeX Gyre Heros', Arial, Helvetica, sans-serif;
+  --font-display: 'Playfair Display', Didot, 'Bodoni MT', Georgia, serif;
+  --font-body: 'Lato', 'Segoe UI', Arial, sans-serif;
+  --font-marca: 'Tangerine', 'Edwardian Script ITC', cursive;
   --font-sans: var(--font-body);
 
-  /* Paleta verde: del oliva al esmeralda */
-  --color-verde-olivo: #66782F;      /* etapas hechas, badges de proceso, aro del logo */
-  --color-verde-musgo: #4E7A3A;
-  --color-verde-hoja: #2E8A50;
-  --color-esmeralda: #0F7A55;        /* botones principales, estados activos, íconos (texto encima: blanco) */
-  --color-esmeralda-oscuro: #0B5E42; /* hover del botón; texto de acento (totales, enlaces) */
-  --color-verde-botella: #133B2C;    /* texto sobre fondos verdes claros */
-  --color-bosque: #122620;           /* texto principal, encabezados */
-  --color-verde-salvia: #8FAE98;     /* bordes de campos, detalles secundarios */
-  --color-verde-menta: #DDF0E3;      /* fondos suaves, resaltados, éxito */
+  /* Oliva: el fondo del catálogo (#7B7B57), más oscuro para que se lea el blanco encima */
+  --color-oliva: #5E5F3D;            /* botones principales, menú, estados activos */
+  --color-oliva-oscuro: #45462B;     /* hover del botón; texto de acento (totales, enlaces) */
+  --color-oliva-profundo: #33341F;   /* texto sobre fondos oliva claros; fondo del cronómetro */
+  --color-oliva-claro: #E9EBD3;      /* fondos suaves, resaltados, éxito */
+  --color-exito: #5E7A2E;            /* punto de «conectado» y «enviado» */
 
-  /* Neutros con tinte verde */
-  --color-rocio: #F3F7F2;            /* fondo de la app */
-  --color-rocio-claro: #EAF3EC;      /* encabezados de tabla, prefijos, hover */
-  --color-panel: #EEF6EE;            /* panel "Café a tostar" */
-  --color-linea: #D9E5DB;            /* bordes de tarjetas */
-  --color-linea-oscuro: #C3D6C7;     /* bordes de opciones */
-  --color-pizarra: #34473D;
-  --color-pizarra-suave: #52665A;    /* texto secundario */
+  /* Granate y dorado: el logo */
+  --color-granate: #7A1919;          /* títulos; botones de la página de pedir */
+  --color-granate-oscuro: #5A1012;
+  --color-dorado: #8A6A2F;           /* etapas hechas, notas de sabor (texto: se lee sobre blanco) */
+  --color-dorado-claro: #C9A76E;     /* aro del logo, filetes */
+
+  /* Neutros crema, como las bolsas */
+  --color-tinta: #2A1F1A;            /* texto principal */
+  --color-cafe: #4A4036;
+  --color-cafe-suave: #675B4E;       /* texto secundario */
+  --color-marfil: #FAF6EC;           /* fondo de la app */
+  --color-marfil-oscuro: #F3ECDB;    /* encabezados de tabla, prefijos, hover */
+  --color-panel: #F6F0E1;            /* panel "Café a tostar" */
+  --color-crema: #E5DAC2;            /* bordes de tarjetas */
+  --color-arena: #D3C4A2;            /* bordes de opciones */
+  --color-arena-oscura: #9C9171;     /* bordes de campos */
   --color-peligro: #B42318;
   --color-whatsapp: #ECE5DD;
 
@@ -89,14 +95,19 @@
   }
   body {
     margin: 0;
-    background: var(--color-rocio);
-    color: var(--color-bosque);
+    background: var(--color-marfil);
+    color: var(--color-tinta);
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.45;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
+    color: var(--color-titulo, var(--color-granate));
+  }
+  /* Playfair trae números antiguos (suben y bajan): siempre los parejos. */
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-feature-settings: 'lnum' 1;
   }
   input, select, button, textarea {
     font: inherit;
@@ -110,8 +121,17 @@
     cursor: default;
   }
   :focus-visible {
-    outline: 3px solid var(--color-esmeralda);
+    outline: 3px solid var(--color-oliva);
     outline-offset: 2px;
+  }
+  /* Sobre fondos oscuros el borde de foco va claro. */
+  aside.bg-oliva :focus-visible,
+  .bg-oliva-profundo :focus-visible,
+  .carrusel :focus-visible {
+    outline-color: var(--color-marfil);
+  }
+  fieldset {
+    min-width: 0;
   }
   dl, dd {
     margin: 0;
@@ -120,6 +140,11 @@
 
 /* Carrusel de la vitrina pública (/pedir) */
 @layer components {
+  /* En la página de pedir los botones y acentos van en granate, como el logo. */
+  .tienda {
+    --color-oliva: var(--color-granate);
+    --color-oliva-oscuro: var(--color-granate-oscuro);
+  }
   .hojas { filter: blur(7px); }
   .hojas-b { rotate: 180deg; }
   /* La barra que se llena marca el tiempo: al terminar pasa al siguiente café. */

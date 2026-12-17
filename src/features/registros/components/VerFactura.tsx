@@ -65,14 +65,14 @@ function Ventana({ loteId, factura, notas, onCerrar }: Pick<Props, 'loteId' | 'f
   const sePuedeCompartir = !!pdf && !!navigator.canShare?.({ files: [pdf.archivo] })
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(42,31,26,0.45)] sm:items-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
       <div role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}
         className="flex max-h-full w-full max-w-[860px] flex-col gap-4 rounded-t-2xl bg-white p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3">
           <h2 id={`${id}-t`} className="m-0 text-xl font-bold">{elegido === factura ? 'Factura' : 'Nota crédito'} {elegido}</h2>
           <button type="button" autoFocus aria-label="Cerrar" onClick={onCerrar}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-pizarra hover:bg-rocio-claro">
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-cafe hover:bg-marfil-oscuro">
             <Icon name="cerrar" size={20} />
           </button>
         </div>
@@ -81,7 +81,7 @@ function Ventana({ loteId, factura, notas, onCerrar }: Pick<Props, 'loteId' | 'f
             {documentos.map((d) => (
               <button key={d} type="button" aria-pressed={d === elegido} onClick={() => setElegido(d)}
                 className={cx('min-h-11 rounded-full border px-4 text-[15px] font-semibold',
-                  d === elegido ? 'border-esmeralda bg-verde-menta text-verde-botella' : 'border-linea-oscuro bg-white text-pizarra')}>
+                  d === elegido ? 'border-oliva bg-oliva-claro text-oliva-profundo' : 'border-arena bg-white text-cafe')}>
                 {d === factura ? 'Factura' : 'Nota crédito'} {d}
               </button>
             ))}
@@ -93,11 +93,11 @@ function Ventana({ loteId, factura, notas, onCerrar }: Pick<Props, 'loteId' | 'f
             <Button variant="outline" size="sm" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
           </div>
         ) : !pdf ? (
-          <p role="status" className="m-0 py-8 text-center text-pizarra-suave">Trayendo el PDF de Siigo…</p>
+          <p role="status" className="m-0 py-8 text-center text-cafe-suave">Trayendo el PDF de Siigo…</p>
         ) : (
           <>
             {/* En celular los navegadores no muestran un PDF dentro de la página: se abre con el botón. */}
-            <iframe title={`PDF de ${elegido}`} src={pdf.url} className="hidden h-[62vh] w-full rounded-lg border border-linea md:block" />
+            <iframe title={`PDF de ${elegido}`} src={pdf.url} className="hidden h-[62vh] w-full rounded-lg border border-crema md:block" />
             <div className="flex flex-wrap gap-2">
               <a href={pdf.url} target="_blank" rel="noopener" className={buttonClass('primary', 'lg', 'flex-1')}>Abrir</a>
               <a href={pdf.url} download={pdf.archivo.name} className={buttonClass('outline', 'lg', 'flex-1')}>

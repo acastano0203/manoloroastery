@@ -55,7 +55,7 @@ export function ConfigForm() {
         <div className="max-w-[260px]">
           <PrecioInput id="plb" label="Precio por libra de tostión" value={lb} onChange={(v) => { setLb(v); setMsg(null) }} />
         </div>
-        <p className="m-0 text-sm text-pizarra-suave">Las bolsas y drips se eligen en cada lote de los productos de Siigo, con su precio e inventario de Siigo.</p>
+        <p className="m-0 text-sm text-cafe-suave">Las bolsas y drips se eligen en cada lote de los productos de Siigo, con su precio e inventario de Siigo.</p>
         <Button size="xl" onClick={onGuardar} disabled={guardando} className="font-bold">
           {guardando ? 'Guardando…' : 'Guardar precio'}
         </Button>

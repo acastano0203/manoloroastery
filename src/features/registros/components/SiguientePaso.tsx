@@ -160,14 +160,14 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-[rgba(42,31,26,0.45)] sm:items-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
       <form ref={caja} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1} onSubmit={confirmar}
         className="flex max-h-[92vh] w-full max-w-[480px] flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white p-5 outline-none sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h2 id={idTitulo} className="m-0 text-2xl font-bold">{PASO[etapa]}</h2>
-            <p className="m-0 text-[15px] text-pizarra-suave">{r.cliente} · {r.codigo} · {kg(r.kilos)} kg recibidos</p>
+            <p className="m-0 text-[15px] text-cafe-suave">{r.cliente} · {r.codigo} · {kg(r.kilos)} kg recibidos</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
             <Icon name="cerrar" size={22} />
@@ -179,7 +179,7 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
           <AlmacenamientoCampos valores={almacen} cambiar={(p) => setAlmacen((v) => ({ ...v, ...p }))} errores={intentado ? erroresAlmacen : {}} />
           <section aria-label="Café tostado, bolsas y drips" className="flex flex-col gap-2">
             <h3 className="m-0 text-lg font-bold">Café tostado, bolsas y drips</h3>
-            <p className="m-0 -mt-1 text-[14px] text-pizarra-suave">Si el cliente lleva algo más al entregar, agrégalo aquí y va en la cotización.</p>
+            <p className="m-0 -mt-1 text-[14px] text-cafe-suave">Si el cliente lleva algo más al entregar, agrégalo aquí y va en la cotización.</p>
             <BolsasContadores valores={empaque} cambiar={(p) => setEmpaque((v) => ({ ...v, ...p }))} precios={r.precios} sinBolsa={r.bolsasCliente} />
           </section>
           </>
@@ -198,12 +198,12 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
 
         <DescripcionCampo etapa={etapa} value={descripcion} onChange={setDescripcion} opcional />
 
-        <div className="flex flex-col gap-0.5 rounded-xl bg-rocio-claro px-4 py-3">
+        <div className="flex flex-col gap-0.5 rounded-xl bg-marfil-oscuro px-4 py-3">
           <span className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">Cobro hasta ahora</span>
-            <span className="font-display text-2xl font-bold text-esmeralda-oscuro tabular-nums">{tostionPendiente ? cobro.bolsasTxt : cobro.totalTxt}</span>
+            <span className="text-2xl font-bold text-oliva-oscuro tabular-nums">{tostionPendiente ? cobro.bolsasTxt : cobro.totalTxt}</span>
           </span>
-          <span className="text-[13px] text-pizarra-suave">
+          <span className="text-[13px] text-cafe-suave">
             {tostionPendiente
               ? `Bolsas y drips: ${cobro.nb ? cobro.fBolsas : 'ninguno cargado'}. La tostión se suma al empacar, con el peso del café tostado.`
               : cobro.fTotal}

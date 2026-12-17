@@ -15,11 +15,11 @@ export function AdministracionPage() {
   return (
     <main className="mx-auto flex w-full max-w-[880px] flex-1 flex-col gap-5 px-4 pb-12 pt-6">
       <PageHeading title="Administración" />
-      <div role="tablist" aria-label="Administración" className="flex self-start rounded-xl bg-rocio-claro p-1">
+      <div role="tablist" aria-label="Administración" className="flex self-start rounded-xl bg-marfil-oscuro p-1">
         {([['usuarios', 'Usuarios'], ['roles', 'Roles y permisos']] as const).map(([k, texto]) => (
           <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={pestana === k} aria-controls={`panel-${k}`}
             onClick={() => setPestana(k)}
-            className={cx('h-11 rounded-lg px-4 text-[15px] font-semibold', pestana === k ? 'bg-white text-esmeralda-oscuro shadow-sm' : 'text-pizarra')}>
+            className={cx('h-11 rounded-lg px-4 text-[15px] font-semibold', pestana === k ? 'bg-white text-oliva-oscuro shadow-sm' : 'text-cafe')}>
             {texto}
           </button>
         ))}

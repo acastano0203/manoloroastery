@@ -14,10 +14,10 @@ export function RequiereRol({ children }: { children: ReactNode }) {
   if (!rol) {
     return (
       <main className="flex min-h-screen items-center justify-center p-4">
-        <div className="flex w-full max-w-[420px] flex-col items-center gap-4 rounded-2xl border border-linea bg-white p-6 text-center">
-          <img src="/logo.png" alt="Don Manolo" width={96} height={96} className="h-24 w-24 rounded-full border-[3px] border-verde-olivo" />
+        <div className="flex w-full max-w-[420px] flex-col items-center gap-4 rounded-2xl border border-crema bg-white p-6 text-center">
+          <img src="/logo.png" alt="Don Manolo" width={96} height={96} className="h-24 w-24 rounded-full border-[3px] border-dorado-claro" />
           <h1 className="m-0 text-2xl font-bold">Tu usuario no tiene un rol</h1>
-          <p className="m-0 text-[15px] text-pizarra">Pide al administrador que te asigne uno en Administración → Usuarios. Al hacerlo, esta pantalla se actualiza sola.</p>
+          <p className="m-0 text-[15px] text-cafe">Pide al administrador que te asigne uno en Administración → Usuarios. Al hacerlo, esta pantalla se actualiza sola.</p>
           <div className="w-full"><SalirButton /></div>
         </div>
       </main>

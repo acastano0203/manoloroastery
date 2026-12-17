@@ -2,7 +2,7 @@
 import { ancho, escapar, rgb } from '../../../lib/pdf'
 
 export const W = 595, H = 842, L = 40, R = 555
-export const oscuro = rgb('#122620'), gris = rgb('#52665A'), esmeralda = rgb('#0B5E42'), linea = rgb('#D9E5DB'), fondo = rgb('#EAF3EC')
+export const oscuro = rgb('#2A1F1A'), gris = rgb('#675B4E'), granate = rgb('#7A1919'), linea = rgb('#E5DAC2'), fondo = rgb('#F3ECDB')
 
 export const T = (x: number, y: number, s: string, size: number, bold = false, color = oscuro) =>
   `${color} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${escapar(s)}) Tj ET\n`
