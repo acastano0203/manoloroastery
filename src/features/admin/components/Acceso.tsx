@@ -48,6 +48,12 @@ export function ConPermiso({ p, lotes, admin, children }: ConPermisoProps) {
   )
 }
 
+/** En "/reportes": el primer reporte que el rol puede ver. */
+export function InicioReportes() {
+  const { puede } = usePermisos()
+  return <Navigate to={puede('reportes') || !puede('caja') ? '/reportes/tostion' : '/reportes/caja-menor'} replace />
+}
+
 /** En "/": si el rol no ve lotes, lo lleva a la primera pantalla que sí puede ver. */
 export function InicioSegunRol({ children }: { children: ReactNode }) {
   const { veLotes, puede } = usePermisos()

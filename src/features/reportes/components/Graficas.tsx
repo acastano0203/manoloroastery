@@ -6,6 +6,18 @@ import type { Parte } from '../reportes'
 const pct = (v: number, total: number) => (total ? (v / total) * 100 : 0)
 const fmtPct = (n: number) => `${n.toFixed(n >= 10 || n === 0 ? 0 : 1).replace('.', ',')} %`
 
+/** Un número grande con su título. */
+export function Kpi({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
+  return (
+    <div className={cx('flex min-w-0 flex-col gap-1 rounded-[14px] border p-4',
+      destacado ? 'border-esmeralda bg-esmeralda/5' : 'border-linea bg-white')}>
+      <span className="text-sm font-semibold text-pizarra">{titulo}</span>
+      <span className="font-display text-2xl font-bold tabular-nums text-bosque [overflow-wrap:anywhere]">{valor}</span>
+      {detalle && <span className="text-[13px] text-pizarra-suave">{detalle}</span>}
+    </div>
+  )
+}
+
 /** Tarjeta con título que envuelve cada gráfica. */
 export function Panel({ titulo, subtitulo, children, className }: { titulo: string; subtitulo?: string; children: ReactNode; className?: string }) {
   const id = useId()
@@ -155,11 +167,13 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
           </span>
         ))}
       </div>
-      <div className="relative">
+      {/* En celular se desliza: si se encoge, los números no se leen. */}
+      <div className="overflow-x-auto">
+      <div className="relative min-w-[560px]">
         <svg viewBox={`0 0 ${VW} ${M.arr + H + M.abj}`} className="block h-auto w-full" role="img"
           aria-label={`${series.map((s) => s.nombre).join(' y ')} por período. Los valores están en la tabla.`}>
-          {[0, 1, 2, 3, 4].map((k) => {
-            const v = (tope / 4) * k
+          {Array.from({ length: Math.round(tope / paso) + 1 }, (_, k) => {
+            const v = paso * k
             return (
               <g key={k}>
                 <line x1={M.izq} x2={VW - M.der} y1={Y(v)} y2={Y(v)} stroke="var(--color-linea)" strokeWidth={1} />
@@ -198,6 +212,7 @@ export function BarrasV({ grupos, series, valor, unidad, eje }: {
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   )

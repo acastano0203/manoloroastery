@@ -14,6 +14,7 @@ export function useEncabezado(): { titulo: string; volverA: string | null } {
   const detalle = matchPath('/registros/:id', pathname)
   if (detalle) return { titulo: `Lote ${codigo(detalle.params.id)}`, volverA: '/' }
   if (pathname === '/nuevo') return { titulo: 'Nuevo lote', volverA: '/' }
+  if (pathname.startsWith('/reportes/caja-menor')) return { titulo: 'Reporte de caja', volverA: null }
   if (pathname.startsWith('/reportes')) return { titulo: 'Reportes', volverA: null }
   if (pathname.startsWith('/pedidos')) return { titulo: 'Pedidos', volverA: null }
   if (pathname.startsWith('/caja-menor')) return { titulo: 'Caja menor', volverA: null }

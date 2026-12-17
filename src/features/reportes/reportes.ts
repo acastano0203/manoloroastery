@@ -216,14 +216,14 @@ export const agrupacionDe = (rango: Rango): Agrupacion => {
 }
 
 /** Inicio del grupo al que pertenece una fecha (YYYY-MM-DD): el mismo día, el lunes de esa semana o el día 1. */
-function inicioGrupo(iso: string, g: Agrupacion) {
+export function inicioGrupo(iso: string, g: Agrupacion) {
   const d = fechaDe(iso)
   if (g === 'semana') d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   if (g === 'mes') d.setDate(1)
   return isoDe(d)
 }
 
-function siguienteGrupo(iso: string, g: Agrupacion) {
+export function siguienteGrupo(iso: string, g: Agrupacion) {
   const d = fechaDe(iso)
   if (g === 'dia') d.setDate(d.getDate() + 1)
   else if (g === 'semana') d.setDate(d.getDate() + 7)
@@ -336,4 +336,6 @@ export const fmtNum = (n: number, d = 1) => {
   return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (f && Number(f) ? ',' + f : '')
 }
 /** Kilos con un decimal (sin ",0"). */
+/** Pesos en el eje de una gráfica: "500 mil", "1,5 M". */
+export const ejePesos = (v: number) => (v >= 1e6 ? `${fmtNum(v / 1e6, 1)} M` : v >= 1000 ? `${fmtNum(v / 1000, 0)} mil` : fmtNum(v, 0))
 export const fmtKg = (n: number) => fmtNum(n, 1)

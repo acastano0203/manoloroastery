@@ -11,11 +11,11 @@ import { usePermisos } from '../../admin/hooks/usePermisos'
 import { useRegistros } from '../../registros/hooks/useRegistros'
 import { SERIES } from '../colores'
 import {
-  atrasoPorTramo, duracion, fmtKg, fmtNum, inventarioPorEtapa, masAtrasados, pendiente, porPeriodo, porPresentacion, porProceso,
+  atrasoPorTramo, duracion, ejePesos, fmtKg, fmtNum, inventarioPorEtapa, masAtrasados, pendiente, porPeriodo, porPresentacion, porProceso,
   RANGOS, rangoDe, rendimientoPorProceso, tiemposPorEtapa, topClientes, totales, type RangoId,
 } from '../reportes'
 import { construirReporte } from '../services/reportePdf'
-import { BarrasH, BarrasV, Dona, Panel } from './Graficas'
+import { BarrasH, BarrasV, Dona, Kpi, Panel } from './Graficas'
 
 const kgTxt = (v: number) => `${fmtKg(v)} kg`
 const lotesTxt = (v: number) => `${v} ${v === 1 ? 'lote' : 'lotes'}`
@@ -65,7 +65,7 @@ export function Reportes() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 pb-12 pt-6 md:px-6">
-      <PageHeading title="Reportes" hideTitleOnMobile={false}
+      <PageHeading title="Reporte del centro de tostión" hideTitleOnMobile={false}
         subtitle={`${nombreRango}: ${fecha(d.rango.desde, true)} a ${fecha(d.rango.hasta, true)}`}
         action={
           <Button variant="secondary" size="lg" onClick={descargarPdf}>
@@ -184,7 +184,7 @@ export function Reportes() {
         <Panel titulo="Cobrado por período" subtitulo="Por la fecha en que se recibió el lote">
           <BarrasV grupos={periodos.map((x) => ({ clave: x.inicio, nombre: x.nombre }))}
             series={[{ clave: 'c', nombre: 'Cobrado', color: SERIES[2] }]}
-            valor={(i) => periodos[i].cobro} unidad={money} eje={(v) => (v >= 1000 ? `${fmtNum(v / 1000, 0)} mil` : fmtNum(v, 0))} />
+            valor={(i) => periodos[i].cobro} unidad={money} eje={ejePesos} />
         </Panel>
         <Panel titulo="Tiempo promedio en cada paso" subtitulo="Con la hora en que el lote llegó a cada etapa">
           <BarrasH partes={d.tiempos.pasos} unidad={duracion} vacio="Todavía no hay lotes con las horas de cada etapa." />
@@ -234,16 +234,5 @@ export function Reportes() {
         </Panel>
       </div>
     </main>
-  )
-}
-
-function Kpi({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
-  return (
-    <div className={cx('flex min-w-0 flex-col gap-1 rounded-[14px] border p-4',
-      destacado ? 'border-esmeralda bg-esmeralda/5' : 'border-linea bg-white')}>
-      <span className="text-sm font-semibold text-pizarra">{titulo}</span>
-      <span className="font-display text-2xl font-bold tabular-nums text-bosque [overflow-wrap:anywhere]">{valor}</span>
-      {detalle && <span className="text-[13px] text-pizarra-suave">{detalle}</span>}
-    </div>
   )
 }
