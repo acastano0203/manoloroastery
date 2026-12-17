@@ -14,7 +14,7 @@ export function PagoCampos({ f }: { f: RegistroFormApi }) {
   return (
     <div className="flex flex-col gap-2">
       <OptionGroup label="Forma de pago" options={PAGOS} value={form.pago}
-        onChange={(v) => set({ pago: v })} gridClassName="grid-cols-2 sm:grid-cols-4" />
+        onChange={(v) => set({ pago: v })} gridClassName="grid-cols-2 sm:grid-cols-3" />
       {errores.pago && <FieldError>{errores.pago}</FieldError>}
     </div>
   )

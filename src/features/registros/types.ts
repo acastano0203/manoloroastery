@@ -17,7 +17,7 @@ export type Llegada = Enums['llegada_cafe']
 export type Presentacion = Enums['presentacion']
 export type Molienda = Enums['molienda']
 
-export const PAGOS: readonly Pago[] = ['Efectivo', 'Bancolombia', 'Bold', 'Crédito']
+export const PAGOS: readonly Pago[] = ['Efectivo', 'Nequi', 'Bancolombia', 'Bold', 'Crédito']
 export const MONEDAS: readonly Moneda[] = ['COP', 'USD']
 export const TIPOS_BOLSA: ReadonlyArray<{ tipo: TipoBolsa; nombre: string }> = [
   { tipo: 'empaque', nombre: 'Bolsa (empaque)' },

@@ -276,7 +276,7 @@ export type Database = {
           notas: string
           entrega: string
           correo: string
-          pago: '' | 'Efectivo' | 'Bancolombia' | 'Bold'
+          pago: '' | 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold'
           factura: 'Normal' | 'Electrónica'
           doc_tipo: '' | 'CC' | 'NIT'
           doc_num: string
@@ -407,6 +407,28 @@ export type Database = {
           },
         ]
       }
+      caja_menor: {
+        Row: {
+          id: string
+          tipo: 'Ingreso' | 'Gasto'
+          fecha: string
+          concepto: string
+          valor: number
+          metodo: 'Efectivo' | 'Nequi'
+          /** De dónde entró solo el ingreso. */
+          lote_id: string | null
+          pedido_id: string | null
+          editado: boolean
+          eliminado_at: string | null
+          user_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        /** Los ingresos de lotes y pedidos los crean triggers; a mano solo van estos campos. */
+        Insert: { tipo: 'Ingreso' | 'Gasto'; fecha?: string; concepto: string; valor: number; metodo: 'Efectivo' | 'Nequi' }
+        Update: { fecha?: string; concepto?: string; valor?: number; metodo?: 'Efectivo' | 'Nequi'; eliminado_at?: string | null }
+        Relationships: []
+      }
       configuracion: {
         Row: {
           id: string
@@ -511,9 +533,9 @@ export type Database = {
     }
     Enums: {
       /** No es un enum de Postgres: es el check de rol_permisos.permiso. */
-      permiso: 'tablero' | 'nuevo_lote' | 'curvas' | 'historial' | 'clientes' | 'configuracion' | 'reportes' | 'administracion' | 'pedidos'
+      permiso: 'tablero' | 'nuevo_lote' | 'curvas' | 'historial' | 'clientes' | 'configuracion' | 'reportes' | 'administracion' | 'pedidos' | 'caja'
       tipo_documento: 'CC' | 'NIT'
-      forma_pago: 'Efectivo' | 'Bancolombia' | 'Bold' | 'Crédito'
+      forma_pago: 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold' | 'Crédito'
       proceso_cafe: 'Pergamino' | 'Natural' | 'Honey' | 'Cofermentado' | 'En almendra (en verde)'
       estado_envio: 'Pendiente' | 'Enviando' | 'Enviado' | 'Error'
       etapa_lote: 'Recibido' | 'Trillado' | 'Tostado' | 'Empacado' | 'Entregado'

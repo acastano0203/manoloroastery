@@ -16,6 +16,7 @@ export function useEncabezado(): { titulo: string; volverA: string | null } {
   if (pathname === '/nuevo') return { titulo: 'Nuevo lote', volverA: '/' }
   if (pathname.startsWith('/reportes')) return { titulo: 'Reportes', volverA: null }
   if (pathname.startsWith('/pedidos')) return { titulo: 'Pedidos', volverA: null }
+  if (pathname.startsWith('/caja-menor')) return { titulo: 'Caja menor', volverA: null }
   if (pathname.startsWith('/configuracion')) return { titulo: 'Configuración', volverA: null }
   return { titulo: 'Registros', volverA: null }
 }

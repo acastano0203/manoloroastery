@@ -8,6 +8,7 @@ type Permisos = ReturnType<typeof usePermisos>
 const ITEMS: Array<{ to: string; label: string; icon: IconName; activo: (path: string) => boolean; ve: (u: Permisos) => boolean }> = [
   { to: '/', label: 'Registros', icon: 'lista', activo: (p) => p === '/' || p === '/nuevo' || p.startsWith('/registros/'), ve: (u) => u.veLotes },
   { to: '/pedidos', label: 'Pedidos', icon: 'pedido', activo: (p) => p.startsWith('/pedidos'), ve: (u) => u.puede('pedidos') },
+  { to: '/caja-menor', label: 'Caja menor', icon: 'dinero', activo: (p) => p.startsWith('/caja-menor'), ve: (u) => u.puede('caja') },
   { to: '/reportes', label: 'Reportes', icon: 'grafica', activo: (p) => p.startsWith('/reportes'), ve: (u) => u.puede('reportes') },
   { to: '/configuracion', label: 'Configuración', icon: 'config', activo: (p) => p.startsWith('/configuracion'), ve: (u) => u.puede('configuracion') },
   { to: '/administracion', label: 'Administración', icon: 'escudo', activo: (p) => p.startsWith('/administracion'), ve: (u) => u.puede('administracion') },

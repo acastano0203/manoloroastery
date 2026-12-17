@@ -6,7 +6,7 @@
 // Los precios de la app llevan el IVA incluido. La cotización de Siigo no tiene un campo de «precio con IVA»:
 // se le envía el precio sin IVA (hasta 6 decimales) con el impuesto de cada línea, y Siigo suma el IVA.
 
-export type FormaPago = 'Efectivo' | 'Bancolombia' | 'Bold' | 'Crédito'
+export type FormaPago = 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold' | 'Crédito'
 /** FV-1: factura de venta no electrónica. FV-2: factura electrónica de venta. */
 export type TipoFactura = 'FV-1' | 'FV-2'
 export type Moneda = 'COP' | 'USD'

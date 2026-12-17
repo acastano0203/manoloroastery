@@ -129,6 +129,7 @@ export function precioDeLista(lista: PreciosPedido | null | undefined, i: ItemPe
 /** Formas de pago del link, con lo que ve el cliente. */
 export const PAGOS_PEDIDO: readonly { valor: Exclude<PagoPedido, ''>; titulo: string; detalle: string }[] = [
   { valor: 'Bancolombia', titulo: 'Transferencia Bancolombia', detalle: 'Te enviamos los datos de la cuenta por WhatsApp.' },
+  { valor: 'Nequi', titulo: 'Nequi', detalle: 'Te enviamos el número por WhatsApp.' },
   { valor: 'Bold', titulo: 'Link de pago Bold', detalle: 'Te enviamos el link por WhatsApp para pagar en línea.' },
   { valor: 'Efectivo', titulo: 'Efectivo', detalle: 'Pagas al recibir o al recoger tu pedido.' },
 ]

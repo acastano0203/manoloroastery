@@ -7,6 +7,7 @@ import { RequireAuth } from './features/auth/components/RequireAuth'
 import { AuthProvider } from './features/auth/hooks/useAuth'
 import { supabaseConfigurado } from './lib/supabase'
 import { AdministracionPage } from './pages/AdministracionPage'
+import { CajaMenorPage } from './pages/CajaMenorPage'
 import { ConfiguracionPage } from './pages/ConfiguracionPage'
 import { DetalleRegistroPage } from './pages/DetalleRegistroPage'
 import { LoginPage } from './pages/LoginPage'
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="registros/:id/editar" element={<ConPermiso p="nuevo_lote"><NuevoRegistroPage /></ConPermiso>} />
             <Route path="registros/:id/remision" element={<ConPermiso lotes><RemisionPage /></ConPermiso>} />
             <Route path="pedidos" element={<ConPermiso p="pedidos"><PedidosPage /></ConPermiso>} />
+            <Route path="caja-menor" element={<ConPermiso p="caja"><CajaMenorPage /></ConPermiso>} />
             <Route path="reportes" element={<ConPermiso p="reportes"><ReportesPage /></ConPermiso>} />
             <Route path="configuracion" element={<ConPermiso p="configuracion"><ConfiguracionPage /></ConPermiso>} />
             <Route path="administracion" element={<ConPermiso admin><AdministracionPage /></ConPermiso>} />

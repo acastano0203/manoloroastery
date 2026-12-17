@@ -1,7 +1,7 @@
 export type EstadoPedido = 'Pendiente' | 'Despachado'
 
 /** Lo que se le ofrece al cliente en el link. Vacío: pedidos de antes. */
-export type PagoPedido = '' | 'Efectivo' | 'Bancolombia' | 'Bold'
+export type PagoPedido = '' | 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold'
 export type TipoFactura = 'Normal' | 'Electrónica'
 
 /** Cómo paga y qué factura necesita. Con factura electrónica, el documento y el nombre son obligatorios. */
