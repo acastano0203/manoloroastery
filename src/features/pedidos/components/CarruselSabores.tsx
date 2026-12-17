@@ -118,7 +118,7 @@ export function CarruselSabores({ catalogo, onAgregar, onVerTodos }: Props) {
                 <div className="relative flex h-[92%] items-center justify-center md:h-[min(560px,78%)]">
                   <div className="sombra absolute -bottom-2 left-1/2 h-7 w-[80%] -translate-x-1/2 rounded-[50%] bg-black/50 blur-xl" />
                   <img src={foto ?? c.imagen} alt="" onLoad={() => setListo(true)} onError={() => setListo(true)}
-                    className={cx('flotar relative max-w-[78vw] object-contain md:max-w-[min(440px,40vw)]', foto ? (c.slug === 'caturro' ? 'h-[72%]' : 'h-full') : 'h-full rounded-[28px]')} />
+                    className={cx('flotar relative max-w-[78vw] object-contain md:max-w-[min(440px,40vw)]', 'h-full', !foto && 'rounded-[28px]')} />
                 </div>
               </div>
             )

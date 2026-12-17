@@ -132,6 +132,7 @@ export const PAGOS_PEDIDO: readonly { valor: Exclude<PagoPedido, ''>; titulo: st
   { valor: 'Nequi', titulo: 'Nequi', detalle: 'Te enviamos el número por WhatsApp.' },
   { valor: 'Bold', titulo: 'Link de pago Bold', detalle: 'Te enviamos el link por WhatsApp para pagar en línea.' },
   { valor: 'Efectivo', titulo: 'Efectivo', detalle: 'Pagas al recibir o al recoger tu pedido.' },
+  { valor: 'Crédito', titulo: 'Crédito', detalle: 'Te confirmamos por WhatsApp si aplica y el plazo para pagar.' },
 ]
 export const pagoTxt = (p: PagoPedido) => PAGOS_PEDIDO.find((x) => x.valor === p)?.titulo ?? 'Sin definir'
 

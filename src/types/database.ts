@@ -276,7 +276,7 @@ export type Database = {
           notas: string
           entrega: string
           correo: string
-          pago: '' | 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold'
+          pago: '' | 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold' | 'Crédito'
           factura: 'Normal' | 'Electrónica'
           doc_tipo: '' | 'CC' | 'NIT'
           doc_num: string
