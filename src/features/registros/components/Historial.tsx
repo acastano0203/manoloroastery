@@ -24,7 +24,7 @@ export function Historial() {
       </div>
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <div className="md:w-[360px]">
-          <SearchInput value={h.q} onChange={h.setQ} placeholder="Buscar cliente o lote (L-0007)" ariaLabel="Buscar por cliente o código de lote" />
+          <SearchInput value={h.q} onChange={h.setQ} placeholder="Cliente, lote o producto" ariaLabel="Buscar por cliente, código de lote o producto" />
         </div>
         <div role="group" aria-label="Fecha" className="flex flex-wrap gap-1.5">
           {RANGOS.map(([id, label]) => (

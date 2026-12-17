@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 0619174..f3163b5 100644
+index af09ba8..b5b6485 100644
 --- a/README.md
 +++ b/README.md
 @@ -30,6 +30,11 @@ Stack: Vite + React + TypeScript, Tailwind CSS v4, React Router, Supabase (base
@@ -35,7 +35,7 @@ index 012d958..f204815 100644
            placeholder="nombre@correo.com" onChange={(e) => cambiar({ correo: e.target.value })} />
        </Field>
 diff --git a/src/features/pedidos/components/DetallePedido.tsx b/src/features/pedidos/components/DetallePedido.tsx
-index 86b82a4..96518a5 100644
+index a951aeb..7a10ee3 100644
 --- a/src/features/pedidos/components/DetallePedido.tsx
 +++ b/src/features/pedidos/components/DetallePedido.tsx
 @@ -55,10 +55,12 @@ interface DetalleProps {
@@ -169,7 +169,7 @@ index 98e5cce..e9a9744 100644
            </section>
          </main>
 diff --git a/src/features/pedidos/components/Pedidos.test.tsx b/src/features/pedidos/components/Pedidos.test.tsx
-index 33c896f..872344e 100644
+index a13335f..f4f349e 100644
 --- a/src/features/pedidos/components/Pedidos.test.tsx
 +++ b/src/features/pedidos/components/Pedidos.test.tsx
 @@ -20,6 +20,7 @@ const svc = vi.hoisted(() => ({
@@ -202,7 +202,7 @@ index 33c896f..872344e 100644
    })
  
    it('eliminar pide confirmación', async () => {
-@@ -178,6 +185,7 @@ describe('Link público para el cliente', () => {
+@@ -196,6 +203,7 @@ describe('Link público para el cliente', () => {
      expect(screen.getByText('Escribe tu nombre.')).toBeTruthy()
      expect(screen.getByText('Agrega al menos un producto a tu pedido.')).toBeTruthy()
      expect(screen.getByText('Elige cómo quieres pagar.')).toBeTruthy()
@@ -210,7 +210,7 @@ index 33c896f..872344e 100644
      // «¿Algo más?» es opcional: no se marca en rojo.
      expect(screen.getByLabelText('¿Algo más? (opcional)').getAttribute('aria-invalid')).toBeNull()
      expect(svc.crearPedido).not.toHaveBeenCalled()
-@@ -237,7 +245,7 @@ describe('Link público para el cliente', () => {
+@@ -265,7 +273,7 @@ describe('Link público para el cliente', () => {
      fireEvent.change(screen.getByLabelText('¿Algo más? (opcional)'), { target: { value: 'para prensa' } })
      fireEvent.change(screen.getByLabelText('¿Dónde lo entregamos? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
      fireEvent.click(screen.getByRole('radio', { name: 'Transferencia Bancolombia' }))
@@ -220,19 +220,19 @@ index 33c896f..872344e 100644
      fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
      expect(screen.getByText('Escribe el nombre o la razón social.')).toBeTruthy()
 diff --git a/src/features/pedidos/components/Pedidos.tsx b/src/features/pedidos/components/Pedidos.tsx
-index d9a76d6..d1d4c67 100644
+index 9ffbfa6..6ca8e37 100644
 --- a/src/features/pedidos/components/Pedidos.tsx
 +++ b/src/features/pedidos/components/Pedidos.tsx
-@@ -16,7 +16,7 @@ import { iconoItem } from './ProductosPedido'
+@@ -18,7 +18,7 @@ import { iconoItem } from './ProductosPedido'
  
  /** Pedidos que montan los clientes desde el link público: se despachan aquí. */
  export function Pedidos() {
 -  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar } = usePedidos()
 +  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar, remision } = usePedidos()
+   const [q, setQ] = useState('')
    const [copiado, setCopiado] = useState(false)
    const [ahora, setAhora] = useState(() => Date.now())
-   const [abierto, setAbierto] = useState<string | null>(null)
-@@ -117,7 +117,7 @@ export function Pedidos() {
+@@ -128,7 +128,7 @@ export function Pedidos() {
        {elegido && (
          <DetallePedido p={elegido} ahora={ahora} siigo={enSiigo(elegido.celular)} ocupado={enCurso.has(elegido.id)}
            onCerrar={cerrar} onEstado={(e) => void cambiarEstado(elegido.id, e)} onEliminar={() => eliminar(elegido.id)}
@@ -242,7 +242,7 @@ index d9a76d6..d1d4c67 100644
      </main>
    )
 diff --git a/src/features/pedidos/hooks/usePedidos.ts b/src/features/pedidos/hooks/usePedidos.ts
-index 3c555d6..ad159b2 100644
+index 691036b..15894d5 100644
 --- a/src/features/pedidos/hooks/usePedidos.ts
 +++ b/src/features/pedidos/hooks/usePedidos.ts
 @@ -1,7 +1,7 @@
@@ -279,7 +279,7 @@ index 3c555d6..ad159b2 100644
 +  return { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar, remision }
  }
 diff --git a/src/features/pedidos/services/pedidosService.ts b/src/features/pedidos/services/pedidosService.ts
-index 58813e2..3f67ece 100644
+index 9a6e3cd..dbc9160 100644
 --- a/src/features/pedidos/services/pedidosService.ts
 +++ b/src/features/pedidos/services/pedidosService.ts
 @@ -96,6 +96,15 @@ export async function eliminarPedido(id: string): Promise<void> {
@@ -299,7 +299,7 @@ index 58813e2..3f67ece 100644
  
  /** Los cafés de la vitrina. El cliente solo recibe los que están a la venta; Configuración pide todos. */
 diff --git a/src/features/pedidos/utils.test.ts b/src/features/pedidos/utils.test.ts
-index 2a8b578..75c5f3b 100644
+index 5d81bac..3ac5a71 100644
 --- a/src/features/pedidos/utils.test.ts
 +++ b/src/features/pedidos/utils.test.ts
 @@ -55,6 +55,8 @@ describe('pedidos: utilidades', () => {
@@ -326,7 +326,7 @@ index 2a8b578..75c5f3b 100644
    })
  })
 diff --git a/src/features/pedidos/utils.ts b/src/features/pedidos/utils.ts
-index 9d3fee3..136721b 100644
+index 0c10165..2683be8 100644
 --- a/src/features/pedidos/utils.ts
 +++ b/src/features/pedidos/utils.ts
 @@ -104,7 +104,7 @@ export function mensajeConfirmacion(p: Pedido) {
@@ -353,7 +353,7 @@ index 9d3fee3..136721b 100644
    }
    if (publico && !c.pago) e.pago = 'Elige cómo quieres pagar.'
 diff --git a/supabase/functions/.env.example b/supabase/functions/.env.example
-index 4e84253..0da6fda 100644
+index 9e7775f..2530c3f 100644
 --- a/supabase/functions/.env.example
 +++ b/supabase/functions/.env.example
 @@ -12,3 +12,7 @@ SIIGO_LLAVE=

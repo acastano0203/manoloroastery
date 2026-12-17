@@ -1,4 +1,4 @@
-import { norm } from '../../lib/format'
+import { coincide } from '../../lib/buscar'
 import type { Registro } from './types'
 import { calcularCobro } from './utils'
 
@@ -13,13 +13,12 @@ function haceDias(hoy: string, n: number) {
   return d.toISOString().slice(0, 10)
 }
 
-/** Entregados y enviados a contabilidad, del más nuevo al más viejo, filtrados por fecha y por cliente o código. */
+/** Entregados y enviados a contabilidad, del más nuevo al más viejo, filtrados por fecha y por cliente, código del lote o producto. */
 export function filtrarHistorial(registros: Registro[], rango: Rango, q: string, hoy: string): Registro[] {
   const desde = rango === 'todo' ? '0000' : rango === 'hoy' ? hoy : haceDias(hoy, Number(rango) - 1)
-  const nq = norm(q.trim())
   return registros
     .filter((r) => r.etapa === 'Entregado' && r.estado === 'Enviado' && r.fecha >= desde)
-    .filter((r) => !nq || norm(r.cliente).includes(nq) || norm(r.codigo).includes(nq))
+    .filter((r) => coincide(q, r.cliente, r.codigo, r.celular, r.numDoc, ...(r.bolsas ?? []).map((b) => b.nombre)))
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.codigo.localeCompare(a.codigo))
 }
 

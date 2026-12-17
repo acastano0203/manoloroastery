@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClienteDeLotes } from '../../cliente'
-import { unirClientes } from './ClienteBuscador'
+import { buscarClientes, unirClientes } from './ClienteBuscador'
 
 const ana: ClienteDeLotes = { identificacion: '1020304050', nombre: 'Ana', celular: '3112223344', tipoDoc: 'CC', numDoc: '1.020.304.050', correo: '' }
 const jazmin: ClienteDeLotes = { identificacion: '', nombre: 'Jazmin', celular: '3103766402', tipoDoc: 'CC', numDoc: '', correo: '' }
@@ -23,5 +23,25 @@ describe('unirClientes', () => {
   it('sin celular en el lote, usa el de Siigo', () => {
     const r = unirClientes([{ ...ana, celular: '' }], siigo)
     expect(r[0].celular).toBe('3001234567')
+  })
+})
+
+describe('buscarClientes', () => {
+  const todos = unirClientes([ana, jazmin], siigo)
+  const nombres = (q: string) => buscarClientes(todos, q).map((o) => o.nombre)
+
+  it('por una letra, parte del nombre y apellido, celular o documento', () => {
+    expect(nombres('')).toHaveLength(3)
+    expect(nombres('j')).toEqual(['Jazmin'])
+    expect(nombres('per an')).toEqual(['ANA PEREZ'])
+    expect(nombres('loma café')).toEqual(['CAFE LA LOMA'])
+    expect(nombres('1.020.304')).toEqual(['ANA PEREZ'])
+    expect(nombres('+57 310 376 6402')).toEqual(['Jazmin'])
+    expect(nombres('900123456-7')).toEqual(['CAFE LA LOMA'])
+  })
+
+  it('no corta la lista: con una letra salen todos los que la tienen', () => {
+    const muchos = Array.from({ length: 40 }, (_, i) => ({ ...siigo[0], identificacion: String(i), nombre: `MARTA ${i}` }))
+    expect(buscarClientes(unirClientes([], muchos), 'm')).toHaveLength(40)
   })
 })

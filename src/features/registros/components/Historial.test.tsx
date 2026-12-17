@@ -39,7 +39,7 @@ describe('Historial', () => {
     ctx.registros = Array.from({ length: 23 }, (_, i) => lote(i + 1))
     dibujar()
     fireEvent.click(screen.getByRole('button', { name: 'Página 2' }))
-    fireEvent.change(screen.getByLabelText('Buscar por cliente o código de lote'), { target: { value: 'L-0005' } })
+    fireEvent.change(screen.getByLabelText('Buscar por cliente, código de lote o producto'), { target: { value: 'L-0005' } })
     expect(screen.getByText('Mostrando 1–1 de 1 lote')).toBeTruthy()
   })
 

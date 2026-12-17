@@ -163,6 +163,24 @@ describe('Pedidos (equipo)', () => {
     await waitFor(() => expect(svc.eliminarPedido).toHaveBeenCalledWith('p1'))
   })
 
+  it('busca por parte del nombre o por la presentación del producto', async () => {
+    svc.listarPedidos.mockResolvedValue([
+      pedido(1, { cliente: 'María Pérez', items: [{ tipo: 'Café tostado', gramos: 2500, presentacion: 'Grano', cantidad: 1, precio: 1 }] }),
+      pedido(2, { cliente: 'Luis Gómez' }),
+    ])
+    render(<MemoryRouter><Pedidos /></MemoryRouter>)
+    const campo = await screen.findByLabelText('Buscar por cliente, producto o código de pedido')
+    const hay = () => screen.queryAllByRole('article').map((a) => a.getAttribute('aria-label'))
+    fireEvent.change(campo, { target: { value: 'per mar' } })
+    expect(hay()).toEqual(['Pedido P-0001'])
+    fireEvent.change(campo, { target: { value: '2500 g' } })
+    expect(hay()).toEqual(['Pedido P-0001'])
+    fireEvent.change(campo, { target: { value: 'gom' } })
+    expect(hay()).toEqual(['Pedido P-0002'])
+    fireEvent.change(campo, { target: { value: 'zz' } })
+    expect(screen.getByText('No hay pedidos pendientes con «zz».')).toBeTruthy()
+  })
+
   it('sin pendientes lo dice y muestra el link para clientes', async () => {
     svc.listarPedidos.mockResolvedValue([])
     render(<MemoryRouter><Pedidos /></MemoryRouter>)
@@ -181,6 +199,16 @@ describe('Link público para el cliente', () => {
     // «¿Algo más?» es opcional: no se marca en rojo.
     expect(screen.getByLabelText('¿Algo más? (opcional)').getAttribute('aria-invalid')).toBeNull()
     expect(svc.crearPedido).not.toHaveBeenCalled()
+  })
+
+  it('la vitrina se busca por nombre, sabor o tamaño', async () => {
+    render(<PedidoPublico />)
+    const campo = await screen.findByLabelText('Buscar café por nombre, sabor o tamaño')
+    const cafes = () => screen.queryAllByRole('article').map((a) => a.getAttribute('aria-label'))
+    for (const [q, r] of [['lav', ['Colombia lavado']], ['mora', ['Natural']], ['454', ['Colombia lavado']], ['340g', ['Colombia lavado', 'Natural']], ['zz', []]] as const) {
+      fireEvent.change(campo, { target: { value: q } })
+      expect(cafes()).toEqual(r)
+    }
   })
 
   it('envía el pedido, muestra el número y al hacer otro empieza vacío', async () => {

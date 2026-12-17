@@ -20,8 +20,11 @@ const BOLSAS_SIIGO = [
 vi.mock('../../configuracion/hooks/useBolsasSiigo', () => ({
   useBolsasSiigo: () => ({ productos: BOLSAS_SIIGO, error: null, cargando: false, actualizar: vi.fn() }),
 }))
-const elegir = (ventana: HTMLElement, codigo: string) =>
-  fireEvent.change(within(ventana).getByLabelText('Agregar bolsa o drip de Siigo'), { target: { value: codigo } })
+const elegir = (ventana: HTMLElement, codigo: string, lista = 'Agregar bolsa o drip de Siigo') => {
+  const campo = within(ventana).getByLabelText(lista)
+  fireEvent.change(campo, { target: { value: codigo } })
+  fireEvent.click(within(within(ventana).getByRole('listbox')).getByRole('option'))
+}
 
 let n = 0
 const lote = (p: Partial<Registro>): Registro => ({
@@ -110,7 +113,7 @@ describe('Tablero de lotes por etapa', () => {
     dibujar(<LotesPorEtapa />)
     fireEvent.click(screen.getByRole('button', { name: 'Entregar' }))
     const ventana = screen.getByRole('dialog', { name: 'Entregar' })
-    fireEvent.change(within(ventana).getByLabelText('Agregar café tostado de Siigo'), { target: { value: 'PT01' } })
+    elegir(ventana, 'casa 500 g', 'Agregar café tostado de Siigo')
     elegir(ventana, 'ME05')
     fireEvent.click(within(ventana).getByRole('button', { name: 'No' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Entregado' }))

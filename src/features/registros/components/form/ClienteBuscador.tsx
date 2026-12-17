@@ -1,8 +1,9 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { Icon } from '../../../../components/ui/Icon'
 import { TextInput } from '../../../../components/ui/TextInput'
+import { buscar } from '../../../../lib/buscar'
 import { cx } from '../../../../lib/cx'
-import { cel, norm } from '../../../../lib/format'
+import { cel } from '../../../../lib/format'
 import type { ClienteDeSiigo } from '../../../../../supabase/functions/_shared/siigoVenta'
 import type { ClienteDeLotes } from '../../cliente'
 
@@ -35,8 +36,6 @@ export interface OpcionCliente {
 }
 type Opcion = OpcionCliente
 
-const MAX = 10
-
 /**
  * Une los clientes de Siigo con los que ya tienen lotes, por número de documento. El nombre y el documento
  * mandan los de Siigo; el celular, el del último lote (Siigo casi nunca lo tiene) y si no, el de Siigo.
@@ -56,35 +55,30 @@ export function unirClientes(deLotes: ClienteDeLotes[], siigo: ClienteDeSiigo[])
   return r
 }
 
+const soloNumeros = (t: string) => t.replace(/\D/g, '')
+
+/**
+ * Por cualquier parte del nombre, apellido, celular, documento o correo; sin búsqueda, todos. Primero lo que mejor
+ * coincide; a igual coincidencia, los que ya trajeron café y luego por nombre.
+ */
+export function buscarClientes(todos: Opcion[], q: string): Opcion[] {
+  const orden = [...todos].sort((a, b) => Number(!a.lote) - Number(!b.lote) || a.nombre.localeCompare(b.nombre, 'es'))
+  // Un celular o documento se busca igual con puntos, espacios o +57.
+  const numero = /^[\d\s.+()-]+$/.test(q) ? soloNumeros(q).replace(/^57(?=3\d{9}$)/, '') : ''
+  return buscar(orden, numero.length >= 3 ? numero : q, (o) => o.nombre,
+    (o) => [o.celular, soloNumeros(o.doc), o.doc, o.siigo?.correo, o.lote?.correo].filter(Boolean).join(' '))
+}
+
 /** Combobox: busca clientes de la app y de Siigo por nombre, celular o documento, o crea uno nuevo con lo escrito. */
 export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBlur }: Props) {
   const [q, setQ] = useState('')
   const [abierto, setAbierto] = useState(false)
   const [activo, setActivo] = useState(0)
-  const nq = norm(q.trim())
-  const qd = q.replace(/\D/g, '')
+  const nq = q.trim()
 
   const todos = useMemo(() => unirClientes(deLotes, siigo.clientes ?? []), [deLotes, siigo.clientes])
 
-  const coincidencias = useMemo(() => {
-    // Sin búsqueda: todos, para recorrerlos con scroll. Primero los que ya trajeron café y luego el resto, cada grupo por nombre.
-    if (!nq) return [...todos].sort((a, b) => Number(!a.lote) - Number(!b.lote) || a.nombre.localeCompare(b.nombre, 'es'))
-    const palabras = nq.split(/\s+/)
-    const puntaje = (o: Opcion) => {
-      const n = norm(o.nombre)
-      if (n.startsWith(nq)) return 0
-      if (palabras.every((p) => n.includes(p))) return 1
-      if (qd.length >= 3 && (o.celular.includes(qd) || o.doc.replace(/\D/g, '').includes(qd))) return 2
-      return -1
-    }
-    return todos
-      .map((o) => ({ o, p: puntaje(o) }))
-      .filter((x) => x.p >= 0)
-      // Primero lo que mejor coincide; a igual coincidencia, los que ya trajeron café.
-      .sort((a, b) => a.p - b.p || Number(!a.o.lote) - Number(!b.o.lote) || a.o.nombre.localeCompare(b.o.nombre, 'es'))
-      .slice(0, MAX)
-      .map((x) => x.o)
-  }, [todos, nq, qd])
+  const coincidencias = useMemo(() => buscarClientes(todos, q), [todos, q])
 
   const conCrear = Boolean(q.trim())
   const total = coincidencias.length + (conCrear ? 1 : 0)
@@ -117,7 +111,7 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
         <TextInput
           id="buscar-cliente" type="text" role="combobox" aria-expanded={abierto} aria-controls="lista-clientes"
           aria-autocomplete="list" aria-activedescendant={abierto && total ? `cliente-op-${activo}` : undefined}
-          autoComplete="off" placeholder="Nombre, celular o documento"
+          autoComplete="off" placeholder="Nombre, apellido, celular o documento"
           value={q} error={error} className="pl-[50px] pr-12"
           onChange={(e) => { setQ(e.target.value); setAbierto(true); setActivo(0) }}
           onFocus={() => setAbierto(true)}

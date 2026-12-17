@@ -4,19 +4,22 @@ import { Button } from '../../../components/ui/Button'
 import { Icon } from '../../../components/ui/Icon'
 import { Loading } from '../../../components/ui/Loading'
 import { PageHeading } from '../../../components/ui/PageHeading'
+import { SearchInput } from '../../../components/ui/SearchInput'
+import { coincide } from '../../../lib/buscar'
 import { cx } from '../../../lib/cx'
 import { cel, fechaHora, money } from '../../../lib/format'
 import { useClientesSiigo } from '../../configuracion/hooks/useClientesSiigo'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import { usePedidos } from '../hooks/usePedidos'
 import type { Pedido } from '../types'
-import { haceCuanto, linkPedir, totalPedido } from '../utils'
+import { haceCuanto, linkPedir, nombreItem, totalPedido } from '../utils'
 import { DetallePedido, EstadoPedidoChip, ParaCuandoChip, type EnSiigo } from './DetallePedido'
 import { iconoItem } from './ProductosPedido'
 
 /** Pedidos que montan los clientes desde el link público: se despachan aquí. */
 export function Pedidos() {
   const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar } = usePedidos()
+  const [q, setQ] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [ahora, setAhora] = useState(() => Date.now())
   const [abierto, setAbierto] = useState<string | null>(null)
@@ -50,6 +53,11 @@ export function Pedidos() {
   // Se busca en las listas para que el detalle abierto se actualice con los cambios en vivo.
   const elegido = abierto ? [...pendientes, ...despachados].find((p) => p.id === abierto) ?? null : null
 
+  const filtrar = (lista: Pedido[]) => lista.filter((p) =>
+    coincide(q, p.cliente, p.codigo, p.celular, p.docNum, p.entrega, ...(p.items.length ? p.items.map(nombreItem) : [p.detalle])))
+  const porDespachar = filtrar(pendientes)
+  const yaDespachados = filtrar(despachados)
+
   const textoWhatsapp = encodeURIComponent(`Hola, para hacer tu pedido a Don Manolo entra aquí: ${linkPedir()}`)
 
   return (
@@ -81,33 +89,36 @@ export function Pedidos() {
 
       {cargando ? <Loading /> : (
         <>
+          {pendientes.length + despachados.length > 0 && (
+            <SearchInput value={q} onChange={setQ} placeholder="Cliente, producto o pedido" ariaLabel="Buscar por cliente, producto o código de pedido" />
+          )}
           <section aria-labelledby="ped-pendientes" className="flex flex-col gap-3">
             <h2 id="ped-pendientes" className="m-0 flex items-center gap-2 text-xl font-bold">
               <Icon name="reloj" size={22} className="text-amber-600" />
-              Por despachar <span className="text-pizarra-suave">({pendientes.length})</span>
+              Por despachar <span className="text-pizarra-suave">({porDespachar.length})</span>
             </h2>
-            {pendientes.length === 0
+            {porDespachar.length === 0
               ? (
                 <p className="m-0 flex items-center gap-2 rounded-[14px] border border-dashed border-linea bg-white p-5 text-[15px] text-pizarra motion-safe:animate-aparecer">
                   <Icon name="check" size={20} className="text-esmeralda" />
-                  No hay pedidos pendientes.
+                  {q.trim() && pendientes.length ? `No hay pedidos pendientes con «${q.trim()}».` : 'No hay pedidos pendientes.'}
                 </p>
               )
               : (
                 <div className={GRILLA}>
-                  {pendientes.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
+                  {porDespachar.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
                 </div>
               )}
           </section>
 
-          {despachados.length > 0 && (
+          {yaDespachados.length > 0 && (
             <section aria-labelledby="ped-despachados" className="flex flex-col gap-3">
               <h2 id="ped-despachados" className="m-0 flex items-center gap-2 text-xl font-bold">
                 <Icon name="check" size={22} className="text-esmeralda" />
                 Despachados recientes
               </h2>
               <div className={GRILLA}>
-                {despachados.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
+                {yaDespachados.map((p, n) => <TarjetaPedido key={p.id} p={p} n={n} ahora={ahora} onAbrir={() => setAbierto(p.id)} />)}
               </div>
             </section>
           )}

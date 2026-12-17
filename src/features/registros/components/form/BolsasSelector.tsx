@@ -11,6 +11,7 @@ import type { FormRegistro } from '../../formulario'
 import type { RegistroFormApi } from '../../hooks/useRegistroForm'
 import { TIPOS_BOLSA, type BolsaLote, type CantidadBolsas, type TipoBolsa } from '../../types'
 import { BOLSAS, calcularPerdidaTueste, describirBolsas } from '../../utils'
+import { ProductoBuscador } from './ProductoBuscador'
 
 /** Lo que se anota al empacar, tal cual se escribe (el peso como texto). */
 export type EmpaqueBorrador = Pick<FormRegistro, 'n340' | 'n500' | 'n2500' | 'nDrip' | 'bolsas' | 'bolsasCliente' | 'gramosTostado' | 'gramosSobrante'>
@@ -43,7 +44,7 @@ function Contador({ nombre, cantidad, quitar, agregar }: { nombre: string; canti
 }
 
 /**
- * Bolsas y drips del lote: se eligen de los productos de Siigo (lista desplegable) con su precio de Siigo,
+ * Bolsas y drips del lote: se eligen de los productos de Siigo (buscador) con su precio de Siigo,
  * y se ve cuántas hay en el inventario de Siigo. Los tamaños fijos de antes solo aparecen si el lote ya los tenía.
  */
 export function BolsasContadores({ valores, cambiar, precios, sinBolsa }: ContadoresProps) {
@@ -101,16 +102,8 @@ export function BolsasContadores({ valores, cambiar, precios, sinBolsa }: Contad
       ))}
       <div className="flex flex-col gap-3 px-4 py-3.5">
         {listas.map((g) => (
-          <div key={g.id} className="flex flex-col gap-2">
-            <label htmlFor={g.id} className="text-[15px] font-semibold">{g.titulo}</label>
-            <select id={g.id} value="" disabled={!g.lista.length} onChange={(e) => agregar(e.target.value, g.tipo)}
-              className="h-14 min-w-0 rounded-xl border border-verde-salvia bg-white px-3 text-[16px]">
-              <option value="">{cargando && !productos ? 'Cargando de Siigo…' : g.lista.length ? 'Elige un producto' : 'No hay productos'}</option>
-              {g.lista.map((p) => (
-                <option key={p.codigo} value={p.codigo}>{p.nombre} · {money(p.precio)} · {quedanTxt(p.disponible).toLowerCase()}</option>
-              ))}
-            </select>
-          </div>
+          <ProductoBuscador key={g.id} id={g.id} titulo={g.titulo} productos={g.lista} cargando={cargando && !productos}
+            onElegir={(codigo) => agregar(codigo, g.tipo)} />
         ))}
         <Button variant="outline" size="lg" onClick={actualizar} disabled={cargando} className="self-start">
           {cargando ? 'Actualizando…' : 'Actualizar la lista de Siigo'}

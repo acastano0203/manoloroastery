@@ -25,6 +25,7 @@ describe('historial', () => {
     expect(filtrarHistorial(regs, '7', '', HOY)).toHaveLength(2) // del 13 al 19
     expect(filtrarHistorial(regs, '30', '', HOY)).toHaveLength(2)
     expect(filtrarHistorial(regs, 'todo', 'orozco', HOY).map((r) => r.cliente)).toEqual(['Andrea Orozco'])
+    expect(filtrarHistorial(regs, 'todo', 'oro and', HOY)).toHaveLength(1)
     expect(filtrarHistorial(regs, 'todo', regs[1].codigo.toLowerCase(), HOY).map((r) => r.cliente)).toEqual(['Beto'])
   })
 
