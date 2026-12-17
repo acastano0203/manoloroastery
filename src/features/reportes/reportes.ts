@@ -2,7 +2,7 @@
 import { fecha as fechaCorta, norm } from '../../lib/format'
 import { ETAPAS, pasaPorTrilla, yaEsta } from '../registros/etapas'
 import { PROCESOS, type Etapa, type Proceso, type Registro } from '../registros/types'
-import { calcularCobro, calcularMerma, calcularPerdidaTueste, gramosEnGrano } from '../registros/utils'
+import { calcularMerma, calcularPerdidaTueste, cobroVigente, gramosEnGrano } from '../registros/utils'
 import { identificacion } from '../../../supabase/functions/_shared/siigoVenta'
 
 const DIA = 86_400_000
@@ -74,7 +74,7 @@ export function totales(registros: readonly Registro[], rango: Rango): Totales {
     trilladosKg: suma(xs.filter((r) => pasaPorTrilla(r) && yaEsta(r, 'Trillado')), (r) => r.kilos),
     almendraKg: suma(xs, (r) => (r.gramos ?? 0) / 1000),
     tostadoKg: suma(xs, (r) => (r.gramosTostado ?? 0) / 1000),
-    cobro: suma(tostados, (r) => calcularCobro(r, r.precios).total),
+    cobro: suma(tostados, cobroVigente),
     mermaPct: promedio(xs.map(calcularMerma).filter((m): m is number => m !== null)),
     perdidaTuestePct: promedio(xs.map(calcularPerdidaTueste).filter((m): m is number => m !== null)),
     rendimientoPct: recibidosEmpacados ? (suma(empacados, (r) => r.gramosTostado! / 1000) / recibidosEmpacados) * 100 : null,
@@ -258,7 +258,7 @@ export function porPeriodo(registros: readonly Registro[], rango: Rango): { agru
       if (p) {
         p.recibidoKg += r.kilos
         p.lotes += 1
-        if (yaEsta(r, 'Tostado')) p.cobro += calcularCobro(r, r.precios).total
+        if (yaEsta(r, 'Tostado')) p.cobro += cobroVigente(r)
       }
     }
     const tostado = r.fechasEtapas.Tostado

@@ -155,5 +155,11 @@ export function almacenHasta(r: Pick<Registro, 'entregadoAt' | 'almacenamiento'>
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** La factura del lote se anuló en Siigo (anulada, o con notas crédito por todo su valor). */
+export const facturaAnulada = (r: Pick<Registro, 'siigoVentaEstado'>) => r.siigoVentaEstado === 'Anulada'
+
+/** Lo cobrado que cuenta en los totales: 0 si la factura se anuló. */
+export const cobroVigente = (r: Registro) => (facturaAnulada(r) ? 0 : calcularCobro(r, r.precios).total)
+
 /** Lo que se puede cambiar o borrar todavía. */
 export const esEditable = (r: Registro) => r.estado === 'Pendiente' || r.estado === 'Error'

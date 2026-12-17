@@ -85,6 +85,9 @@ export type Database = {
           siigo_factura: string | null
           siigo_venta_id: string | null
           siigo_venta: string | null
+          siigo_venta_estado: 'Vigente' | 'Parcial' | 'Anulada' | null
+          siigo_venta_saldo: number | null
+          siigo_notas: string | null
           siigo_error: string | null
           siigo_bolsas: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
           /** Bolsas y drips de Siigo elegidos al recibir o empacar. */
@@ -160,6 +163,9 @@ export type Database = {
           siigo_factura?: string | null
           siigo_venta_id?: string | null
           siigo_venta?: string | null
+          siigo_venta_estado?: 'Vigente' | 'Parcial' | 'Anulada' | null
+          siigo_venta_saldo?: number | null
+          siigo_notas?: string | null
           siigo_error?: string | null
           siigo_bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }> | Partial<Record<'n340' | 'n500' | 'n2500' | 'nDrip', number>> | null
           bolsas?: Array<{ codigo: string; nombre: string; cantidad: number; precio: number; tipo?: 'empaque' | 'cafe_tostado' }>
@@ -486,6 +492,7 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      eliminar_lote_enviado: { Args: { p_id: string }; Returns: undefined }
       eliminar_usuario: { Args: { p_id: string }; Returns: undefined }
       crear_pedido: {
         Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string; p_cobro?: Json }

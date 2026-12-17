@@ -6,10 +6,12 @@ import { hoyISO } from '../../../lib/format'
 import type { Registro } from '../types'
 import { Historial } from './Historial'
 
-const ctx = { registros: [] as Registro[] }
+const ctx = { registros: [] as Registro[], eliminarEnviado: vi.fn(async () => {}) }
+const permisos = { admin: false }
+vi.mock('../../admin/hooks/usePermisos', () => ({ usePermisos: () => ({ puede: () => permisos.admin }) }))
 vi.mock('../hooks/useRegistros', () => ({ useRegistros: () => ctx }))
 // Siigo: el lote 101 ya se facturó; los demás, pendientes.
-const consultar = vi.fn(async (ids: string[]) => Object.fromEntries(ids.map((id) => [id, id === 'id-101' ? { id: 'f1', nombre: 'FV-1-3151' } : null])))
+const consultar = vi.fn(async (ids: string[]): Promise<Record<string, object | null>> => Object.fromEntries(ids.map((id) => [id, id === 'id-101' ? { id: 'f1', nombre: 'FV-1-3151' } : null])))
 vi.mock('../../configuracion/services/siigoService', () => ({ consultarFacturasSiigo: (ids: string[]) => consultar(ids) }))
 
 const lote = (i: number): Registro => ({
@@ -20,7 +22,7 @@ const lote = (i: number): Registro => ({
 }) as unknown as Registro
 
 const dibujar = () => render(<MemoryRouter><Historial /></MemoryRouter>)
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); permisos.admin = false })
 
 describe('Historial', () => {
   it('muestra 10 por página y pasa a la siguiente', () => {
@@ -47,11 +49,42 @@ describe('Historial', () => {
     // Otros ids que en las pruebas de arriba: lo consultado queda en memoria durante la sesión.
     ctx.registros = [lote(101), lote(102), { ...lote(103), siigoVenta: 'FV-2-99' }]
     dibujar()
-    // El que ya tiene factura guardada no se consulta.
-    await waitFor(() => expect(consultar).toHaveBeenCalledWith(['id-101', 'id-102']))
+    // El que ya tiene factura también se consulta: pudo quedar anulada.
+    await waitFor(() => expect(consultar).toHaveBeenCalledWith(['id-101', 'id-102', 'id-103']))
     expect((await screen.findAllByText('FV-1-3151')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Pendiente de factura').length).toBeGreaterThan(0)
     expect(screen.getAllByText('FV-2-99').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Reabrir/ })).toBeNull()
+  })
+
+  it('una nota crédito por todo el valor la muestra anulada y en 0, y se puede volver a consultar', async () => {
+    ctx.registros = [lote(201), { ...lote(202), siigoVenta: 'FV-2-50', siigoVentaEstado: 'Anulada', siigoNotas: 'NC-1-7' }]
+    const respuesta = {
+      'id-201': { id: 'a', nombre: 'FV-2-51', estado: 'Parcial', saldo: 4000, notas: 'NC-1-8' },
+      'id-202': { id: 'b', nombre: 'FV-2-50', estado: 'Anulada', saldo: 0, notas: 'NC-1-7' },
+    }
+    consultar.mockResolvedValueOnce(respuesta).mockResolvedValueOnce(respuesta)
+    dibujar()
+    // Lo guardado se ve sin esperar a Siigo, y no suma en el total (cada lote vale $ 6.000).
+    expect(screen.getAllByText('Anulada · queda en $ 0').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/\$ 6\.000/, { selector: 'strong' })).toHaveLength(1)
+    expect((await screen.findAllByText('FV-2-51 · nota crédito parcial')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Queda en \$ 4\.000 · NC-1-8/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar facturas' }))
+    await waitFor(() => expect(consultar).toHaveBeenCalledTimes(2))
+  })
+
+  it('solo quien administra elimina un lote enviado, y con confirmación', async () => {
+    ctx.registros = [lote(301)]
+    dibujar()
+    expect(screen.queryByRole('button', { name: 'Eliminar L-0301' })).toBeNull()
+    cleanup()
+    permisos.admin = true
+    dibujar()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Eliminar L-0301' })[0])
+    expect(screen.getByRole('alertdialog').textContent).toContain('En Siigo no se borra la cotización C-1-301')
+    expect(ctx.eliminarEnviado).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+    await waitFor(() => expect(ctx.eliminarEnviado).toHaveBeenCalledWith(ctx.registros[0]))
   })
 })

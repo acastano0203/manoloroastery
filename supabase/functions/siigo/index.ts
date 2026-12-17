@@ -7,6 +7,7 @@
 //   accion "clientes"   → clientes activos de Siigo, para buscarlos al registrar un lote.
 //   accion "facturas"   → si la cotización de cada lote ya se facturó: la última factura del cliente creada después
 //                         de enviar la cotización (Siigo no enlaza la factura con la cotización). Se anota en el lote.
+//                         También dice si se anuló o si una nota crédito la dejó en 0 (o le quitó una parte).
 // Variables de entorno (secretos de Supabase; en local, supabase/functions/.env — ver .env.example):
 //   SIIGO_API_URL, SIIGO_PARTNER_ID, SIIGO_USUARIO y SIIGO_LLAVE. Los ids de la cotización (comprobante, vendedor,
 //   productos, impuestos de IVA) y los datos para crear clientes están en public.configuracion: se editan en
@@ -16,8 +17,8 @@
 // Desplegar: npx supabase functions deploy siigo
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, productosParaBolsas, tarifaBolsa,
-  type AjustesSiigo, type ClienteSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type ProductoSiigoApi,
+  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, productosParaBolsas, situacionFactura, tarifaBolsa,
+  type AjustesSiigo, type ClienteSiigoApi, type EstadoVenta, type FacturaSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type NotaCreditoSiigoApi, type ProductoSiigoApi,
 } from '../_shared/siigoVenta.ts'
 
 /** Error para mostrarle al equipo tal cual. `status` es el de Siigo cuando el error viene de allá. */
@@ -305,51 +306,99 @@ async function clientes(siigo: Siigo) {
 /** Hora de Colombia (UTC-5) sin zona, como la que trae Siigo en metadata.created: "2026-12-02T15:41:34". */
 const horaColombia = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3_600_000).toISOString().slice(0, 19)
 
-type FacturaApi = { id: string; name?: string; metadata?: { created?: string } }
-type Venta = { id: string; nombre: string }
-type LoteFactura = { id: string; num_doc: string | null; estado: string; enviado_at: string | null; siigo_factura_id: string | null; siigo_venta_id: string | null; siigo_venta: string | null }
+type Venta = { id: string; nombre: string; estado: EstadoVenta; saldo: number; notas: string }
+type LoteFactura = {
+  id: string; num_doc: string | null; estado: string; enviado_at: string | null; siigo_factura_id: string | null
+  siigo_venta_id: string | null; siigo_venta: string | null
+  siigo_venta_estado?: string | null; siigo_venta_saldo?: number | string | null; siigo_notas?: string | null
+}
+
+/** Notas crédito creadas desde esa fecha (YYYY-MM-DD). Siigo no deja filtrarlas por cliente ni por factura (máximo 2.000). */
+async function notasCredito(siigo: Siigo, desde: string) {
+  type Pagina = { results?: NotaCreditoSiigoApi[]; pagination?: { total_results?: number } }
+  const ruta = (pagina: number) => `/v1/credit-notes?created_start=${desde}&page=${pagina}&page_size=100`
+  const primera = await siigo<Pagina>('GET', ruta(1))
+  const todas = [...(primera.results ?? [])]
+  const paginas = Math.min(20, Math.ceil((primera.pagination?.total_results ?? 0) / 100))
+  for (let n = 2; n <= paginas; n += 5) {
+    const grupo = Array.from({ length: Math.min(5, paginas - n + 1) }, (_, i) => siigo<Pagina>('GET', ruta(n + i)))
+    for (const p of await Promise.all(grupo)) todas.push(...(p.results ?? []))
+  }
+  return todas
+}
 
 /**
- * Factura de cada lote enviado. Siigo no dice de qué cotización salió una factura: se toma la última factura del
- * cliente (mismo documento) creada después de enviar la cotización. La encontrada se anota en el lote y no se vuelve a buscar.
+ * Factura de cada lote enviado y cómo quedó (vigente, con nota crédito parcial o anulada). Siigo no dice de qué cotización
+ * salió una factura: se toma la última del cliente (mismo documento) creada después de enviar la cotización, y se anota en
+ * el lote para que sea siempre la misma. El estado sí se revisa cada vez: la nota crédito llega después.
  */
 async function facturas(admin: SupabaseClient, siigo: Siigo, loteIds: string[]) {
   const ids = [...new Set(loteIds)].slice(0, 100)
   const r: Record<string, Venta | null> = {}
   if (!ids.length) return { facturas: r }
-  const { data, error } = await admin.from('lotes')
-    .select('id, num_doc, estado, enviado_at, siigo_factura_id, siigo_venta_id, siigo_venta').in('id', ids)
+  // Todas las columnas: así funciona aunque a la base le falten las del estado de la factura.
+  const { data, error } = await admin.from('lotes').select('*').in('id', ids)
   if (error) throw new Aviso('No se pudieron leer los lotes.')
 
   // Una consulta por cliente, desde su envío más viejo.
   const porCliente = new Map<string, LoteFactura[]>()
   for (const l of (data ?? []) as LoteFactura[]) {
-    if (l.siigo_venta) { r[l.id] = { id: l.siigo_venta_id ?? '', nombre: l.siigo_venta }; continue }
     const doc = identificacion(l.num_doc ?? '')
     r[l.id] = null
     if (l.estado !== 'Enviado' || !l.siigo_factura_id || !l.enviado_at || !doc) continue
     porCliente.set(doc, [...(porCliente.get(doc) ?? []), l])
   }
 
+  const encontradas: Array<{ l: LoteFactura; f: FacturaSiigoApi }> = []
   const grupos = [...porCliente]
   for (let i = 0; i < grupos.length; i += 5) {
     await Promise.all(grupos.slice(i, i + 5).map(async ([doc, lotes]) => {
       const desde = lotes.map((l) => horaColombia(l.enviado_at!)).sort()[0]
-      const lista = await siigo<{ results?: FacturaApi[] }>('GET',
+      const lista = await siigo<{ results?: FacturaSiigoApi[] }>('GET',
         `/v1/invoices?customer_identification=${encodeURIComponent(doc)}&created_start=${desde.slice(0, 10)}&page_size=100`)
       // La más reciente primero.
       const recientes = (lista.results ?? []).filter((f) => f.metadata?.created)
         .sort((a, b) => b.metadata!.created!.localeCompare(a.metadata!.created!))
       for (const l of lotes) {
-        const f = recientes.find((x) => x.metadata!.created! >= horaColombia(l.enviado_at!))
-        if (!f) continue
-        r[l.id] = { id: f.id, nombre: f.name ?? f.id }
-        const { error: e } = await admin.from('lotes').update({ siigo_venta_id: f.id, siigo_venta: f.name ?? null }).eq('id', l.id)
-        if (e) console.error('No se pudo anotar la factura en el lote:', e.message)
+        const f = (l.siigo_venta_id && (recientes.find((x) => x.id === l.siigo_venta_id) ?? await facturaPorId(siigo, l.siigo_venta_id)))
+          || recientes.find((x) => x.metadata!.created! >= horaColombia(l.enviado_at!))
+        if (f) encontradas.push({ l, f })
+        // La factura anotada ya no existe en Siigo (la borraron) y no hay otra: el lote vuelve a quedar pendiente.
+        else if (l.siigo_venta_id) await anotar(admin, l.id, { siigo_venta_id: null, siigo_venta: null, siigo_venta_estado: null, siigo_venta_saldo: null, siigo_notas: null })
       }
     }))
   }
+  if (!encontradas.length) return { facturas: r }
+
+  // Una nota crédito es siempre posterior a su factura: basta con buscar desde la factura más vieja.
+  const desde = encontradas.map(({ l, f }) => (f.metadata?.created ?? horaColombia(l.enviado_at!)).slice(0, 10)).sort()[0]
+  const notas = await notasCredito(siigo, desde)
+  for (const { l, f } of encontradas) {
+    const s = situacionFactura(f, notas)
+    const nombre = f.name ?? l.siigo_venta ?? f.id
+    const nombres = s.notas.join(', ')
+    r[l.id] = { id: f.id, nombre, estado: s.estado, saldo: s.saldo, notas: nombres }
+    const igual = l.siigo_venta_id === f.id && l.siigo_venta_estado === s.estado && Number(l.siigo_venta_saldo) === s.saldo && (l.siigo_notas ?? '') === nombres
+    if (!igual) {
+      await anotar(admin, l.id, { siigo_venta_id: f.id, siigo_venta: nombre, siigo_venta_estado: s.estado, siigo_venta_saldo: s.saldo, siigo_notas: nombres || null })
+    }
+  }
   return { facturas: r }
+}
+
+/** La factura, o null si ya no existe en Siigo. */
+async function facturaPorId(siigo: Siigo, id: string): Promise<FacturaSiigoApi | null> {
+  try {
+    return await siigo<FacturaSiigoApi>('GET', `/v1/invoices/${id}`)
+  } catch (e) {
+    if (e instanceof Aviso && e.status === 404) return null
+    throw e
+  }
+}
+
+async function anotar(admin: SupabaseClient, loteId: string, cambios: Record<string, unknown>) {
+  const { error } = await admin.from('lotes').update(cambios).eq('id', loteId)
+  if (error) console.error('No se pudo anotar la factura en el lote:', error.message)
 }
 
 /** Opciones de Configuración › Siigo: comprobantes de cotización, vendedores, productos (para la torrefacción) e IVA. */

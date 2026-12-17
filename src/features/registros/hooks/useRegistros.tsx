@@ -3,7 +3,7 @@ import { mensajeError } from '../../../lib/errores'
 import { suscribirCambios } from '../../../lib/realtime'
 import { enviarLoteASiigo } from '../../configuracion/services/siigoService'
 import { etapaAnterior, siguienteEtapa } from '../etapas'
-import { cambiarEstado, cambiarEtapa, eliminarRegistro, listarRegistros, obtenerRegistro, type DatosPaso } from '../services/registrosService'
+import { cambiarEstado, cambiarEtapa, eliminarRegistro, eliminarRegistroEnviado, listarRegistros, obtenerRegistro, type DatosPaso } from '../services/registrosService'
 import type { Aviso, Etapa, Registro } from '../types'
 
 interface RegistrosValue {
@@ -16,6 +16,8 @@ interface RegistrosValue {
   setAviso: (a: Aviso | null) => void
   enviar: (id: string) => Promise<void>
   eliminar: (r: Registro) => Promise<void>
+  /** Borra de la app un lote ya enviado a Siigo (solo administradores). */
+  eliminarEnviado: (r: Registro) => Promise<void>
   /** Pasa el lote a la etapa siguiente (con "Deshacer" en el aviso), guardando lo que se anota en ese paso. */
   avanzar: (r: Registro, datos?: DatosPaso) => Promise<void>
   /** Devuelve el lote a la etapa anterior. */
@@ -99,15 +101,18 @@ export function RegistrosProvider({ children }: { children: ReactNode }) {
     setAviso((a) => a ?? { kind: 'neutral', text: `${r.cliente} (${r.codigo}) volvió a ${etapa}.`, deshacer: { id: r.id, etapa: r.etapa } })
   }, [moverA])
 
-  const eliminar = useCallback(async (r: Registro) => {
+  const borrar = useCallback(async (r: Registro, borrarlo: (id: string) => Promise<void>) => {
     try {
-      await eliminarRegistro(r.id)
+      await borrarlo(r.id)
       setAviso({ kind: 'neutral', text: `Registro de ${r.cliente} eliminado.` })
     } catch (e) {
       setAviso({ kind: 'error', text: mensajeError(e) })
     }
     await recargar()
   }, [recargar])
+
+  const eliminar = useCallback((r: Registro) => borrar(r, eliminarRegistro), [borrar])
+  const eliminarEnviado = useCallback((r: Registro) => borrar(r, eliminarRegistroEnviado), [borrar])
 
   // Un "Enviando" que no se está enviando en esta pestaña quedó a medias (se cerró la app): se muestra como pendiente.
   const registros = useMemo(
@@ -116,7 +121,7 @@ export function RegistrosProvider({ children }: { children: ReactNode }) {
   )
 
   return (
-    <RegistrosContext.Provider value={{ registros, cargando, error, recargar, aviso, setAviso, enviar, eliminar, avanzar, regresar, moverA }}>
+    <RegistrosContext.Provider value={{ registros, cargando, error, recargar, aviso, setAviso, enviar, eliminar, eliminarEnviado, avanzar, regresar, moverA }}>
       {children}
     </RegistrosContext.Provider>
   )

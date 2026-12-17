@@ -240,6 +240,22 @@ ok((await q(`select 1 from configuracion where precio_lb > 0`)).length === 1 && 
   'no ve los lotes (no tiene ese menú)')
 await como(U)
 
+console.log('\nEliminar lotes enviados a Siigo')
+const aBorrar = (await q(`insert into lotes (cliente_id, cliente, celular, proceso, kilos, gramos, precio_lb, precio_340, precio_500, precio_2500)
+  values ($1, 'Prueba', '3001234567', 'Natural', 4, 2000, 3000, 1500, 1800, 4000) returning id`, [cli]))[0].id
+await q(`insert into pagos (lote_id, valor, metodo) values ($1, 1000, 'Efectivo')`, [aBorrar])
+await q(`insert into tostiones (lote_id, gramos_verde_entrada) values ($1, 1000)`, [aBorrar])
+await q(`update lotes set estado = 'Enviado' where id = $1`, [aBorrar])
+await como(TOST)
+e = await falla(`select eliminar_lote_enviado($1)`, [aBorrar])
+ok(e?.includes('Solo un administrador'), `sin Administración: no lo elimina (${e})`)
+await como(U)
+const habia = (await q(`select count(*)::int n from lotes`))[0].n
+e = await falla(`select eliminar_lote_enviado($1)`, [aBorrar])
+ok(!e && (await q(`select 1 from pagos where lote_id = $1`, [aBorrar])).length === 0 && (await q(`select count(*)::int n from lotes`))[0].n === habia - 1,
+  `admin: lo elimina con sus abonos y curvas, y solo ese${e ? ` (${e})` : ''}`)
+ok(!!(await falla(`select eliminar_lote_enviado($1)`, [aBorrar])), 'uno que ya no existe: avisa')
+
 console.log('\nCódigo del lote')
 const nuevoLote = async (extra = '', valores = '') => (await q(`insert into lotes (cliente_id, cliente, celular, proceso, kilos, precio_lb, precio_340, precio_500, precio_2500${extra})
   values ($1, 'Ana', '3001234567', 'Natural', 4, 3000, 1500, 1800, 4000${valores}) returning id, numero, codigo`, [cli]))[0]

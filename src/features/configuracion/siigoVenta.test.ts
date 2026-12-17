@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, desglosarIva, digitoVerificacion, hoyColombia, identificacion,
-  ivasDeTarifa, leerTarifas, librasDelLote, llaveIdempotencia, numeroTxt, partirNombre, productosParaBolsas,
+  ivasDeTarifa, leerTarifas, librasDelLote, llaveIdempotencia, numeroTxt, partirNombre, productosParaBolsas, situacionFactura,
   type AjustesSiigo, type ImpuestosSiigo, type LoteVenta,
 } from '../../../supabase/functions/_shared/siigoVenta'
 
@@ -174,6 +174,25 @@ describe('productos de Siigo para las bolsas', () => {
       { codigo: 'ME01', nombre: 'BOLSA 500GR', precio: 0, disponible: 0 },
       { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', precio: 2500, disponible: 40 },
     ])
+  })
+})
+
+describe('situacionFactura', () => {
+  const f = { id: 'f1', name: 'FV-2-20', total: 119000 }
+  const nota = (total: number, otro = {}) => ({ id: 'n', name: 'NC-1-5', total, invoice: { id: 'f1' }, ...otro })
+  it('sin notas crédito queda vigente, y las de otra factura no cuentan', () => {
+    expect(situacionFactura(f, [nota(119000, { invoice: { id: 'otra' } })])).toEqual({ estado: 'Vigente', saldo: 119000, notas: [] })
+  })
+  it('una nota por todo el valor (o varias que lo suman) la deja anulada, en 0', () => {
+    expect(situacionFactura(f, [nota(119000)])).toEqual({ estado: 'Anulada', saldo: 0, notas: ['NC-1-5'] })
+    expect(situacionFactura(f, [nota(100000), nota(18999.8, { name: 'NC-1-6' })])).toEqual({ estado: 'Anulada', saldo: 0, notas: ['NC-1-5', 'NC-1-6'] })
+  })
+  it('una nota por una parte dice cuánto queda', () => {
+    expect(situacionFactura(f, [nota(19000)])).toEqual({ estado: 'Parcial', saldo: 100000, notas: ['NC-1-5'] })
+  })
+  it('anulada en Siigo sin nota crédito; una nota que rechazó la DIAN no cuenta', () => {
+    expect(situacionFactura({ ...f, annulled: true }, []).estado).toBe('Anulada')
+    expect(situacionFactura(f, [nota(119000, { stamp: { status: 'Rejected' } })]).estado).toBe('Vigente')
   })
 })
 

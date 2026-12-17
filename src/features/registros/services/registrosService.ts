@@ -34,6 +34,9 @@ const aRegistro = (f: Fila): Registro => ({
   estado: f.estado,
   siigoFactura: f.siigo_factura,
   siigoVenta: f.siigo_venta ?? null,
+  siigoVentaEstado: f.siigo_venta_estado ?? null,
+  siigoVentaSaldo: f.siigo_venta_saldo === null || f.siigo_venta_saldo === undefined ? null : Number(f.siigo_venta_saldo),
+  siigoNotas: f.siigo_notas ?? null,
   siigoError: f.siigo_error,
   etapa: f.etapa,
   llegada: f.llegada,
@@ -202,5 +205,11 @@ export async function guardarDescripciones(id: string, descripciones: Descripcio
 
 export async function eliminarRegistro(id: string): Promise<void> {
   const { error } = await supabase.from('lotes').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Borra un lote ya enviado a Siigo, con sus abonos. La base solo se lo permite a quien administra. */
+export async function eliminarRegistroEnviado(id: string): Promise<void> {
+  const { error } = await supabase.rpc('eliminar_lote_enviado', { p_id: id })
   if (error) throw error
 }

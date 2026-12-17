@@ -15,6 +15,7 @@ import { useConfigOpcional } from '../../../configuracion/hooks/useConfig'
 import type { Registro } from '../../types'
 import { calcularCobro, enDolares, esEditable, ivaDelCobro, registroACsv, tarifasDelLote } from '../../utils'
 import { AvisoRegistros } from '../AvisoRegistros'
+import { EliminarEnviado } from '../EliminarEnviado'
 import { CobroResumen } from './CobroResumen'
 import { AlmacenamientoDetalle } from './AlmacenamientoDetalle'
 import { DatosRegistro } from './DatosRegistro'
@@ -75,6 +76,7 @@ function CobroDelLote({ r }: { r: Registro }) {
 export function RegistroDetalle({ id }: { id: string }) {
   const { registros, cargando, aviso } = useRegistros()
   const { puede } = usePermisos()
+  const navigate = useNavigate()
   const r = registros.find((x) => x.id === id)
   const csvHref = useMemo(() => (r ? 'data:text/csv;charset=utf-8,' + encodeURIComponent(registroACsv(r)) : '#'), [r])
 
@@ -113,6 +115,7 @@ export function RegistroDetalle({ id }: { id: string }) {
           Exportar PDF
         </Button>
         {esEditable(r) && puede('nuevo_lote') && <Eliminar r={r} />}
+        <EliminarEnviado r={r} size="lg" className="flex-1" alEliminar={() => navigate('/')} />
       </div>
     </main>
   )

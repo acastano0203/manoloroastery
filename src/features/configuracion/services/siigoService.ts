@@ -2,7 +2,7 @@
 // secretos, nunca en el navegador. La función revisa los permisos con la sesión de quien llama.
 
 import { supabase } from '../../../lib/supabase'
-import type { ClienteDeSiigo, ProductoBolsa } from '../../../../supabase/functions/_shared/siigoVenta'
+import type { ClienteDeSiigo, EstadoVenta, ProductoBolsa } from '../../../../supabase/functions/_shared/siigoVenta'
 
 export type { ClienteDeSiigo, ProductoBolsa }
 
@@ -39,12 +39,19 @@ export async function listarClientesSiigo(): Promise<ClienteDeSiigo[]> {
   return r.clientes ?? []
 }
 
-/** Factura de venta de Siigo de un lote (id y nombre, p. ej. FV-1-3151). */
-export interface FacturaSiigo { id: string; nombre: string }
+/** Factura de venta de Siigo de un lote (id y nombre, p. ej. FV-1-3151) y cómo quedó tras anulaciones y notas crédito. */
+export interface FacturaSiigo {
+  id: string
+  nombre: string
+  /** Puede faltar si la función no está actualizada. */
+  estado?: EstadoVenta
+  saldo?: number
+  notas?: string
+}
 
 /**
  * Factura de cada lote enviado: la última del cliente creada después de enviar la cotización (null: pendiente).
- * La función la anota en el lote, así que una vez encontrada ya no se vuelve a consultar.
+ * La función la anota en el lote, así que siempre es la misma; si sigue vigente o se anuló se consulta cada vez.
  */
 export async function consultarFacturasSiigo(loteIds: string[]): Promise<Record<string, FacturaSiigo | null>> {
   const r = await llamar<{ facturas: Record<string, FacturaSiigo | null> }>({ accion: 'facturas', loteIds })

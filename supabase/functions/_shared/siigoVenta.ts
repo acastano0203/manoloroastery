@@ -506,3 +506,25 @@ export function clientesDeSiigo(lista: ClienteSiigoApi[]): ClienteDeSiigo[] {
   }
   return r.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
+
+// ---------- estado de la factura ----------
+
+/** Factura y nota crédito de Siigo, con lo que se usa. */
+export interface FacturaSiigoApi { id: string; name?: string; total?: number; annulled?: boolean; metadata?: { created?: string } }
+export interface NotaCreditoSiigoApi { id: string; name?: string; total?: number; invoice?: { id?: string; name?: string }; stamp?: { status?: string } }
+
+/** Vigente: sin cambios. Parcial: una nota crédito le quitó una parte. Anulada: quedó en 0. */
+export type EstadoVenta = 'Vigente' | 'Parcial' | 'Anulada'
+export interface SituacionVenta { estado: EstadoVenta; saldo: number; notas: string[] }
+
+/** Cómo quedó una factura: anulada en Siigo, o con notas crédito que la dejan en 0 o le quitan una parte. */
+export function situacionFactura(f: FacturaSiigoApi, todas: readonly NotaCreditoSiigoApi[]): SituacionVenta {
+  // Una nota que rechazó la DIAN no tiene efecto.
+  const notas = todas.filter((n) => n.invoice?.id === f.id && n.stamp?.status !== 'Rejected')
+  const nombres = notas.map((n) => n.name ?? '').filter(Boolean)
+  const total = Number(f.total) || 0
+  const saldo = Math.round((total - notas.reduce((s, n) => s + (Number(n.total) || 0), 0)) * 100) / 100
+  // Menos de 0,5 es redondeo del IVA.
+  if (f.annulled || (notas.length > 0 && total > 0 && saldo < 0.5)) return { estado: 'Anulada', saldo: 0, notas: nombres }
+  return { estado: notas.length ? 'Parcial' : 'Vigente', saldo, notas: nombres }
+}

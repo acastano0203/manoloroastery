@@ -1,6 +1,6 @@
 import { coincide } from '../../lib/buscar'
 import type { Registro } from './types'
-import { calcularCobro } from './utils'
+import { calcularCobro, facturaAnulada } from './utils'
 
 export type Rango = 'hoy' | '7' | '30' | 'todo'
 export const RANGOS: ReadonlyArray<[Rango, string]> = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo']]
@@ -22,11 +22,11 @@ export function filtrarHistorial(registros: Registro[], rango: Rango, q: string,
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.codigo.localeCompare(a.codigo))
 }
 
-/** Totales de lo filtrado (todas las páginas). */
+/** Totales de lo filtrado (todas las páginas). Lo anulado cuenta como lote, pero suma 0. */
 export function resumirHistorial(lista: Registro[]) {
   return lista.reduce((s, r) => {
     const c = calcularCobro(r, r.precios)
-    return { lotes: s.lotes + 1, libras: s.libras + c.libras, total: s.total + c.total }
+    return { lotes: s.lotes + 1, libras: s.libras + c.libras, total: s.total + (facturaAnulada(r) ? 0 : c.total) }
   }, { lotes: 0, libras: 0, total: 0 })
 }
 

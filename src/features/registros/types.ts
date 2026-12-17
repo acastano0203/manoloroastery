@@ -2,7 +2,7 @@ import type { AlertKind } from '../../components/ui/Alert'
 import type { Database } from '../../types/database'
 import type { DatosFactura } from './cliente'
 import type { Precios, TarifasIva } from '../configuracion/types'
-import type { BolsaLote, Moneda, TipoBolsa, TipoFactura } from '../../../supabase/functions/_shared/siigoVenta'
+import type { BolsaLote, EstadoVenta, Moneda, TipoBolsa, TipoFactura } from '../../../supabase/functions/_shared/siigoVenta'
 
 /** Bolsa o drip de Siigo elegido en el lote, con el precio que tenía en Siigo. */
 export type { BolsaLote, Moneda, TipoBolsa, TipoFactura }
@@ -81,6 +81,11 @@ export interface Registro extends RegistroDatos {
   siigoFactura: string | null
   /** Factura de venta en Siigo (p. ej. FV-1-3151) hecha a partir de la cotización. null: aún no se encuentra. */
   siigoVenta: string | null
+  /** Vigente, Parcial (una nota crédito le quitó una parte) o Anulada (quedó en 0). Vacío: sin consultar. */
+  siigoVentaEstado?: EstadoVenta | null
+  siigoVentaSaldo?: number | null
+  /** Notas crédito de la factura, p. ej. "NC-1-25". */
+  siigoNotas?: string | null
   /** Por qué falló el último envío a Siigo. */
   siigoError: string | null
   etapa: Etapa

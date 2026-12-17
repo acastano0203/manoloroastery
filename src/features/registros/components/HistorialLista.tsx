@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
+import { Button } from '../../../components/ui/Button'
 import { buttonClass } from '../../../components/ui/buttonClass'
 import { Icon } from '../../../components/ui/Icon'
 import { cx } from '../../../lib/cx'
 import { fecha, hoyISO, money } from '../../../lib/format'
 import { useFacturasSiigo, type EstadoFactura } from '../hooks/useFacturasSiigo'
 import type { Registro } from '../types'
-import { calcularCobro } from '../utils'
+import { calcularCobro, cobroVigente, facturaAnulada } from '../utils'
+import { EliminarEnviado } from './EliminarEnviado'
 
 interface Props {
   grupos: Array<[string, Registro[]]>
@@ -19,24 +21,45 @@ function dia(iso: string) {
   return fecha(iso, true)
 }
 
-const totalDia = (lista: Registro[]) => money(lista.reduce((s, r) => s + calcularCobro(r, r.precios).total, 0))
+const totalDia = (lista: Registro[]) => money(lista.reduce((s, r) => s + cobroVigente(r), 0))
 
-/** Factura de Siigo del lote: su número, «Pendiente de factura» o si aún se consulta. */
-function Factura({ e }: { e: EstadoFactura }) {
+/** Factura de Siigo del lote: su número (tachado si se anuló) y la nota crédito, «Pendiente de factura» o si aún se consulta. */
+function Factura({ e, usd }: { e: EstadoFactura; usd?: boolean }) {
   if (e.tipo === 'sin_cotizacion') return <span className="text-pizarra-suave">—</span>
   if (e.tipo === 'consultando') return <span className="text-pizarra-suave">Consultando…</span>
   if (e.tipo === 'sin_consultar') return <span className="text-pizarra-suave" title={e.error}>No se pudo consultar</span>
-  return (
-    <span className={cx('whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold',
-      e.tipo === 'facturado' ? 'bg-verde-menta text-verde-botella' : 'bg-amber-100 text-amber-800')}>
-      {e.tipo === 'facturado' ? e.nombre : 'Pendiente de factura'}
-    </span>
-  )
+  const pastilla = 'whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold'
+  if (e.tipo === 'pendiente') return <span className={cx(pastilla, 'bg-amber-100 text-amber-800')}>Pendiente de factura</span>
+  if (e.estado === 'Anulada') {
+    return (
+      <span className="inline-flex flex-col items-start gap-1">
+        <span className={cx(pastilla, 'bg-red-100 text-red-800')}>Anulada · queda en $ 0</span>
+        <span className="text-[13px] text-pizarra-suave"><s>{e.nombre}</s>{e.notas && ` · ${e.notas}`}</span>
+      </span>
+    )
+  }
+  if (e.estado === 'Parcial') {
+    // En dólares no se dice cuánto queda: el saldo viene en la moneda de la factura.
+    const detalle = [e.saldo !== undefined && !usd && `Queda en ${money(e.saldo)}`, e.notas].filter(Boolean).join(' · ')
+    return (
+      <span className="inline-flex flex-col items-start gap-1">
+        <span className={cx(pastilla, 'bg-amber-100 text-amber-800')}>{e.nombre} · nota crédito parcial</span>
+        <span className="text-[13px] text-pizarra-suave">{detalle}</span>
+      </span>
+    )
+  }
+  return <span className={cx(pastilla, 'bg-verde-menta text-verde-botella')}>{e.nombre}</span>
+}
+
+/** Total del lote; si su factura se anuló, tachado y en 0. */
+function Total({ r, texto }: { r: Registro; texto: string }) {
+  if (!facturaAnulada(r)) return <>{texto}</>
+  return <><s className="font-normal text-pizarra-suave">{texto}</s> $ 0</>
 }
 
 /** Lotes enviados agrupados por día: tabla en escritorio, tarjetas en celular. Muestra si ya se facturó en Siigo. */
 export function HistorialLista({ grupos, vacioTxt }: Props) {
-  const factura = useFacturasSiigo(grupos.flatMap(([, lista]) => lista))
+  const { factura, actualizar, cargando, error, hay } = useFacturasSiigo(grupos.flatMap(([, lista]) => lista))
 
   if (!grupos.length) {
     return <div className="rounded-xl border border-dashed border-linea-oscuro px-4 py-8 text-center text-pizarra-suave">{vacioTxt}</div>
@@ -44,6 +67,14 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
 
   return (
     <>
+      {hay && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" onClick={actualizar} disabled={cargando}>
+            {cargando ? 'Consultando Siigo…' : 'Actualizar facturas'}
+          </Button>
+          {error && <span role="alert" className="text-[14px] text-amber-800">No se pudo consultar Siigo: {error}</span>}
+        </div>
+      )}
       <div className="hidden overflow-x-auto rounded-xl border border-linea bg-white md:block">
         <table className="w-full border-collapse text-left tabular-nums">
           <thead>
@@ -69,15 +100,15 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                 const c = calcularCobro(r, r.precios)
                 return (
                   <tr key={r.id} className="border-t border-linea hover:bg-rocio-claro/60">
-                    <td className="px-4 py-3 text-sm font-semibold text-pizarra-suave">{r.codigo}</td>
+                    <td className="min-w-[88px] px-4 py-3 text-sm font-semibold text-pizarra-suave">{r.codigo}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-pizarra">{r.siigoFactura ?? '—'}</td>
-                    <td className="px-4 py-3 text-sm"><Factura e={factura(r)} /></td>
+                    <td className="px-4 py-3 text-sm"><Factura e={factura(r)} usd={r.moneda === 'USD'} /></td>
                     <td className="px-4 py-3">
                       <Link to={`/registros/${r.id}`} className="font-semibold text-bosque underline decoration-verde-salvia underline-offset-[3px]">{r.cliente}</Link>
                       {r.almacenamiento && <span className="ml-2 rounded-full bg-verde-menta px-2 py-0.5 text-xs font-semibold text-verde-botella">Almacenado</span>}
                     </td>
-                    <td className="px-4 py-3 text-right">{c.librasTxt}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{c.totalTxt}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">{c.librasTxt}</td>
+                    <td className="px-4 py-3 text-right font-semibold"><Total r={r} texto={c.totalTxt} /></td>
                     <td className="px-4 py-3 text-pizarra">{r.pago ?? '—'}</td>
                     <td className="px-4 py-2">
                       <div className="flex justify-end gap-2">
@@ -85,6 +116,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                           <Icon name="compartir" size={18} />
                           Remisión
                         </Link>
+                        <EliminarEnviado r={r} compacto />
                       </div>
                     </td>
                   </tr>
@@ -108,18 +140,21 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                   <Link to={`/registros/${r.id}`} className="flex w-full flex-col gap-0.5 text-bosque no-underline">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 text-[17px] font-semibold [overflow-wrap:anywhere]">{r.cliente}</span>
-                      <span className="whitespace-nowrap text-[17px] font-bold tabular-nums">{c.totalTxt}</span>
+                      <span className="whitespace-nowrap text-[17px] font-bold tabular-nums"><Total r={r} texto={c.totalTxt} /></span>
                     </span>
                     <span className="text-[15px] text-pizarra-suave tabular-nums">
                       {r.codigo}{r.siigoFactura && ` · Cotización ${r.siigoFactura}`} · {c.librasTxt} · {r.pago ?? 'Sin dato'}{r.almacenamiento && ' · Almacenado'}
                     </span>
                   </Link>
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <Factura e={factura(r)} />
-                    <Link to={`/registros/${r.id}/remision`} className={buttonClass('outline', 'md')}>
-                      <Icon name="compartir" size={18} />
-                      Remisión
-                    </Link>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <Factura e={factura(r)} usd={r.moneda === 'USD'} />
+                    <span className="ml-auto flex shrink-0 gap-2">
+                      <Link to={`/registros/${r.id}/remision`} className={buttonClass('outline', 'md')}>
+                        <Icon name="compartir" size={18} />
+                        Remisión
+                      </Link>
+                      <EliminarEnviado r={r} compacto size="md" />
+                    </span>
                   </div>
                 </div>
               )
