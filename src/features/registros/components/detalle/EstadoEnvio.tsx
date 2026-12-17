@@ -4,6 +4,7 @@ import { buttonClass } from '../../../../components/ui/buttonClass'
 import { Icon } from '../../../../components/ui/Icon'
 import { cx } from '../../../../lib/cx'
 import { usePermisos } from '../../../admin/hooks/usePermisos'
+import { VerFactura } from '../VerFactura'
 import { useRegistros } from '../../hooks/useRegistros'
 import type { Estado, Registro } from '../../types'
 
@@ -27,6 +28,9 @@ function texto(r: Registro) {
       ? `Se reabrió: al enviar se actualiza la cotización ${r.siigoFactura} en Siigo.`
       : 'Falta enviar la cotización a Siigo. Después se comparte la remisión.'
   }
+  if (r.siigoVenta) {
+    return `Factura ${r.siigoVenta} en Siigo${r.siigoVentaEstado === 'Anulada' ? ', anulada: queda en $ 0' : ''}${r.siigoNotas ? ` (nota crédito ${r.siigoNotas})` : ''}. Ya puedes compartir la remisión con el cliente.`
+  }
   return `${r.siigoFactura ? `Cotización ${r.siigoFactura} en Siigo, lista para que contabilidad la facture. ` : ''}Ya puedes compartir la remisión con el cliente.`
 }
 
@@ -48,6 +52,9 @@ export function EstadoEnvio({ r }: { r: Registro }) {
           <Icon name="enviar" size={20} />
           {r.estado === 'Enviando' ? 'Enviando…' : r.estado === 'Error' ? 'Reenviar' : 'Enviar'}
         </Button>
+      )}
+      {r.estado === 'Enviado' && r.siigoVenta && (
+        <VerFactura loteId={r.id} factura={r.siigoVenta} notas={r.siigoNotas} size="lg" className="w-full sm:w-auto" />
       )}
       {r.estado === 'Enviado' && (
         <Link to={`/registros/${r.id}/remision`} className={buttonClass('primary', 'lg', 'w-full font-bold sm:w-auto')}>

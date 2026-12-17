@@ -58,6 +58,12 @@ export async function consultarFacturasSiigo(loteIds: string[]): Promise<Record<
   return r.facturas ?? {}
 }
 
+/** PDF de la factura de Siigo del lote o, con `nota` (p. ej. "NC-1-25"), el de esa nota crédito. */
+export async function pdfDeSiigo(loteId: string, nota?: string): Promise<Blob> {
+  const { base64 } = await llamar<{ base64: string }>({ accion: 'pdf', loteId, nota })
+  return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'application/pdf' })
+}
+
 interface ItemCatalogo { id?: number; code?: string; name?: string; active?: boolean; stock_control?: boolean }
 type ListaCatalogo = { datos: ItemCatalogo[]; error?: string }
 export interface CatalogoSiigo {

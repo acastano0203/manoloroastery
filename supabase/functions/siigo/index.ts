@@ -8,6 +8,7 @@
 //   accion "facturas"   → si la cotización de cada lote ya se facturó: la última factura del cliente creada después
 //                         de enviar la cotización (Siigo no enlaza la factura con la cotización). Se anota en el lote.
 //                         También dice si se anuló o si una nota crédito la dejó en 0 (o le quitó una parte).
+//   accion "pdf"        → PDF (base64) de la factura anotada en el lote, o de una de sus notas crédito.
 // Variables de entorno (secretos de Supabase; en local, supabase/functions/.env — ver .env.example):
 //   SIIGO_API_URL, SIIGO_PARTNER_ID, SIIGO_USUARIO y SIIGO_LLAVE. Los ids de la cotización (comprobante, vendedor,
 //   productos, impuestos de IVA) y los datos para crear clientes están en public.configuracion: se editan en
@@ -17,7 +18,7 @@
 // Desplegar: npx supabase functions deploy siigo
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, productosParaBolsas, situacionFactura, tarifaBolsa,
+  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, notasDeFactura, productosParaBolsas, situacionFactura, tarifaBolsa,
   type AjustesSiigo, type ClienteSiigoApi, type EstadoVenta, type FacturaSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type NotaCreditoSiigoApi, type ProductoSiigoApi,
 } from '../_shared/siigoVenta.ts'
 
@@ -396,6 +397,34 @@ async function facturaPorId(siigo: Siigo, id: string): Promise<FacturaSiigoApi |
   }
 }
 
+/**
+ * PDF de la factura del lote o, con `nota` (p. ej. "NC-1-25"), el de esa nota crédito. Solo los de la factura anotada en
+ * el lote: no se aceptan ids sueltos, para que nadie abra facturas que no son de la torrefacción.
+ */
+async function pdf(admin: SupabaseClient, siigo: Siigo, loteId?: string, nota?: string) {
+  if (!loteId) throw new Aviso('Falta el lote.')
+  const { data: l, error } = await admin.from('lotes').select('siigo_venta_id').eq('id', loteId).maybeSingle()
+  if (error) throw new Aviso('No se pudo leer el lote.')
+  if (!l?.siigo_venta_id) throw new Aviso('Este lote todavía no tiene factura. Pulsa «Actualizar facturas» en Registros.')
+  let ruta = `/v1/invoices/${l.siigo_venta_id}/pdf`
+  if (nota) {
+    const f = await facturaPorId(siigo, l.siigo_venta_id)
+    if (!f) throw new Aviso('La factura ya no existe en Siigo.')
+    // Sin fecha de la factura, desde el principio: la nota puede ser de cualquier día.
+    const n = notasDeFactura(f, await notasCredito(siigo, (f.metadata?.created ?? '2020-01-01').slice(0, 10))).find((x) => x.name === nota)
+    if (!n) throw new Aviso(`No se encontró la nota crédito ${nota} en Siigo.`)
+    ruta = `/v1/credit-notes/${n.id}/pdf`
+  }
+  try {
+    const r = await siigo<{ base64?: string }>('GET', ruta)
+    if (!r.base64) throw new Aviso('Siigo no devolvió el PDF. Intenta de nuevo en unos minutos.')
+    return { base64: r.base64 }
+  } catch (e) {
+    if (e instanceof Aviso && e.status === 404) throw new Aviso('El documento ya no existe en Siigo.')
+    throw e
+  }
+}
+
 async function anotar(admin: SupabaseClient, loteId: string, cambios: Record<string, unknown>) {
   const { error } = await admin.from('lotes').update(cambios).eq('id', loteId)
   if (error) console.error('No se pudo anotar la factura en el lote:', error.message)
@@ -414,7 +443,7 @@ async function catalogo(siigo: Siigo) {
 
 // ---------- entrada ----------
 
-interface Pedido { accion?: 'probar' | 'enviar' | 'productos' | 'catalogo' | 'clientes' | 'facturas'; loteId?: string; loteIds?: string[] }
+interface Pedido { accion?: 'probar' | 'enviar' | 'productos' | 'catalogo' | 'clientes' | 'facturas' | 'pdf'; loteId?: string; nota?: string; loteIds?: string[] }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -437,7 +466,7 @@ Deno.serve(async (req) => {
   // o edita lotes; las facturas, del historial; probar y el catálogo, de configuración. Basta con uno de la lista.
   const permisos = pedido.accion === 'enviar' || pedido.accion === 'productos' ? ['tablero']
     : pedido.accion === 'clientes' ? ['nuevo_lote', 'tablero']
-    : pedido.accion === 'facturas' ? ['historial', 'tablero'] : ['configuracion']
+    : pedido.accion === 'facturas' || pedido.accion === 'pdf' ? ['historial', 'tablero'] : ['configuracion']
   let puede = false
   for (const p of permisos) {
     const { data, error: errPermiso } = await comoUsuario.rpc('tiene_permiso', { p })
@@ -465,6 +494,7 @@ Deno.serve(async (req) => {
     if (pedido.accion === 'catalogo') return responder(200, await catalogo(siigo))
     if (pedido.accion === 'clientes') return responder(200, await clientes(siigo))
     if (pedido.accion === 'facturas') return responder(200, await facturas(admin, siigo, Array.isArray(pedido.loteIds) ? pedido.loteIds : []))
+    if (pedido.accion === 'pdf') return responder(200, await pdf(admin, siigo, pedido.loteId, pedido.nota))
     if (pedido.accion === 'enviar') {
       if (!pedido.loteId) throw new Aviso('Falta el lote.')
       try {

@@ -12,7 +12,8 @@ vi.mock('../../admin/hooks/usePermisos', () => ({ usePermisos: () => ({ puede: (
 vi.mock('../hooks/useRegistros', () => ({ useRegistros: () => ctx }))
 // Siigo: el lote 101 ya se facturó; los demás, pendientes.
 const consultar = vi.fn(async (ids: string[]): Promise<Record<string, object | null>> => Object.fromEntries(ids.map((id) => [id, id === 'id-101' ? { id: 'f1', nombre: 'FV-1-3151' } : null])))
-vi.mock('../../configuracion/services/siigoService', () => ({ consultarFacturasSiigo: (ids: string[]) => consultar(ids) }))
+const pedirPdf = vi.fn(async (..._a: unknown[]) => new Blob(['%PDF']))
+vi.mock('../../configuracion/services/siigoService', () => ({ consultarFacturasSiigo: (ids: string[]) => consultar(ids), pdfDeSiigo: (...a: unknown[]) => pedirPdf(...a) }))
 
 const lote = (i: number): Registro => ({
   id: `id-${i}`, codigo: `L-${String(i).padStart(4, '0')}`, cliente: `Cliente ${i}`, fecha: hoyISO(), etapa: 'Entregado', estado: 'Enviado',
@@ -72,6 +73,26 @@ describe('Historial', () => {
     expect(screen.getAllByText(/Queda en \$ 4\.000 · NC-1-8/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar facturas' }))
     await waitFor(() => expect(consultar).toHaveBeenCalledTimes(2))
+  })
+
+  it('abre el PDF de la factura y el de su nota crédito; sin factura no hay botón', async () => {
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
+    ctx.registros = [{ ...lote(401), siigoVenta: 'FV-2-50', siigoVentaEstado: 'Anulada', siigoNotas: 'NC-1-7' }, lote(402)]
+    consultar.mockResolvedValueOnce({ 'id-401': { id: 'b', nombre: 'FV-2-50', estado: 'Anulada', saldo: 0, notas: 'NC-1-7' }, 'id-402': null })
+    dibujar()
+    await screen.findAllByText('Pendiente de factura')
+    // Tabla y tarjeta: uno en cada una, solo del lote facturado.
+    const botones = screen.getAllByRole('button', { name: 'Ver factura' })
+    expect(botones).toHaveLength(2)
+    fireEvent.click(botones[0])
+    expect((await screen.findByRole('link', { name: 'Descargar' })).getAttribute('download')).toBe('FV-2-50.pdf')
+    expect(pedirPdf).toHaveBeenLastCalledWith('id-401', undefined)
+    pedirPdf.mockRejectedValueOnce(new Error('Siigo no respondió a tiempo.'))
+    fireEvent.click(screen.getByRole('button', { name: 'Nota crédito NC-1-7' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Siigo no respondió')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect((await screen.findByRole('link', { name: 'Descargar' })).getAttribute('download')).toBe('NC-1-7.pdf')
+    expect(pedirPdf).toHaveBeenLastCalledWith('id-401', 'NC-1-7')
   })
 
   it('solo quien administra elimina un lote enviado, y con confirmación', async () => {

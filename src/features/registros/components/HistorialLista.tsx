@@ -8,6 +8,7 @@ import { useFacturasSiigo, type EstadoFactura } from '../hooks/useFacturasSiigo'
 import type { Registro } from '../types'
 import { calcularCobro, cobroVigente, facturaAnulada } from '../utils'
 import { EliminarLote } from './EliminarLote'
+import { VerFactura } from './VerFactura'
 
 interface Props {
   grupos: Array<[string, Registro[]]>
@@ -51,10 +52,15 @@ function Factura({ e, usd }: { e: EstadoFactura; usd?: boolean }) {
   return <span className={cx(pastilla, 'bg-verde-menta text-verde-botella')}>{e.nombre}</span>
 }
 
+/** «Ver factura», si el lote ya tiene una. */
+function BotonFactura({ r, e }: { r: Registro; e: EstadoFactura }) {
+  return e.tipo === 'facturado' ? <VerFactura loteId={r.id} factura={e.nombre} notas={e.notas} variant="link" /> : null
+}
+
 /** Total del lote; si su factura se anuló, tachado y en 0. */
 function Total({ r, texto }: { r: Registro; texto: string }) {
-  if (!facturaAnulada(r)) return <>{texto}</>
-  return <><s className="font-normal text-pizarra-suave">{texto}</s> $ 0</>
+  if (!facturaAnulada(r)) return <span className="whitespace-nowrap">{texto}</span>
+  return <><s className="whitespace-nowrap font-normal text-pizarra-suave">{texto}</s> <span className="whitespace-nowrap">$ 0</span></>
 }
 
 /** Lotes enviados agrupados por día: tabla en escritorio, tarjetas en celular. Muestra si ya se facturó en Siigo. */
@@ -75,7 +81,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
           {error && <span role="alert" className="text-[14px] text-amber-800">No se pudo consultar Siigo: {error}</span>}
         </div>
       )}
-      <div className="hidden overflow-x-auto rounded-xl border border-linea bg-white md:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-linea bg-white md:block">
         <table className="w-full border-collapse text-left tabular-nums">
           <thead>
             <tr className="bg-rocio-claro text-sm text-pizarra">
@@ -102,7 +108,12 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                   <tr key={r.id} className="border-t border-linea hover:bg-rocio-claro/60">
                     <td className="min-w-[88px] px-4 py-3 text-sm font-semibold text-pizarra-suave">{r.codigo}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-pizarra">{r.siigoFactura ?? '—'}</td>
-                    <td className="px-4 py-3 text-sm"><Factura e={factura(r)} usd={r.moneda === 'USD'} /></td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className="flex flex-col items-start">
+                        <Factura e={factura(r)} usd={r.moneda === 'USD'} />
+                        <BotonFactura r={r} e={factura(r)} />
+                      </span>
+                    </td>
                     <td className="px-4 py-3">
                       <Link to={`/registros/${r.id}`} className="font-semibold text-bosque underline decoration-verde-salvia underline-offset-[3px]">{r.cliente}</Link>
                       {r.almacenamiento && <span className="ml-2 rounded-full bg-verde-menta px-2 py-0.5 text-xs font-semibold text-verde-botella">Almacenado</span>}
@@ -147,7 +158,10 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                     </span>
                   </Link>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <Factura e={factura(r)} usd={r.moneda === 'USD'} />
+                    <span className="flex flex-col items-start">
+                      <Factura e={factura(r)} usd={r.moneda === 'USD'} />
+                      <BotonFactura r={r} e={factura(r)} />
+                    </span>
                     <span className="ml-auto flex shrink-0 gap-2">
                       <Link to={`/registros/${r.id}/remision`} className={buttonClass('outline', 'md')}>
                         <Icon name="compartir" size={18} />
