@@ -34,7 +34,11 @@ export function useFacturasSiigo(lotes: readonly Registro[]) {
     setCargando(new Set(faltan))
     setError(null)
     consultarFacturasSiigo(faltan)
-      .then((r) => { for (const id of faltan) consultados.set(id, { factura: r[id] ?? null, at: Date.now() }) })
+      .then((r) => {
+        for (const id of faltan) consultados.set(id, { factura: r[id] ?? null, at: Date.now() })
+        // Una función vieja no dice el estado: que se note, en vez de mostrar como vigente una factura anulada.
+        if (vigente && faltan.some((id) => r[id] && !r[id].estado)) setError('la función "siigo" publicada en Supabase es una versión anterior y no revisa las notas crédito.')
+      })
       .catch((e) => { if (vigente) setError(mensajeError(e)) })
       .finally(() => { if (vigente) setCargando(new Set()) })
     return () => { vigente = false }

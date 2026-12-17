@@ -187,6 +187,9 @@ describe('situacionFactura', () => {
     expect(situacionFactura(f, [nota(119000)])).toEqual({ estado: 'Anulada', saldo: 0, notas: ['NC-1-5'] })
     expect(situacionFactura(f, [nota(100000), nota(18999.8, { name: 'NC-1-6' })])).toEqual({ estado: 'Anulada', saldo: 0, notas: ['NC-1-5', 'NC-1-6'] })
   })
+  it('reconoce la nota por el número de la factura si no trae su id', () => {
+    expect(situacionFactura(f, [nota(119000, { invoice: { name: 'FV-2-20' } })]).estado).toBe('Anulada')
+  })
   it('una nota por una parte dice cuánto queda', () => {
     expect(situacionFactura(f, [nota(19000)])).toEqual({ estado: 'Parcial', saldo: 100000, notas: ['NC-1-5'] })
   })

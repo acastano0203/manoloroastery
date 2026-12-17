@@ -520,7 +520,8 @@ export interface SituacionVenta { estado: EstadoVenta; saldo: number; notas: str
 /** Cómo quedó una factura: anulada en Siigo, o con notas crédito que la dejan en 0 o le quitan una parte. */
 export function situacionFactura(f: FacturaSiigoApi, todas: readonly NotaCreditoSiigoApi[]): SituacionVenta {
   // Una nota que rechazó la DIAN no tiene efecto.
-  const notas = todas.filter((n) => n.invoice?.id === f.id && n.stamp?.status !== 'Rejected')
+  const notas = todas.filter((n) => n.stamp?.status !== 'Rejected'
+    && (n.invoice?.id === f.id || (!!f.name && n.invoice?.name === f.name)))
   const nombres = notas.map((n) => n.name ?? '').filter(Boolean)
   const total = Number(f.total) || 0
   const saldo = Math.round((total - notas.reduce((s, n) => s + (Number(n.total) || 0), 0)) * 100) / 100
