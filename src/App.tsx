@@ -10,9 +10,11 @@ import { AdministracionPage } from './pages/AdministracionPage'
 import { ConfiguracionPage } from './pages/ConfiguracionPage'
 import { DetalleRegistroPage } from './pages/DetalleRegistroPage'
 import { LoginPage } from './pages/LoginPage'
+import { NuevaClavePage } from './pages/NuevaClavePage'
 import { NuevoRegistroPage } from './pages/NuevoRegistroPage'
 import { PedidosPage } from './pages/PedidosPage'
 import { PedirPage } from './pages/PedirPage'
+import { RecuperarPage } from './pages/RecuperarPage'
 import { RegistrosPage } from './pages/RegistrosPage'
 import { RemisionPage } from './pages/RemisionPage'
 import { ReportesPage } from './pages/ReportesPage'
@@ -26,6 +28,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/recuperar" element={<RecuperarPage />} />
+          <Route path="/nueva-clave" element={<NuevaClavePage />} />
           <Route path="/pedir" element={<PedirPage />} />
           <Route
             element={

@@ -27,6 +27,9 @@ Stack: Vite + React + TypeScript, Tailwind CSS v4, React Router, Supabase (base 
    ```bash
    npx supabase functions deploy crear-usuario
    ```
+   Para que funcione **¿Olvidaste tu contraseña?**, en Supabase › Authentication:
+   - **URL Configuration**: *Site URL* = la dirección publicada de la app; en *Redirect URLs* agrega `https://<tu-dominio>/nueva-clave` y `http://localhost:5173/nueva-clave`.
+   - **Emails › SMTP Settings**: configura un SMTP propio (Resend, Brevo, Gmail…). El correo de prueba de Supabase solo llega a miembros de la organización y envía muy pocos por hora.
 5. Regenera los tipos (opcional, `src/types/database.ts` ya está escrito a mano según la migración):
    ```bash
    npx supabase gen types typescript --project-id <id-del-proyecto> > src/types/database.ts

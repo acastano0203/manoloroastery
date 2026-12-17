@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
+import { buttonClass } from '../../../components/ui/buttonClass'
 import { Field } from '../../../components/ui/Field'
 import { TextInput } from '../../../components/ui/TextInput'
 import { useAuth } from '../hooks/useAuth'
@@ -42,6 +43,7 @@ export function LoginForm() {
       <Button type="submit" size="xxl" disabled={enviando} className="font-bold">
         {enviando ? 'Entrando…' : 'Entrar'}
       </Button>
+      <Link to="/recuperar" className={buttonClass('link')}>¿Olvidaste tu contraseña?</Link>
     </form>
   )
 }
