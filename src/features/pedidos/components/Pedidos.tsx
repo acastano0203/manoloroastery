@@ -116,7 +116,7 @@ export function Pedidos() {
 
       {elegido && (
         <DetallePedido p={elegido} ahora={ahora} siigo={enSiigo(elegido.celular)} ocupado={enCurso.has(elegido.id)}
-          onCerrar={cerrar} onEstado={(e) => cambiarEstado(elegido.id, e)} onEliminar={() => eliminar(elegido.id)}
+          onCerrar={cerrar} onEstado={(e) => void cambiarEstado(elegido.id, e)} onEliminar={() => eliminar(elegido.id)}
           onEditar={(e) => editar(elegido.id, e)} />
       )}
     </main>
@@ -141,7 +141,7 @@ function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: 
       <button type="button" onClick={onAbrir} aria-haspopup="dialog"
         className={cx('group relative flex min-h-[160px] w-full flex-col gap-1.5 overflow-hidden rounded-[16px] border bg-white p-3.5 pt-4 text-left text-bosque shadow-sm',
           'transition duration-200 ease-out hover:border-esmeralda hover:shadow-lg focus-visible:border-esmeralda motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
-          'min-[420px]:aspect-square',
+          'min-[420px]:min-h-[230px]',
           pendiente ? 'border-linea' : 'border-linea bg-rocio/60 opacity-80 hover:opacity-100')}>
         <span className={cx('absolute inset-x-0 top-0 h-1.5', pendiente ? 'bg-amber-400' : 'bg-esmeralda')} aria-hidden="true" />
         <span className="flex items-center justify-between gap-2">
@@ -172,6 +172,12 @@ function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: 
           {p.items.length > 0 && <span className="font-display text-xl font-bold tabular-nums text-esmeralda-oscuro">{money(total)}</span>}
           <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-pizarra-suave">
             <ParaCuandoChip p={p} />
+            {p.factura === 'Electrónica' && (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rocio-claro px-2.5 py-0.5 font-semibold text-bosque">
+                <Icon name="nota" size={14} />
+                F. electrónica
+              </span>
+            )}
             <span className="inline-flex items-center gap-1" title={fechaHora(p.creadoAt)}>
               <Icon name="reloj" size={13} />
               {haceCuanto(p.creadoAt, ahora)}

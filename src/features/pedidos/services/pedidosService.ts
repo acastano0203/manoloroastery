@@ -1,6 +1,6 @@
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
-import type { AvisosWhatsapp, EdicionPedido, EstadoPedido, NuevoPedido, Pedido } from '../types'
+import type { AvisosWhatsapp, DatosCobro, EdicionPedido, EstadoPedido, ItemPedido, NuevoPedido, Pedido, ProductoCatalogo } from '../types'
 import { armarDetalle, celularLimpio, leerItems, leerVariedades } from '../utils'
 
 type Fila = Database['public']['Tables']['pedidos']['Row']
@@ -17,7 +17,22 @@ const aPedido = (f: Fila): Pedido => ({
   entrega: f.entrega ?? '',
   estado: f.estado,
   despachadoAt: f.despachado_at,
+  correo: f.correo ?? '',
+  pago: f.pago ?? '',
+  factura: f.factura ?? 'Normal',
+  docTipo: f.doc_tipo ?? '',
+  docNum: f.doc_num ?? '',
+  razonSocial: f.razon_social ?? '',
+  remisionEnviadaAt: f.remision_enviada_at ?? null,
   creadoAt: f.created_at,
+})
+
+const cobroRpc = (c: DatosCobro) => ({
+  correo: c.correo.trim(), pago: c.pago, factura: c.factura, docTipo: c.docTipo, docNum: c.docNum.trim(), razonSocial: c.razonSocial.trim(),
+})
+const itemRpc = (i: ItemPedido) => ({
+  tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, variedad: i.variedad ?? null, proceso: i.proceso ?? null,
+  producto: i.producto ?? null, cantidad: i.cantidad,
 })
 
 /** Lo usa el cliente, sin sesión. Devuelve el código del pedido (P-0012). */
@@ -27,9 +42,10 @@ export async function crearPedido(p: NuevoPedido): Promise<string> {
     p_celular: celularLimpio(p.celular),
     p_detalle: armarDetalle(p),
     p_para_cuando: p.paraCuando || null,
-    p_items: p.items.map((i) => ({ tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, variedad: i.variedad ?? null, proceso: i.proceso ?? null, cantidad: i.cantidad })),
+    p_items: p.items.map(itemRpc),
     p_notas: p.detalle.trim(),
     p_entrega: p.entrega.trim(),
+    p_cobro: cobroRpc(p),
   })
   if (error) throw error
   return data
@@ -67,17 +83,35 @@ export async function editarPedido(id: string, e: EdicionPedido): Promise<void> 
     p_celular: celularLimpio(e.celular),
     p_detalle: armarDetalle({ items: e.items, detalle: e.notas }),
     p_para_cuando: e.paraCuando || null,
-    p_items: e.items.map((i) => ({
-      tipo: i.tipo, gramos: i.gramos, presentacion: i.presentacion, variedad: i.variedad ?? null, proceso: i.proceso ?? null, cantidad: i.cantidad, precio: i.precio,
-    })),
+    p_items: e.items.map((i) => ({ ...itemRpc(i), precio: i.precio })),
     p_notas: e.notas.trim(),
     p_entrega: e.entrega.trim(),
+    p_cobro: cobroRpc(e),
   })
   if (error) throw error
 }
 
 export async function eliminarPedido(id: string): Promise<void> {
   const { error } = await supabase.from('pedidos').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ---------- vitrina ----------
+
+/** Los cafés de la vitrina. El cliente solo recibe los que están a la venta; Configuración pide todos. */
+export async function listarCatalogo(todos = false): Promise<ProductoCatalogo[]> {
+  let consulta = supabase.from('productos_catalogo').select('*').order('orden')
+  if (!todos) consulta = consulta.eq('activo', true)
+  const { data, error } = await consulta
+  if (error) throw error
+  return data.map((f) => ({
+    slug: f.slug, nombre: f.nombre, categoria: f.categoria, descripcion: f.descripcion, notas: f.notas, imagen: f.imagen,
+    precios: (f.precios ?? {}) as Record<string, number>, activo: f.activo,
+  }))
+}
+
+export async function guardarProductoCatalogo(p: Pick<ProductoCatalogo, 'slug' | 'precios' | 'activo'>): Promise<void> {
+  const { error } = await supabase.from('productos_catalogo').update({ precios: p.precios, activo: p.activo }).eq('slug', p.slug)
   if (error) throw error
 }
 

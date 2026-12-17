@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { CelularInput } from '../../../components/ui/CelularInput'
@@ -7,35 +7,56 @@ import { Icon } from '../../../components/ui/Icon'
 import { FieldError } from '../../../components/ui/FieldError'
 import { TextInput } from '../../../components/ui/TextInput'
 import { mensajeError } from '../../../lib/errores'
-import { hoyISO } from '../../../lib/format'
-import { crearPedido, obtenerOpcionesPedido } from '../services/pedidosService'
-import type { NuevoPedido } from '../types'
-import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, validarPedido, type ErroresPedido } from '../utils'
-import { ListaItems, ProductosPedido } from './ProductosPedido'
+import { hoyISO, money } from '../../../lib/format'
+import { crearPedido, listarCatalogo, obtenerOpcionesPedido } from '../services/pedidosService'
+import type { ItemPedido, NuevoPedido, ProductoCatalogo } from '../types'
+import {
+  COBRO_VACIO, DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, mismoItem, precioVitrina, totalPedido, validarPedido, type ErroresPedido,
+} from '../utils'
+import { Carrito } from './Carrito'
+import { DatosCobroCampos } from './DatosCobroCampos'
+import { ProductosPedido } from './ProductosPedido'
+import { Vitrina } from './Vitrina'
 
 /** Formulario vacío: cada pedido empieza de cero (no se recuerda nada del anterior). */
-const vacio = (): NuevoPedido => ({ cliente: '', celular: '', entrega: '', items: [], detalle: '', paraCuando: hoyISO() })
+const vacio = (): NuevoPedido => ({ ...COBRO_VACIO, cliente: '', celular: '', entrega: '', items: [], detalle: '', paraCuando: hoyISO() })
 
 // Antes se guardaban nombre, celular y entrega en el navegador: se borra lo que haya quedado.
 const GUARDADO_ANTES = 'manolo-pedido-cliente'
 
-/** Formulario público: el cliente monta su pedido sin cuenta. */
+const MAX_LINEAS = 30
+
+/** Vitrina pública: el cliente elige sus cafés y deja su pedido, sin cuenta. */
 export function PedidoPublico() {
   const [form, setForm] = useState<NuevoPedido>(vacio)
   const [errores, setErrores] = useState<ErroresPedido>({})
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
-  const [codigo, setCodigo] = useState<string | null>(null)
+  const [enviado, setEnviado] = useState<string | null>(null)
+  const [otros, setOtros] = useState(false)
+  const cierre = useRef<HTMLFormElement>(null)
+  const [enCierre, setEnCierre] = useState(false)
 
+  const [catalogo, setCatalogo] = useState<ProductoCatalogo[] | null>(null)
+  const [errorCatalogo, setErrorCatalogo] = useState(false)
   // Variedades de Configuración (mientras llegan, o si falla, las de siempre).
   const [variedades, setVariedades] = useState<readonly string[]>(VARIEDADES_INICIALES)
 
   useEffect(() => {
     try { localStorage.removeItem(GUARDADO_ANTES) } catch { /* sin acceso al almacenamiento */ }
     let vivo = true
+    listarCatalogo().then((c) => { if (vivo) setCatalogo(c) }).catch(() => { if (vivo) setErrorCatalogo(true) })
     obtenerOpcionesPedido().then((o) => { if (vivo) setVariedades(o.variedades) }).catch(() => {})
     return () => { vivo = false }
   }, [])
+
+  // La barra de abajo (celular) se esconde cuando ya se está en la parte de finalizar.
+  useEffect(() => {
+    if (!cierre.current || typeof IntersectionObserver === 'undefined') return
+    const o = new IntersectionObserver(([e]) => setEnCierre(e.isIntersecting), { rootMargin: '0px 0px -25% 0px' })
+    o.observe(cierre.current)
+    return () => o.disconnect()
+  }, [enviado])
 
   const cambiar = (c: Partial<NuevoPedido>) => {
     setForm((f) => ({ ...f, ...c }))
@@ -48,16 +69,31 @@ export function PedidoPublico() {
     setError(null)
   }
 
+  function agregar(nuevo: ItemPedido) {
+    const ya = form.items.find((i) => mismoItem(i, nuevo))
+    if (!ya && form.items.length >= MAX_LINEAS) return setError(`Máximo ${MAX_LINEAS} productos distintos por pedido.`)
+    cambiar({ items: ya ? form.items.map((i) => (i === ya ? { ...i, cantidad: Math.min(999, i.cantidad + nuevo.cantidad) } : i)) : [...form.items, nuevo] })
+  }
+
   async function enviar(ev: FormEvent) {
     ev.preventDefault()
     const e = validarPedido(form)
     setErrores(e)
-    if (Object.keys(e).length) return
+    if (Object.keys(e).length) {
+      // Lleva al primer dato que falta.
+      setTimeout(() => {
+        const campo = cierre.current?.querySelector<HTMLElement>('[aria-invalid="true"], [id$="-error"]')
+        campo?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        if (campo instanceof HTMLInputElement) campo.focus({ preventScroll: true })
+      })
+      return
+    }
     setEnviando(true)
     try {
-      setCodigo(await crearPedido(form))
+      setEnviado(await crearPedido(form))
       setForm(vacio())
       setErrores({})
+      window.scrollTo({ top: 0 })
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -65,93 +101,156 @@ export function PedidoPublico() {
     }
   }
 
-  const nuevo = () => { setCodigo(null); setForm(vacio()); setErrores({}); setError(null); window.scrollTo({ top: 0 }) }
-  const tarjeta = 'rounded-[16px] border border-linea bg-white p-4 shadow-sm sm:p-6'
+  const nuevo = () => { setEnviado(null); setForm(vacio()); setErrores({}); setError(null); window.scrollTo({ top: 0 }) }
+  const irAlCierre = () => cierre.current?.scrollIntoView?.({ behavior: 'smooth' })
+
+  const unidades = form.items.reduce((s, i) => s + i.cantidad, 0)
+  const { total } = totalPedido(form.items.map((i) => ({ ...i, precio: precioVitrina(catalogo ?? [], i) })))
+  const ancho = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8'
+  const tarjeta = 'rounded-[18px] border border-linea bg-white p-4 shadow-sm sm:p-6'
 
   return (
-    <main className="min-h-screen bg-rocio px-3 py-6 text-bosque sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6">
-        <header className="flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
-          <img src="/logo.png" alt="Don Manolo" width={96} height={96}
-            className="h-20 w-20 shrink-0 rounded-full border-[3px] border-verde-olivo sm:h-24 sm:w-24" />
-          <div className="flex flex-col gap-1">
-            <h1 className="m-0 text-[26px] font-bold sm:text-[32px]">Haz tu pedido</h1>
-            <p className="m-0 text-[15px] text-pizarra sm:text-[16px]">Cuéntanos qué necesitas y te confirmamos por WhatsApp.</p>
-          </div>
-        </header>
+    <div className="min-h-screen bg-rocio text-bosque">
+      <header className="sticky top-0 z-20 border-b border-linea bg-white/95 backdrop-blur">
+        <div className={`${ancho} flex h-[68px] items-center justify-between gap-3`}>
+          <span className="flex items-center gap-2.5">
+            <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 rounded-full" />
+            <span className="font-display text-[19px] font-bold">Don Manolo</span>
+          </span>
+          {!enviado && (
+            <Button variant="secondary" size="sm" onClick={irAlCierre} aria-label={`Ver mi pedido, ${unidades} en total`}>
+              <Icon name="bolsa" size={20} />
+              Mi pedido
+              <span aria-live="polite" className="flex h-6 min-w-6 items-center justify-center rounded-full bg-esmeralda px-1.5 text-[13px] font-bold tabular-nums text-white">{unidades}</span>
+            </Button>
+          )}
+        </div>
+      </header>
 
-        {codigo ? (
+      {enviado ? (
+        <main className={`${ancho} py-10 sm:py-16`}>
           <section className={`${tarjeta} mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 text-center motion-safe:animate-aparecer`}>
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-esmeralda/15 text-esmeralda-oscuro">
               <Icon name="check" size={34} />
             </span>
-            <h2 className="m-0 text-2xl font-bold text-esmeralda-oscuro">¡Recibimos tu pedido!</h2>
+            <h1 className="m-0 text-2xl font-bold text-esmeralda-oscuro">¡Recibimos tu pedido!</h1>
             <p className="m-0 text-[17px]">
-              Tu número de pedido es <strong className="tabular-nums">{codigo}</strong>. Te escribimos al WhatsApp para confirmarlo.
+              Tu número de pedido es <strong className="tabular-nums">{enviado}</strong>. Te escribimos al WhatsApp para confirmarlo y coordinar el pago.
             </p>
             <Button variant="secondary" size="lg" onClick={nuevo}>Hacer otro pedido</Button>
           </section>
-        ) : (
-          <form noValidate onSubmit={enviar}
-            className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
-            {/* Izquierda: datos del cliente y el selector de productos. */}
-            <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
-              <section aria-labelledby="ped-datos" className={`${tarjeta} flex flex-col gap-4`}>
-                <h2 id="ped-datos" className="m-0 flex items-center gap-2 text-lg font-bold">
-                  <Icon name="usuario" size={20} className="text-esmeralda-oscuro" />
-                  Tus datos
-                </h2>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <Field label="Tu nombre" htmlFor="ped-nombre" error={errores.cliente}>
-                    <TextInput id="ped-nombre" autoComplete="name" maxLength={80} value={form.cliente} error={errores.cliente}
-                      onChange={(e) => cambiar({ cliente: e.target.value })} />
-                  </Field>
-                  <Field label="Tu celular (WhatsApp)" htmlFor="ped-celular" error={errores.celular}>
-                    <CelularInput id="ped-celular" value={form.celular} error={errores.celular} onChange={(v) => cambiar({ celular: v })} />
-                  </Field>
-                </div>
-              </section>
-
-              <section aria-labelledby="ped-productos" className={`${tarjeta} flex flex-col gap-4`}>
-                <h2 id="ped-productos" className="m-0 flex items-center gap-2 text-lg font-bold">
-                  <Icon name="cafe" size={20} className="text-esmeralda-oscuro" />
-                  Elige tus productos
-                </h2>
-                <ProductosPedido variedades={variedades} items={form.items} cambiar={(items) => cambiar({ items })} conLista={false} />
-              </section>
+        </main>
+      ) : (
+        <main>
+          <section className="bg-verde-botella text-white">
+            <div className="grid md:grid-cols-2">
+              <div className="flex flex-col justify-center gap-3 px-4 py-9 sm:px-6 sm:py-12 lg:py-16 lg:pl-[max(2rem,calc((100vw-1280px)/2+2rem))]">
+                <h1 className="m-0 max-w-[16ch] text-[34px] font-bold leading-[1.1] sm:text-[44px] lg:text-[52px]">Café de Pereira, listo para tu taza</h1>
+                <p className="m-0 max-w-[46ch] text-[17px] text-verde-menta">Elige tus cafés, en grano o molidos. Te confirmamos el pedido por WhatsApp.</p>
+              </div>
+              <img src="/catalogo/cerezas.webp" alt="Cerezas de café maduras" width={585} height={318} className="h-40 w-full object-cover sm:h-56 md:h-full md:max-h-[380px]" />
             </div>
+          </section>
 
-            {/* Derecha (abajo en celular y tablet): lo que lleva, entrega y enviar. Fija al bajar en pantallas grandes. */}
-            <aside className={`${tarjeta} flex min-w-0 flex-col gap-4 lg:sticky lg:top-6`}>
-              <ListaItems items={form.items} cambiar={(items) => cambiar({ items })} />
-              {errores.items && <FieldError id="ped-items-error">{errores.items}</FieldError>}
-              <div className="flex flex-col gap-4 border-t border-linea pt-4">
-                <Field label="¿Algo más? (opcional)" htmlFor="ped-detalle" hint="Otro café, el tipo de molienda o cualquier detalle.">
-                  <textarea id="ped-detalle" rows={3} maxLength={DETALLE_MAX} value={form.detalle}
-                    placeholder="Ej.: molido para prensa francesa"
-                    onChange={(e) => cambiar({ detalle: e.target.value })}
-                    className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-lg focus:border-esmeralda" />
-                </Field>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
-                  <Field label="¿Dónde lo entregamos? (opcional)" htmlFor="ped-entrega" hint="Dirección, barrio o sitio. Si lo recoges, déjalo vacío.">
-                    <TextInput id="ped-entrega" autoComplete="street-address" maxLength={ENTREGA_MAX} value={form.entrega}
-                      placeholder="Ej.: Cra 10 # 20-30, barrio Centro" onChange={(e) => cambiar({ entrega: e.target.value })} />
-                  </Field>
-                  <Field label="¿Para cuándo lo necesitas? (opcional)" htmlFor="ped-fecha" error={errores.paraCuando}>
-                    <TextInput id="ped-fecha" type="date" min={hoyISO()} value={form.paraCuando} error={errores.paraCuando}
-                      onChange={(e) => cambiar({ paraCuando: e.target.value })} />
-                  </Field>
+          <section aria-labelledby="ped-vitrina" className={`${ancho} flex flex-col gap-5 pb-8 pt-8 sm:pt-10`}>
+            <h2 id="ped-vitrina" className="m-0 text-[26px] font-bold sm:text-[30px]">Nuestros cafés</h2>
+            <Vitrina catalogo={catalogo} error={errorCatalogo} items={form.items} onAgregar={agregar} />
+
+            <div className={`${tarjeta} mt-2 flex flex-col gap-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-64">
+                  <h3 className="m-0 text-[19px] font-bold">Café en almendra, bolsas y otros tamaños</h3>
+                  <p className="m-0 mt-1 text-[15px] text-pizarra">Para tostadores, tiendas y pedidos grandes. Te cotizamos por WhatsApp.</p>
+                </div>
+                <Button variant="outline" aria-expanded={otros} onClick={() => setOtros((v) => !v)}>
+                  {otros ? 'Ocultar opciones' : 'Ver opciones'}
+                  <Icon name={otros ? 'menos' : 'abajo'} size={18} />
+                </Button>
+              </div>
+              {otros && (
+                <div className="motion-safe:animate-aparecer">
+                  <ProductosPedido variedades={variedades} items={form.items} cambiar={(items) => cambiar({ items })} conLista={false} inicial="Café en almendra" />
+                </div>
+              )}
+            </div>
+          </section>
+
+          <form ref={cierre} noValidate onSubmit={enviar} className="scroll-mt-[68px] border-t border-linea bg-panel">
+            <div className={`${ancho} flex flex-col gap-5 pb-28 pt-8 sm:pt-10 lg:pb-14`}>
+              <h2 className="m-0 text-[26px] font-bold sm:text-[30px]">Finaliza tu pedido</h2>
+              <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+                {/* En celular primero se ve lo que lleva; en pantallas grandes queda fijo a la derecha. */}
+                <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[88px] lg:order-2">
+                  <section aria-labelledby="ped-carrito" className={`${tarjeta} flex flex-col gap-4`}>
+                    <h3 id="ped-carrito" className="m-0 text-[19px] font-bold">Tu pedido</h3>
+                    <Carrito items={form.items} catalogo={catalogo ?? []} cambiar={(items) => cambiar({ items })} />
+                    {errores.items && <FieldError id="ped-items-error">{errores.items}</FieldError>}
+                  </section>
+                </aside>
+
+                <div className="flex min-w-0 flex-col gap-4 sm:gap-6 lg:order-1">
+                  <section aria-labelledby="ped-datos" className={`${tarjeta} flex flex-col gap-4`}>
+                    <h3 id="ped-datos" className="m-0 text-[19px] font-bold">Tus datos y la entrega</h3>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <Field label="Tu nombre" htmlFor="ped-nombre" error={errores.cliente}>
+                        <TextInput id="ped-nombre" autoComplete="name" maxLength={80} value={form.cliente} error={errores.cliente}
+                          onChange={(e) => cambiar({ cliente: e.target.value })} />
+                      </Field>
+                      <Field label="Tu celular (WhatsApp)" htmlFor="ped-celular" error={errores.celular}>
+                        <CelularInput id="ped-celular" value={form.celular} error={errores.celular} onChange={(v) => cambiar({ celular: v })} />
+                      </Field>
+                      <Field label="¿Dónde lo entregamos? (opcional)" htmlFor="ped-entrega" hint="Si lo recoges, déjalo vacío.">
+                        <TextInput id="ped-entrega" autoComplete="street-address" maxLength={ENTREGA_MAX} value={form.entrega}
+                          placeholder="Dirección, barrio o sitio" onChange={(e) => cambiar({ entrega: e.target.value })} />
+                      </Field>
+                      <Field label="¿Para cuándo lo necesitas? (opcional)" htmlFor="ped-fecha" error={errores.paraCuando}>
+                        <TextInput id="ped-fecha" type="date" min={hoyISO()} value={form.paraCuando} error={errores.paraCuando}
+                          onChange={(e) => cambiar({ paraCuando: e.target.value })} />
+                      </Field>
+                    </div>
+                    <Field label="¿Algo más? (opcional)" htmlFor="ped-detalle">
+                      <textarea id="ped-detalle" rows={2} maxLength={DETALLE_MAX} value={form.detalle}
+                        placeholder="Ej.: molido para prensa francesa"
+                        onChange={(e) => cambiar({ detalle: e.target.value })}
+                        className="rounded-[10px] border border-verde-salvia bg-white px-4 py-3 text-lg focus:border-esmeralda" />
+                    </Field>
+                  </section>
+
+                  <section aria-labelledby="ped-pago" className={`${tarjeta} flex flex-col gap-4`}>
+                    <h3 id="ped-pago" className="m-0 text-[19px] font-bold">Pago y factura</h3>
+                    <DatosCobroCampos id="ped" valor={form} errores={errores} cambiar={cambiar} />
+                  </section>
+
+                  {error && <Alert kind="error">{error}</Alert>}
+                  <Button type="submit" size="xxl" disabled={enviando} className="font-bold">
+                    <Icon name="enviar" size={22} />
+                    {enviando ? 'Enviando…' : 'Enviar pedido'}
+                  </Button>
                 </div>
               </div>
-              {error && <Alert kind="error">{error}</Alert>}
-              <Button type="submit" size="xxl" disabled={enviando} className="font-bold">
-                <Icon name="enviar" size={22} />
-                {enviando ? 'Enviando…' : 'Enviar pedido'}
-              </Button>
-            </aside>
+            </div>
           </form>
-        )}
-      </div>
-    </main>
+
+          {/* Celular y tablet: siempre a mano lo que lleva. */}
+          {unidades > 0 && !enCierre && (
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-white p-3 shadow-[0_-6px_20px_rgba(18,38,32,0.12)] motion-safe:animate-subir lg:hidden">
+              <Button size="xl" onClick={irAlCierre} className="w-full font-bold">
+                <span className="flex w-full items-center justify-between gap-3">
+                  <span>Finalizar pedido ({unidades})</span>
+                  <span className="tabular-nums">{total ? money(total) : 'Por cotizar'}</span>
+                </span>
+              </Button>
+            </div>
+          )}
+        </main>
+      )}
+
+      <footer className="border-t border-linea bg-white">
+        <div className={`${ancho} flex flex-col gap-1 py-6 text-[14px] text-pizarra-suave`}>
+          <span className="font-bold text-bosque">Café Don Manolo</span>
+          <span>Vda. El Estanquillo, Pereira, Risaralda · Tel. +57 6 3321831</span>
+        </div>
+      </footer>
+    </div>
   )
 }

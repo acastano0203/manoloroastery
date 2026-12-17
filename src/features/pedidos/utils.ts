@@ -1,5 +1,6 @@
 import { fecha, hoyISO, money, soloDigitos } from '../../lib/format'
-import type { EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido, Pedido, PreciosPedido, Proceso, Variedad } from './types'
+import { nombreItem, tamanoTxt, unidadTxt } from '../../../supabase/functions/_shared/pedidoItems'
+import type { DatosCobro, EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido, Pedido, PagoPedido, PreciosPedido, Proceso, ProductoCatalogo, Variedad } from './types'
 
 export const DETALLE_MAX = 1000
 export const ENTREGA_MAX = 200
@@ -20,28 +21,7 @@ export const TAMANOS_BOLSA = [125, 250, 340, 454, 500, 2500] as const
 export const VARIEDADES_INICIALES: readonly Variedad[] = ['Bourbon', 'Castillo']
 export const PROCESOS: readonly Proceso[] = ['Lavado', 'Natural', 'Honey']
 
-/** "2.5 kg" o "340 g". */
-export const tamanoTxt = (g: number) => (g >= 1000 ? `${String(g / 1000).replace('.', ',')} kg` : `${g} g`)
-
-/** "unidades", "bolsas" o "kg", según el producto. */
-export function unidadTxt(tipo: ItemPedido['tipo'], n: number) {
-  if (tipo === 'Café en almendra') return 'kg'
-  if (tipo === 'Bolsas para empacar') return n === 1 ? 'bolsa' : 'bolsas'
-  return n === 1 ? 'unidad' : 'unidades'
-}
-
-/** "Castillo lavado", "Bourbon honey" o "" (pedidos de antes). */
-const variedadProceso = (i: Pick<ItemPedido, 'variedad' | 'proceso'>) =>
-  [i.variedad, i.proceso?.toLowerCase()].filter(Boolean).join(' ')
-
-/** El producto sin la cantidad: "Café tostado Castillo lavado de 340 g, molido" · "Bolsa para empacar de 500 g" · "Café en almendra Bourbon honey". */
-export function nombreItem(i: Pick<ItemPedido, 'tipo' | 'gramos' | 'presentacion' | 'variedad' | 'proceso'>) {
-  if (i.tipo === 'Bolsas para empacar') return `Bolsa para empacar de ${tamanoTxt(i.gramos ?? 0)}`
-  const vp = variedadProceso(i)
-  const base = vp ? `${i.tipo} ${vp}` : i.tipo
-  if (i.tipo === 'Café en almendra') return base
-  return `${base} de ${tamanoTxt(i.gramos ?? 0)}, ${(i.presentacion ?? 'Grano') === 'Grano' ? 'en grano' : 'molido'}`
-}
+export { nombreItem, tamanoTxt, unidadTxt }
 
 /** "2 unidades de café tostado de 340 g, molido" · "10 bolsas para empacar de 500 g" · "3 kg de café en almendra". */
 export function describirItem(i: ItemPedido) {
@@ -53,7 +33,7 @@ export function describirItem(i: ItemPedido) {
 /** Mismo producto (para sumar cantidades en vez de repetir la línea). */
 export const mismoItem = (a: ItemPedido, b: ItemPedido) =>
   a.tipo === b.tipo && a.gramos === b.gramos && a.presentacion === b.presentacion &&
-  (a.variedad ?? null) === (b.variedad ?? null) && (a.proceso ?? null) === (b.proceso ?? null)
+  (a.producto ?? null) === (b.producto ?? null) && (a.variedad ?? null) === (b.variedad ?? null) && (a.proceso ?? null) === (b.proceso ?? null)
 
 /** El texto que se guarda: una línea por producto y luego las notas. */
 export function armarDetalle(p: Pick<NuevoPedido, 'items' | 'detalle'>) {
@@ -121,6 +101,8 @@ export function mensajeConfirmacion(p: Pedido) {
     l.push(p.detalle.trim())
   }
   if (p.entrega) l.push(`Entrega: ${p.entrega}`)
+  if (p.pago) l.push(`Pago: ${pagoTxt(p.pago)}`)
+  if (p.factura === 'Electrónica') l.push(`Factura electrónica a nombre de ${p.razonSocial} (${p.docTipo} ${p.docNum})`)
   if (despachado) {
     l.push('', 'Te enviamos por aquí la factura y la remisión del pedido.', 'Cualquier duda, respóndenos por este chat. ¡Gracias por tu compra!')
   } else {
@@ -136,7 +118,7 @@ export const linkConfirmacion = (p: Pedido) => `https://wa.me/57${p.celular}?tex
 
 /** Precio de la lista para una línea (null si no tiene). */
 export function precioDeLista(lista: PreciosPedido | null | undefined, i: ItemPedido): number | null {
-  if (!lista) return null
+  if (!lista || i.producto) return null
   const va = i.variedad ?? ''
   const v = i.tipo === 'Café en almendra' ? lista.almendra[va]
     : i.tipo === 'Café tostado' ? lista.tostado[va]?.[String(i.gramos)]
@@ -144,11 +126,47 @@ export function precioDeLista(lista: PreciosPedido | null | undefined, i: ItemPe
   return v && v > 0 ? v : null
 }
 
-export type ErroresEdicion = Partial<Record<'cliente' | 'celular' | 'notas', string>>
+/** Formas de pago del link, con lo que ve el cliente. */
+export const PAGOS_PEDIDO: readonly { valor: Exclude<PagoPedido, ''>; titulo: string; detalle: string }[] = [
+  { valor: 'Bancolombia', titulo: 'Transferencia Bancolombia', detalle: 'Te enviamos los datos de la cuenta por WhatsApp.' },
+  { valor: 'Bold', titulo: 'Link de pago Bold', detalle: 'Te enviamos el link por WhatsApp para pagar en línea.' },
+  { valor: 'Efectivo', titulo: 'Efectivo', detalle: 'Pagas al recibir o al recoger tu pedido.' },
+]
+export const pagoTxt = (p: PagoPedido) => PAGOS_PEDIDO.find((x) => x.valor === p)?.titulo ?? 'Sin definir'
+
+export const COBRO_VACIO: DatosCobro = { correo: '', pago: '', factura: 'Normal', docTipo: '', docNum: '', razonSocial: '' }
+
+export type ErroresCobro = Partial<Record<keyof DatosCobro, string>>
+
+/** Las mismas reglas de la base (pedido_cobro). En el link público, además, el pago es obligatorio. */
+export function validarCobro(c: DatosCobro, publico: boolean): ErroresCobro {
+  const e: ErroresCobro = {}
+  const correo = c.correo.trim()
+  if (correo ? !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(correo) : c.factura === 'Electrónica') {
+    e.correo = correo ? 'Revisa el correo: parece incompleto.' : 'Escribe el correo.'
+  }
+  if (publico && !c.pago) e.pago = 'Elige cómo quieres pagar.'
+  if (c.factura === 'Electrónica') {
+    if (!c.docTipo) e.docTipo = 'Elige CC o NIT.'
+    if (!/^\d{5,12}(-\d)?$/.test(c.docNum.replace(/[.\s]/g, ''))) e.docNum = 'Escribe solo números. Si es NIT, puedes poner el dígito: 900123456-7.'
+    if (c.razonSocial.trim().length < 2) e.razonSocial = 'Escribe el nombre o la razón social.'
+  }
+  return e
+}
+
+/** Tamaños a la venta de un producto, del más pequeño al más grande. */
+export const tamanosVenta = (p: ProductoCatalogo) =>
+  TAMANOS_BOLSA.filter((g) => p.precios[String(g)] != null)
+
+/** Precio de una línea de la vitrina (null: se cotiza aparte). */
+export const precioVitrina = (catalogo: readonly ProductoCatalogo[], i: ItemPedido): number | null =>
+  (i.producto && catalogo.find((p) => p.slug === i.producto)?.precios[String(i.gramos)]) || null
+
+export type ErroresEdicion = Partial<Record<'cliente' | 'celular' | 'notas', string>> & ErroresCobro
 
 /** Las mismas reglas que valida la base de datos (editar_pedido). */
 export function validarEdicion(e: EdicionPedido): ErroresEdicion {
-  const r: ErroresEdicion = {}
+  const r: ErroresEdicion = validarCobro(e, false)
   if (e.cliente.trim().length < 2) r.cliente = 'Escribe el nombre del cliente.'
   if (!/^3\d{9}$/.test(celularLimpio(e.celular))) r.celular = 'El celular debe tener 10 dígitos y empezar por 3.'
   if (!e.items.length && e.notas.trim().length < 3) r.notas = 'Deja al menos un producto o escribe qué lleva.'
@@ -168,6 +186,7 @@ export function leerItems(v: unknown): ItemConPrecio[] {
       presentacion: o.presentacion === 'Grano' || o.presentacion === 'Molido' ? o.presentacion : null,
       variedad: typeof o.variedad === 'string' && o.variedad.trim() ? o.variedad.trim() : null,
       proceso: PROCESOS.find((v) => v === o.proceso) ?? null,
+      ...(typeof o.producto === 'string' && typeof o.nombre === 'string' ? { producto: o.producto, nombre: o.nombre } : {}),
       cantidad: numero(o.cantidad) || 1,
       precio: typeof o.precio === 'number' && o.precio > 0 ? o.precio : null,
     }]
@@ -179,7 +198,7 @@ export type ErroresPedido = Partial<Record<Exclude<keyof NuevoPedido, 'detalle'>
 
 /** Las mismas reglas que valida la base de datos (crear_pedido). */
 export function validarPedido(p: NuevoPedido, hoy = hoyISO()): ErroresPedido {
-  const e: ErroresPedido = {}
+  const e: ErroresPedido = validarCobro(p, true)
   if (p.cliente.trim().length < 2) e.cliente = 'Escribe tu nombre.'
   if (!/^3\d{9}$/.test(celularLimpio(p.celular))) e.celular = 'Escribe un celular de 10 dígitos que empiece por 3.'
   if (!p.items.length && p.detalle.trim().length < 3) e.items = 'Agrega al menos un producto a tu pedido.'

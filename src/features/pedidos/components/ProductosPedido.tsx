@@ -25,14 +25,16 @@ interface Props<T extends ItemPedido> {
   pregunta?: string
   /** false: la lista va aparte (con <ListaItems>). */
   conLista?: boolean
+  /** Tipo marcado al abrir. */
+  inicial?: TipoProducto
 }
 
 /** Botones para armar el pedido: café tostado, café en almendra o bolsas para empacar, con tamaño y cantidad. Abajo, lo que lleva. */
 export function ProductosPedido<T extends ItemPedido>({
-  variedades, items, cambiar, crear = (i) => i as T, extra, titulo = 'Tu pedido', pregunta: preguntaTipo = '¿Qué quieres pedir?', conLista = true,
+  variedades, items, cambiar, crear = (i) => i as T, extra, titulo = 'Tu pedido', pregunta: preguntaTipo = '¿Qué quieres pedir?', conLista = true, inicial = 'Café tostado',
 }: Props<T>) {
   const idCantidad = useId()
-  const [tipo, setTipo] = useState<TipoProducto>('Café tostado')
+  const [tipo, setTipo] = useState<TipoProducto>(inicial)
   const [gramos, setGramos] = useState<number>(340)
   const [presentacion, setPresentacion] = useState<Presentacion>('Grano')
   const [elegida, setVariedad] = useState<Variedad | null>(null)
@@ -103,7 +105,7 @@ export function ListaItems<T extends ItemPedido>({ items, cambiar, extra, titulo
       {items.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {items.map((i) => (
-            <li key={`${i.tipo}-${i.gramos}-${i.presentacion}-${i.variedad}-${i.proceso}`}
+            <li key={`${i.producto}-${i.tipo}-${i.gramos}-${i.presentacion}-${i.variedad}-${i.proceso}`}
               className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm motion-safe:animate-aparecer">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esmeralda/10 text-esmeralda-oscuro">
                 <Icon name={iconoItem(i.tipo)} size={20} />
@@ -140,7 +142,7 @@ interface CantidadProps {
 }
 
 /** − número + : el número también se puede escribir. */
-function Cantidad({ valor, unidad, cambiar, id, nombre, pequeno }: CantidadProps) {
+export function Cantidad({ valor, unidad, cambiar, id, nombre, pequeno }: CantidadProps) {
   const [texto, setTexto] = useState<string | null>(null)
   const boton = pequeno ? 'h-10 w-10' : 'h-14 w-14'
   return (
@@ -158,7 +160,7 @@ function Cantidad({ valor, unidad, cambiar, id, nombre, pequeno }: CantidadProps
         }}
         onBlur={() => setTexto(null)}
         className={`${pequeno ? 'h-10 w-14 text-lg' : 'h-14 w-20 text-2xl'} rounded-xl border border-verde-salvia bg-white text-center font-bold tabular-nums`} />
-      <span className="min-w-12 text-[15px] text-pizarra">{unidad}</span>
+      {unidad && <span className="min-w-12 text-[15px] text-pizarra">{unidad}</span>}
       <button type="button" aria-label={nombre ? `Más de ${nombre}` : 'Más'} disabled={valor >= MAX} onClick={() => cambiar(limitar(valor + 1))}
         className={`flex ${boton} items-center justify-center rounded-xl bg-esmeralda text-white hover:bg-esmeralda-oscuro disabled:opacity-40`}>
         <Icon name="mas" size={pequeno ? 18 : 24} />

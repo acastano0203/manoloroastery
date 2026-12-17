@@ -1,6 +1,35 @@
 export type EstadoPedido = 'Pendiente' | 'Despachado'
 
-export interface Pedido {
+/** Lo que se le ofrece al cliente en el link. Vacío: pedidos de antes. */
+export type PagoPedido = '' | 'Efectivo' | 'Bancolombia' | 'Bold'
+export type TipoFactura = 'Normal' | 'Electrónica'
+
+/** Cómo paga y qué factura necesita. Con factura electrónica, el documento y el nombre son obligatorios. */
+export interface DatosCobro {
+  correo: string
+  pago: PagoPedido
+  factura: TipoFactura
+  docTipo: '' | 'CC' | 'NIT'
+  docNum: string
+  razonSocial: string
+}
+
+export type CategoriaCatalogo = 'Tradicional' | 'Procesos especiales' | 'Varietales' | 'Tostiones'
+
+/** Un café de la vitrina. */
+export interface ProductoCatalogo {
+  slug: string
+  nombre: string
+  categoria: CategoriaCatalogo
+  descripcion: string
+  notas: string
+  imagen: string
+  /** Por tamaño en gramos: { "340": 40000, "125": 0 }. 0: por cotizar. Si no está, no se vende. */
+  precios: Record<string, number>
+  activo: boolean
+}
+
+export interface Pedido extends DatosCobro {
   id: string
   codigo: string
   cliente: string
@@ -16,6 +45,8 @@ export interface Pedido {
   entrega: string
   estado: EstadoPedido
   despachadoAt: string | null
+  /** Cuándo se le mandó la remisión al correo (null: no se ha mandado). */
+  remisionEnviadaAt: string | null
   creadoAt: string
 }
 
@@ -36,6 +67,9 @@ export interface ItemPedido {
   /** Café tostado y en almendra (no en los pedidos de antes ni en las bolsas). */
   variedad?: Variedad | null
   proceso?: Proceso | null
+  /** Café de la vitrina: su slug y su nombre en el catálogo. */
+  producto?: string | null
+  nombre?: string | null
   /** Unidades (tostado), bolsas (para empacar) o kilos (almendra). */
   cantidad: number
 }
@@ -56,7 +90,7 @@ export interface PreciosPedido {
 }
 
 /** Lo que escribe el cliente en el link público. */
-export interface NuevoPedido {
+export interface NuevoPedido extends DatosCobro {
   cliente: string
   celular: string
   /** Los productos elegidos con los botones. */
@@ -69,7 +103,7 @@ export interface NuevoPedido {
 }
 
 /** Lo que el equipo puede corregir de un pedido. */
-export interface EdicionPedido {
+export interface EdicionPedido extends DatosCobro {
   cliente: string
   celular: string
   /** "" = sin fecha. */

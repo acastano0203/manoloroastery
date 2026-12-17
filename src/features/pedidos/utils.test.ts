@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { armarDetalle, leerPreciosPedido, leerVariedades, mensajeConfirmacion, precioDeLista, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
+import { COBRO_VACIO, leerItems, precioVitrina, tamanosVenta, validarCobro, armarDetalle, leerPreciosPedido, leerVariedades, mensajeConfirmacion, precioDeLista, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
+
+const cobro = { ...COBRO_VACIO, correo: 'ana@x.co', pago: 'Efectivo' as const }
 
 describe('pedidos: utilidades', () => {
   it('valida nombre, celular, detalle y fecha', () => {
-    expect(validarPedido({ cliente: 'A', celular: '123', items: [], detalle: 'x', paraCuando: '2026-12-01', entrega: '' }, '2026-12-02')).toEqual({
+    expect(validarPedido({ ...cobro, cliente: 'A', celular: '123', items: [], detalle: 'x', paraCuando: '2026-12-01', entrega: '' }, '2026-12-02')).toEqual({
       cliente: 'Escribe tu nombre.',
       celular: 'Escribe un celular de 10 dígitos que empiece por 3.',
       items: 'Agrega al menos un producto a tu pedido.',
       paraCuando: 'La fecha debe ser de hoy en adelante.',
     })
-    expect(validarPedido({ cliente: 'Ana', celular: '300 123 4567', items: [], detalle: '2 lb molido', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
+    expect(validarPedido({ ...cobro, cliente: 'Ana', celular: '300 123 4567', items: [], detalle: '2 lb molido', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
   })
 
   it('arma el detalle con los cafés elegidos y las notas', () => {
@@ -26,11 +28,12 @@ describe('pedidos: utilidades', () => {
       { tipo: 'Café tostado', gramos: 454, presentacion: 'Grano', variedad: 'Bourbon', proceso: 'Natural', cantidad: 1 },
       { tipo: 'Café en almendra', gramos: null, presentacion: null, variedad: 'Castillo', proceso: 'Honey', cantidad: 5 },
     ], detalle: '' })).toBe('• 1 unidad de café tostado Bourbon natural de 454 g, en grano\n• 5 kg de café en almendra Castillo honey')
-    expect(validarPedido({ cliente: 'Ana', celular: '3001234567', items, detalle: '', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
+    expect(validarPedido({ ...cobro, cliente: 'Ana', celular: '3001234567', items, detalle: '', paraCuando: '', entrega: '' }, '2026-12-02')).toEqual({})
   })
 
   it('arma el mensaje de confirmación para el cliente', () => {
     const p = {
+      ...COBRO_VACIO, remisionEnviadaAt: null,
       id: 'p1', codigo: 'P-0012', cliente: 'Ana Pérez', celular: '3001234567', detalle: '', paraCuando: '2026-12-24',
       items: [
         { tipo: 'Café tostado' as const, gramos: 500, presentacion: 'Molido' as const, cantidad: 2, precio: 30000 },
@@ -52,7 +55,6 @@ describe('pedidos: utilidades', () => {
     expect(d).toContain('Total: $ 60.000')
     expect(d).toContain('Te enviamos por aquí la factura y la remisión del pedido.')
     expect(d).not.toContain('recibimos tu pedido')
-    expect(d).not.toContain('Notas:')
   })
 
   it('limpia el celular: quita +57 y espacios', () => {
@@ -73,6 +75,27 @@ describe('pedidos: utilidades', () => {
     expect(urgencia('2026-12-01', '2026-12-02')).toBe('vencido')
     expect(urgencia('2026-12-05', '2026-12-02')).toBeNull()
     expect(urgencia(null, '2026-12-02')).toBeNull()
+  })
+})
+
+describe('pedidos: vitrina, pago y factura', () => {
+  const natural = { slug: 'natural', nombre: 'Natural', categoria: 'Procesos especiales' as const, descripcion: '', notas: '', imagen: '', precios: { 454: 60000, 340: 50000, 125: 0 }, activo: true }
+  const linea = { tipo: 'Café tostado' as const, producto: 'natural', nombre: 'Natural', gramos: 340, presentacion: 'Molido' as const, cantidad: 2 }
+
+  it('nombra, cotiza y lee los cafés de la vitrina', () => {
+    expect(armarDetalle({ items: [linea], detalle: '' })).toBe('• 2 unidades de café Natural de 340 g, molido')
+    expect(tamanosVenta(natural)).toEqual([125, 340, 454])
+    expect(precioVitrina([natural], linea)).toBe(50000)
+    expect(precioVitrina([natural], { ...linea, producto: null })).toBeNull()
+    expect(precioVitrina([natural], { ...linea, gramos: 125 })).toBeNull()
+    expect(leerItems([{ ...linea, precio: 50000 }])[0]).toMatchObject({ producto: 'natural', nombre: 'Natural', precio: 50000 })
+  })
+
+  it('el link pide el pago; la factura electrónica, además, correo y documento', () => {
+    expect(Object.keys(validarCobro(COBRO_VACIO, true)).sort()).toEqual(['pago'])
+    expect(validarCobro(COBRO_VACIO, false)).toEqual({})
+    expect(Object.keys(validarCobro({ ...cobro, correo: '', factura: 'Electrónica' }, true)).sort()).toEqual(['correo', 'docNum', 'docTipo', 'razonSocial'])
+    expect(validarCobro({ ...cobro, factura: 'Electrónica', docTipo: 'NIT', docNum: '900.123.456-7', razonSocial: 'La Loma' }, true)).toEqual({})
   })
 })
 

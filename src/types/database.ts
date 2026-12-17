@@ -266,10 +266,35 @@ export type Database = {
           items: Json
           notas: string
           entrega: string
+          correo: string
+          pago: '' | 'Efectivo' | 'Bancolombia' | 'Bold'
+          factura: 'Normal' | 'Electrónica'
+          doc_tipo: '' | 'CC' | 'NIT'
+          doc_num: string
+          razon_social: string
+          remision_enviada_at: string | null
         }
         /** No se inserta directo: el cliente usa la función crear_pedido. */
         Insert: { estado?: 'Pendiente' | 'Despachado' }
         Update: { estado?: 'Pendiente' | 'Despachado' }
+        Relationships: []
+      }
+      productos_catalogo: {
+        Row: {
+          slug: string
+          nombre: string
+          categoria: 'Tradicional' | 'Procesos especiales' | 'Varietales' | 'Tostiones'
+          descripcion: string
+          notas: string
+          imagen: string
+          /** { "340": 40000, "454": 38000 } */
+          precios: Json
+          activo: boolean
+          orden: number
+        }
+        /** Los productos se agregan con una migración; la app solo cambia precios y si se muestran. */
+        Insert: { precios?: Json; activo?: boolean }
+        Update: { precios?: Json; activo?: boolean }
         Relationships: []
       }
       avisos_whatsapp: {
@@ -460,12 +485,12 @@ export type Database = {
     Functions: {
       eliminar_usuario: { Args: { p_id: string }; Returns: undefined }
       crear_pedido: {
-        Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string }
+        Args: { p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando?: string | null; p_items?: Json; p_notas?: string; p_entrega?: string; p_cobro?: Json }
         Returns: string
       }
       opciones_pedido: { Args: Record<string, never>; Returns: Json }
       editar_pedido: {
-        Args: { p_id: string; p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando: string | null; p_items: Json; p_notas: string; p_entrega?: string }
+        Args: { p_id: string; p_cliente: string; p_celular: string; p_detalle: string; p_para_cuando: string | null; p_items: Json; p_notas: string; p_entrega?: string; p_cobro?: Json }
         Returns: undefined
       }
       probar_aviso_whatsapp: { Args: Record<string, never>; Returns: number }

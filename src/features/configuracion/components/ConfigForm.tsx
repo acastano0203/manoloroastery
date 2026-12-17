@@ -10,6 +10,7 @@ import { useConfig } from '../hooks/useConfig'
 import { PrecioInput } from './PrecioInput'
 import { SiigoAjustes } from './SiigoAjustes'
 import { AvisosWhatsapp } from '../../pedidos/components/AvisosWhatsapp'
+import { CatalogoCard } from '../../pedidos/components/CatalogoCard'
 import { PreciosPedidoCard } from '../../pedidos/components/PreciosPedidoCard'
 import { SiigoConexion } from './SiigoConexion'
 
@@ -60,6 +61,7 @@ export function ConfigForm() {
         </Button>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       </Card>
+      <CatalogoCard />
       <PreciosPedidoCard config={config} />
       <AvisosWhatsapp />
       <SiigoConexion />

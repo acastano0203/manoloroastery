@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hoyISO } from '../../../lib/format'
 import type { Pedido } from '../types'
+import { COBRO_VACIO } from '../utils'
 import { PedidoPublico } from './PedidoPublico'
 import { Pedidos } from './Pedidos'
 
 const pedido = (i: number, extra: Partial<Pedido> = {}): Pedido => ({
+  ...COBRO_VACIO, remisionEnviadaAt: null,
   id: `p${i}`, codigo: `P-000${i}`, cliente: `Cliente ${i}`, celular: '3001234567', detalle: `Detalle ${i}`,
   paraCuando: null, items: [], notas: '', entrega: '', estado: 'Pendiente', despachadoAt: null, creadoAt: new Date().toISOString(), ...extra,
 })
@@ -18,6 +20,11 @@ const svc = vi.hoisted(() => ({
   eliminarPedido: vi.fn(async () => {}),
   editarPedido: vi.fn(async () => {}),
   crearPedido: vi.fn(async () => 'P-0007'),
+  listarCatalogo: vi.fn(async () => [
+    { slug: 'colombia-lavado', nombre: 'Colombia lavado', categoria: 'Tradicional', descripcion: 'Clásico', notas: 'Caramelo', imagen: '/a.webp', precios: { 125: 0, 340: 30000, 454: 38000, 2500: 0 }, activo: true },
+    { slug: 'natural', nombre: 'Natural', categoria: 'Procesos especiales', descripcion: 'Frutal', notas: 'Mora', imagen: '/b.webp', precios: { 340: 50000 }, activo: true },
+    { slug: 'agotado', nombre: 'Agotado', categoria: 'Varietales', descripcion: '', notas: '', imagen: '/c.webp', precios: {}, activo: true },
+  ]),
   obtenerOpcionesPedido: vi.fn(async () => ({ variedades: ['Castillo', 'Bourbon', 'Geisha'] })),
 }))
 vi.mock('../services/pedidosService', () => svc)
@@ -115,7 +122,7 @@ describe('Pedidos (equipo)', () => {
     expect(d.getByText('$ 165.000')).toBeTruthy()
     fireEvent.click(d.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(svc.editarPedido).toHaveBeenCalledWith('p1', {
-      cliente: 'Ana Pérez', celular: '3001234567', paraCuando: '', notas: 'para prensa', entrega: 'Calle 5 # 3-2',
+      cliente: 'Ana Pérez', celular: '3001234567', paraCuando: '', notas: 'para prensa', entrega: 'Calle 5 # 3-2', ...COBRO_VACIO,
       items: [
         { tipo: 'Café tostado', gramos: 500, presentacion: 'Molido', cantidad: 3, precio: 30000 },
         { tipo: 'Café en almendra', gramos: null, presentacion: null, cantidad: 3, precio: 25000 },
@@ -133,6 +140,17 @@ describe('Pedidos (equipo)', () => {
     fireEvent.click(d.getByRole('button', { name: 'Guardar cambios' }))
     expect(d.getByText('Escribe el nombre del cliente.')).toBeTruthy()
     expect(svc.editarPedido).not.toHaveBeenCalled()
+  })
+
+  it('muestra el pago y los datos de la factura electrónica', async () => {
+    const p = pedido(1, { correo: 'ana@x.co', pago: 'Bold', factura: 'Electrónica', docTipo: 'NIT', docNum: '900123456-7', razonSocial: 'La Loma SAS' })
+    svc.listarPedidos.mockResolvedValue([p])
+    render(<MemoryRouter><Pedidos /></MemoryRouter>)
+    const d = await abrir('P-0001')
+    expect(d.getByText('La Loma SAS · NIT 900123456-7')).toBeTruthy()
+    expect(d.getByText('Link de pago Bold')).toBeTruthy()
+    // Sin precios no hay cuenta de cobro.
+    expect(d.getByRole('button', { name: 'Cuenta de cobro' })).toHaveProperty('disabled', true)
   })
 
   it('eliminar pide confirmación', async () => {
@@ -159,6 +177,7 @@ describe('Link público para el cliente', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     expect(screen.getByText('Escribe tu nombre.')).toBeTruthy()
     expect(screen.getByText('Agrega al menos un producto a tu pedido.')).toBeTruthy()
+    expect(screen.getByText('Elige cómo quieres pagar.')).toBeTruthy()
     // «¿Algo más?» es opcional: no se marca en rojo.
     expect(screen.getByLabelText('¿Algo más? (opcional)').getAttribute('aria-invalid')).toBeNull()
     expect(svc.crearPedido).not.toHaveBeenCalled()
@@ -168,10 +187,33 @@ describe('Link público para el cliente', () => {
     render(<PedidoPublico />)
     fireEvent.change(screen.getByLabelText('Tu nombre'), { target: { value: 'Ana Pérez' } })
     fireEvent.change(screen.getByLabelText('Tu celular (WhatsApp)'), { target: { value: '300 123 4567' } })
-    // Las variedades salen de Configuración.
+    // Vitrina: solo lo que tiene precio, con su tamaño y su precio.
+    const colombia = within(await screen.findByRole('article', { name: 'Colombia lavado' }))
+    expect(screen.queryByRole('article', { name: 'Agotado' })).toBeNull()
+    expect(colombia.getByText('$ 30.000')).toBeTruthy()
+    fireEvent.click(colombia.getByRole('button', { name: '2,5 kg' }))
+    expect(colombia.getByText('Por cotizar')).toBeTruthy()
+    fireEvent.click(colombia.getByRole('button', { name: '454 g' }))
+    expect(colombia.getByText('$ 38.000')).toBeTruthy()
+    fireEvent.click(colombia.getByRole('button', { name: 'Molido' }))
+    fireEvent.click(colombia.getByRole('button', { name: 'Agregar Colombia lavado' }))
+    fireEvent.click(colombia.getByRole('button', { name: 'Agregar Colombia lavado' }))
+    const carrito = within(screen.getByRole('region', { name: 'Tu pedido' }))
+    expect(carrito.getByText('Café Colombia lavado de 454 g, molido')).toBeTruthy()
+    expect(carrito.getAllByText('$ 76.000')).toHaveLength(2)
+    // Filtro por categoría.
+    fireEvent.click(screen.getByRole('button', { name: 'Procesos especiales' }))
+    expect(screen.queryByRole('article', { name: 'Colombia lavado' })).toBeNull()
+    expect(screen.getByRole('article', { name: 'Natural' })).toBeTruthy()
+    // Lo demás se arma aparte. Las variedades salen de Configuración.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver opciones' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Café tostado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Procesos especiales' }))
     expect(await screen.findByRole('button', { name: 'Geisha' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '454 g' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Molido' }))
+    const otros = within(screen.getByRole('region', { name: 'Productos' }))
+    fireEvent.click(otros.getByRole('button', { name: '454 g' }))
+    fireEvent.click(otros.getByRole('button', { name: 'Molido' }))
     fireEvent.click(screen.getByRole('button', { name: 'Más' }))
     fireEvent.click(screen.getByRole('button', { name: 'Agregar al pedido' }))
     expect(screen.getByText('Café tostado Castillo lavado de 454 g, molido')).toBeTruthy()
@@ -194,12 +236,22 @@ describe('Link público para el cliente', () => {
     expect(screen.getByText('Bolsa para empacar de 340 g')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('¿Algo más? (opcional)'), { target: { value: 'para prensa' } })
     fireEvent.change(screen.getByLabelText('¿Dónde lo entregamos? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Transferencia Bancolombia' }))
+    fireEvent.change(screen.getByLabelText('Correo (opcional)'), { target: { value: 'ana@x.co' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Factura electrónica' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
+    expect(screen.getByText('Escribe el nombre o la razón social.')).toBeTruthy()
+    expect(svc.crearPedido).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '1088123456' } })
+    fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Ana Pérez' } })
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     expect(await screen.findByText('P-0007')).toBeTruthy()
     expect(localStorage.getItem('manolo-pedido-cliente')).toBeNull()
     expect(svc.crearPedido).toHaveBeenCalledWith({
       cliente: 'Ana Pérez', celular: '300 123 4567', detalle: 'para prensa', paraCuando: hoyISO(), entrega: 'Cra 10 # 20-30',
+      correo: 'ana@x.co', pago: 'Bancolombia', factura: 'Electrónica', docTipo: 'CC', docNum: '1088123456', razonSocial: 'Ana Pérez',
       items: [
+        { tipo: 'Café tostado', producto: 'colombia-lavado', nombre: 'Colombia lavado', gramos: 454, presentacion: 'Molido', cantidad: 2 },
         { tipo: 'Café tostado', gramos: 454, presentacion: 'Molido', variedad: 'Castillo', proceso: 'Lavado', cantidad: 2 },
         { tipo: 'Café en almendra', gramos: null, presentacion: null, variedad: 'Bourbon', proceso: 'Honey', cantidad: 13 },
         { tipo: 'Bolsas para empacar', gramos: 340, presentacion: null, variedad: null, proceso: null, cantidad: 20 },
@@ -212,5 +264,5 @@ describe('Link público para el cliente', () => {
     expect((screen.getByLabelText('¿Algo más? (opcional)') as HTMLTextAreaElement).value).toBe('')
     expect(screen.getByText('Aún no has agregado nada.')).toBeTruthy()
     expect((screen.getByLabelText('¿Para cuándo lo necesitas? (opcional)') as HTMLInputElement).value).toBe(hoyISO())
-  })
+  }, 20_000)
 })

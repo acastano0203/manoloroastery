@@ -10,7 +10,9 @@ import { cel, fecha, fechaHora, miles, money } from '../../../lib/format'
 import { useConfigOpcional } from '../../configuracion/hooks/useConfig'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import type { EdicionPedido, EstadoPedido, ItemConPrecio, Pedido } from '../types'
-import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, haceCuanto, linkConfirmacion, nombreItem, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
+import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, haceCuanto, linkConfirmacion, nombreItem, pagoTxt, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
+import { DatosCobroCampos } from './DatosCobroCampos'
+import { DocumentosPedido } from './DocumentosPedido'
 import { ProductosPedido, iconoItem } from './ProductosPedido'
 
 /** Clientes de Siigo con el celular del pedido, o si aún no se sabe. */
@@ -149,6 +151,24 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
                 </Bloque>
               )}
 
+              <Bloque icono="dinero" titulo="Pago y factura">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[15px]">
+                  <dt className="text-pizarra-suave">Pago</dt>
+                  <dd className="font-semibold">{pagoTxt(p.pago)}</dd>
+                  <dt className="text-pizarra-suave">Factura</dt>
+                  <dd className="font-semibold">{p.factura}</dd>
+                  {p.factura === 'Electrónica' && (
+                    <>
+                      <dt className="text-pizarra-suave">A nombre de</dt>
+                      <dd className="break-words">{p.razonSocial} · {p.docTipo} {p.docNum}</dd>
+                    </>
+                  )}
+                  <dt className="text-pizarra-suave">Correo</dt>
+                  <dd className="break-all">{p.correo || 'No lo dijo'}</dd>
+                </dl>
+              </Bloque>
+              <DocumentosPedido p={p} />
+
               <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-4">
                 {confirmar ? (
                   <>
@@ -277,7 +297,8 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
   const lista = config?.preciosPedido
   const variedades = config?.variedadesPedido ?? VARIEDADES_INICIALES
   const id = useId()
-  const [f, setF] = useState<EdicionPedido>({ cliente: p.cliente, celular: p.celular, paraCuando: p.paraCuando ?? '', items: p.items, notas: p.notas, entrega: p.entrega })
+  const [f, setF] = useState<EdicionPedido>({ cliente: p.cliente, celular: p.celular, paraCuando: p.paraCuando ?? '', items: p.items, notas: p.notas, entrega: p.entrega,
+    correo: p.correo, pago: p.pago, factura: p.factura, docTipo: p.docTipo, docNum: p.docNum, razonSocial: p.razonSocial })
   const [errores, setErrores] = useState<ErroresEdicion>({})
   const [error, setError] = useState<string | null>(null)
   const { total } = totalPedido(f.items)
@@ -330,6 +351,8 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
           className={cx('rounded-[10px] bg-white px-4 py-3 text-lg',
             errores.notas ? 'border-2 border-peligro' : 'border border-verde-salvia focus:border-esmeralda')} />
       </Field>
+
+      <DatosCobroCampos id={id} valor={f} errores={errores} cambiar={cambiar} />
 
       <div className="flex items-center justify-between rounded-xl bg-rocio-claro px-4 py-3">
         <span className="inline-flex items-center gap-2 font-bold"><Icon name="dinero" size={20} />Nuevo total</span>

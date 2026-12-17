@@ -107,5 +107,5 @@ Para que VS Code no marque errores de `Deno` en `supabase/functions`, instala la
 
 ## Pendiente
 
-- **Datos de la tostadora en la remisión**: reemplaza `[NIT]`, `[CIUDAD]` y `[CELULAR DE LA TOSTADORA]` en `src/features/remision/negocio.ts`.
+- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts`.
 - **Al publicar** (Vercel, Netlify…): configura que todas las rutas sirvan `index.html` (app de una sola página) y agrega las dos variables `VITE_SUPABASE_*`.

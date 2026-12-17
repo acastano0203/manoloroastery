@@ -1,0 +1,458 @@
+diff --git a/README.md b/README.md
+index 0619174..f3163b5 100644
+--- a/README.md
++++ b/README.md
+@@ -30,6 +30,11 @@ Stack: Vite + React + TypeScript, Tailwind CSS v4, React Router, Supabase (base
+    Para que funcione **¿Olvidaste tu contraseña?**, en Supabase › Authentication:
+    - **URL Configuration**: *Site URL* = la dirección publicada de la app; en *Redirect URLs* agrega `https://<tu-dominio>/nueva-clave` y `http://localhost:5173/nueva-clave`.
+    - **Emails › SMTP Settings**: configura un SMTP propio (Resend, Brevo, Gmail…). El correo de prueba de Supabase solo llega a miembros de la organización y envía muy pocos por hora.
++   Para que la **remisión de los pedidos llegue al correo** del cliente, crea una cuenta en [resend.com](https://resend.com), verifica el dominio del negocio y publica la función:
++   ```bash
++   npx supabase secrets set RESEND_API_KEY=re_... CORREO_DESDE="Don Manolo <pedidos@tudominio.com>"
++   npx supabase functions deploy pedido-correo
++   ```
+ 5. Regenera los tipos (opcional, `src/types/database.ts` ya está escrito a mano según la migración):
+    ```bash
+    npx supabase gen types typescript --project-id <id-del-proyecto> > src/types/database.ts
+@@ -107,5 +112,5 @@ Para que VS Code no marque errores de `Deno` en `supabase/functions`, instala la
+ 
+ ## Pendiente
+ 
+-- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts`.
++- **NIT de la tostadora** en la remisión y la cuenta de cobro: reemplaza `[NIT]` en `supabase/functions/_shared/negocio.ts` y vuelve a publicar `pedido-correo`.
+ - **Al publicar** (Vercel, Netlify…): configura que todas las rutas sirvan `index.html` (app de una sola página) y agrega las dos variables `VITE_SUPABASE_*`.
+diff --git a/src/features/pedidos/components/DatosCobroCampos.tsx b/src/features/pedidos/components/DatosCobroCampos.tsx
+index 012d958..f204815 100644
+--- a/src/features/pedidos/components/DatosCobroCampos.tsx
++++ b/src/features/pedidos/components/DatosCobroCampos.tsx
+@@ -65,7 +65,7 @@ export function DatosCobroCampos({ id, valor: v, errores, cambiar }: Props) {
+         </div>
+       )}
+ 
+-      <Field label={v.factura === 'Electrónica' ? 'Correo' : 'Correo (opcional)'} htmlFor={`${id}-correo`} error={errores.correo} hint={v.factura === 'Electrónica' ? 'Para enviarte la factura electrónica.' : undefined}>
++      <Field label="Correo" htmlFor={`${id}-correo`} error={errores.correo} hint="Aquí llega la remisión cuando se despacha el pedido.">
+         <TextInput id={`${id}-correo`} type="email" autoComplete="email" maxLength={120} value={v.correo} error={errores.correo}
+           placeholder="nombre@correo.com" onChange={(e) => cambiar({ correo: e.target.value })} />
+       </Field>
+diff --git a/src/features/pedidos/components/DetallePedido.tsx b/src/features/pedidos/components/DetallePedido.tsx
+index 86b82a4..96518a5 100644
+--- a/src/features/pedidos/components/DetallePedido.tsx
++++ b/src/features/pedidos/components/DetallePedido.tsx
+@@ -55,10 +55,12 @@ interface DetalleProps {
+   onEliminar: () => void
+   /** Devuelve el error, o null si se guardó. */
+   onEditar: (e: EdicionPedido) => Promise<string | null>
++  /** Manda la remisión al correo. Devuelve el error, o null si salió. */
++  onRemision: () => Promise<string | null>
+ }
+ 
+ /** Ventana con todo el pedido: cliente, Siigo, productos con precios y total, notas y acciones. También se edita aquí. */
+-export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, onEliminar, onEditar }: DetalleProps) {
++export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, onEliminar, onEditar, onRemision }: DetalleProps) {
+   const [confirmar, setConfirmar] = useState(false)
+   const [editando, setEditando] = useState(false)
+   const idTitulo = useId()
+@@ -126,7 +128,7 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
+                 <Icon name="whatsapp" size={20} />
+                 {pendiente ? 'Confirmar por WhatsApp' : 'Avisar despacho por WhatsApp'}
+               </a>
+-              {!pendiente && (
++              {!pendiente && !p.correo && (
+                 <p className="-mt-2 m-0 text-center text-[13px] text-pizarra-suave">
+                   Adjunta en el chat la factura y la remisión antes de enviar.
+                 </p>
+@@ -167,8 +169,11 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
+                   <dd className="break-all">{p.correo || 'No lo dijo'}</dd>
+                 </dl>
+               </Bloque>
+-              <DocumentosPedido p={p} />
++              <DocumentosPedido p={p} ocupado={ocupado} onRemision={onRemision} />
+ 
++              {pendiente && p.correo && !p.remisionEnviadaAt && (
++                <p className="m-0 text-right text-[13px] text-pizarra-suave">Al marcarlo como despachado se envía la remisión a {p.correo}.</p>
++              )}
+               <div className="flex flex-wrap justify-end gap-2 border-t border-linea pt-4">
+                 {confirmar ? (
+                   <>
+diff --git a/src/features/pedidos/components/DocumentosPedido.tsx b/src/features/pedidos/components/DocumentosPedido.tsx
+index be7641b..abb89e5 100644
+--- a/src/features/pedidos/components/DocumentosPedido.tsx
++++ b/src/features/pedidos/components/DocumentosPedido.tsx
+@@ -1,6 +1,8 @@
++import { useState } from 'react'
++import { Alert } from '../../../components/ui/Alert'
+ import { Button } from '../../../components/ui/Button'
+ import { Icon } from '../../../components/ui/Icon'
+-import { cel } from '../../../lib/format'
++import { cel, fechaHora } from '../../../lib/format'
+ import { pdfCuentaCobro, pdfRemisionPedido, puedeCobrar, type PedidoDoc } from '../../../../supabase/functions/_shared/pedidoDocs'
+ import type { Pedido } from '../types'
+ 
+@@ -15,10 +17,19 @@ function descargar(pdf: Uint8Array<ArrayBuffer>, nombre: string) {
+   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+ }
+ 
+-/** Remisión y cuenta de cobro del pedido: se descargan en PDF. */
+-export function DocumentosPedido({ p }: { p: Pedido }) {
++/** Remisión y cuenta de cobro del pedido: se descargan en PDF y la remisión se manda al correo del cliente. */
++export function DocumentosPedido({ p, ocupado, onRemision }: { p: Pedido; ocupado: boolean; onRemision: () => Promise<string | null> }) {
++  const [error, setError] = useState<string | null>(null)
++  const [enviando, setEnviando] = useState(false)
+   const cobrable = puedeCobrar(p.items)
+ 
++  async function enviar() {
++    setError(null)
++    setEnviando(true)
++    setError(await onRemision())
++    setEnviando(false)
++  }
++
+   return (
+     <section aria-label="Documentos" className="flex flex-col gap-2.5 rounded-xl border border-linea px-3.5 py-3">
+       <h3 className="m-0 inline-flex items-center gap-1.5 text-[15px] font-bold text-pizarra">
+@@ -34,11 +45,24 @@ export function DocumentosPedido({ p }: { p: Pedido }) {
+           <Icon name="descargar" size={18} />
+           Remisión
+         </Button>
++        {p.correo && (
++          <Button variant="outline" size="sm" disabled={ocupado || enviando} onClick={() => void enviar()}>
++            <Icon name="enviar" size={18} />
++            {enviando ? 'Enviando…' : p.remisionEnviadaAt ? 'Reenviar al correo' : 'Enviar al correo'}
++          </Button>
++        )}
+       </div>
+       {!cobrable && <p className="m-0 text-[13px] text-amber-800">Para generar la cuenta de cobro, ponle precio a todos los productos con «Editar».</p>}
+       {p.factura === 'Electrónica' && (
+         <p className="m-0 text-[13px] text-amber-800">El cliente pidió factura electrónica: emítela en Siigo con los datos de arriba.</p>
+       )}
++      {p.remisionEnviadaAt && (
++        <p className="m-0 inline-flex items-center gap-1.5 text-[13px] font-semibold text-esmeralda-oscuro">
++          <Icon name="check" size={15} />
++          Remisión enviada al correo: {fechaHora(p.remisionEnviadaAt)}
++        </p>
++      )}
++      {error && <Alert kind="error">{error}</Alert>}
+     </section>
+   )
+ }
+diff --git a/src/features/pedidos/components/PedidoPublico.tsx b/src/features/pedidos/components/PedidoPublico.tsx
+index 98e5cce..e9a9744 100644
+--- a/src/features/pedidos/components/PedidoPublico.tsx
++++ b/src/features/pedidos/components/PedidoPublico.tsx
+@@ -32,7 +32,7 @@ export function PedidoPublico() {
+   const [errores, setErrores] = useState<ErroresPedido>({})
+   const [error, setError] = useState<string | null>(null)
+   const [enviando, setEnviando] = useState(false)
+-  const [enviado, setEnviado] = useState<string | null>(null)
++  const [enviado, setEnviado] = useState<{ codigo: string; correo: string } | null>(null)
+   const [otros, setOtros] = useState(false)
+   const cierre = useRef<HTMLFormElement>(null)
+   const [enCierre, setEnCierre] = useState(false)
+@@ -90,7 +90,7 @@ export function PedidoPublico() {
+     }
+     setEnviando(true)
+     try {
+-      setEnviado(await crearPedido(form))
++      setEnviado({ codigo: await crearPedido(form), correo: form.correo.trim() })
+       setForm(vacio())
+       setErrores({})
+       window.scrollTo({ top: 0 })
+@@ -135,8 +135,9 @@ export function PedidoPublico() {
+             </span>
+             <h1 className="m-0 text-2xl font-bold text-esmeralda-oscuro">¡Recibimos tu pedido!</h1>
+             <p className="m-0 text-[17px]">
+-              Tu número de pedido es <strong className="tabular-nums">{enviado}</strong>. Te escribimos al WhatsApp para confirmarlo y coordinar el pago.
++              Tu número de pedido es <strong className="tabular-nums">{enviado.codigo}</strong>. Te escribimos al WhatsApp para confirmarlo y coordinar el pago.
+             </p>
++            <p className="m-0 text-[15px] text-pizarra-suave">Cuando lo despachemos, te llega la remisión a <span className="break-all font-semibold">{enviado.correo}</span>.</p>
+             <Button variant="secondary" size="lg" onClick={nuevo}>Hacer otro pedido</Button>
+           </section>
+         </main>
+diff --git a/src/features/pedidos/components/Pedidos.test.tsx b/src/features/pedidos/components/Pedidos.test.tsx
+index 33c896f..872344e 100644
+--- a/src/features/pedidos/components/Pedidos.test.tsx
++++ b/src/features/pedidos/components/Pedidos.test.tsx
+@@ -20,6 +20,7 @@ const svc = vi.hoisted(() => ({
+   eliminarPedido: vi.fn(async () => {}),
+   editarPedido: vi.fn(async () => {}),
+   crearPedido: vi.fn(async () => 'P-0007'),
++  enviarRemision: vi.fn(async () => {}),
+   listarCatalogo: vi.fn(async () => [
+     { slug: 'colombia-lavado', nombre: 'Colombia lavado', categoria: 'Tradicional', descripcion: 'Clásico', notas: 'Caramelo', imagen: '/a.webp', precios: { 125: 0, 340: 30000, 454: 38000, 2500: 0 }, activo: true },
+     { slug: 'natural', nombre: 'Natural', categoria: 'Procesos especiales', descripcion: 'Frutal', notas: 'Mora', imagen: '/b.webp', precios: { 340: 50000 }, activo: true },
+@@ -142,7 +143,7 @@ describe('Pedidos (equipo)', () => {
+     expect(svc.editarPedido).not.toHaveBeenCalled()
+   })
+ 
+-  it('muestra el pago y los datos de la factura electrónica', async () => {
++  it('al despachar manda la remisión al correo, y si falla lo dice sin perder el despacho', async () => {
+     const p = pedido(1, { correo: 'ana@x.co', pago: 'Bold', factura: 'Electrónica', docTipo: 'NIT', docNum: '900123456-7', razonSocial: 'La Loma SAS' })
+     svc.listarPedidos.mockResolvedValue([p])
+     render(<MemoryRouter><Pedidos /></MemoryRouter>)
+@@ -151,6 +152,12 @@ describe('Pedidos (equipo)', () => {
+     expect(d.getByText('Link de pago Bold')).toBeTruthy()
+     // Sin precios no hay cuenta de cobro.
+     expect(d.getByRole('button', { name: 'Cuenta de cobro' })).toHaveProperty('disabled', true)
++    svc.enviarRemision.mockRejectedValueOnce(new Error('Falta configurar el correo.'))
++    fireEvent.click(d.getByRole('button', { name: /Marcar despachado/ }))
++    expect(await screen.findByText(/P-0001 quedó despachado, pero la remisión no se envió al correo. Falta configurar el correo./)).toBeTruthy()
++    expect(svc.cambiarEstadoPedido).toHaveBeenCalledWith('p1', 'Despachado')
++    fireEvent.click(d.getByRole('button', { name: 'Enviar al correo' }))
++    await waitFor(() => expect(svc.enviarRemision).toHaveBeenCalledTimes(2))
+   })
+ 
+   it('eliminar pide confirmación', async () => {
+@@ -178,6 +185,7 @@ describe('Link público para el cliente', () => {
+     expect(screen.getByText('Escribe tu nombre.')).toBeTruthy()
+     expect(screen.getByText('Agrega al menos un producto a tu pedido.')).toBeTruthy()
+     expect(screen.getByText('Elige cómo quieres pagar.')).toBeTruthy()
++    expect(screen.getByText('Escribe el correo.')).toBeTruthy()
+     // «¿Algo más?» es opcional: no se marca en rojo.
+     expect(screen.getByLabelText('¿Algo más? (opcional)').getAttribute('aria-invalid')).toBeNull()
+     expect(svc.crearPedido).not.toHaveBeenCalled()
+@@ -237,7 +245,7 @@ describe('Link público para el cliente', () => {
+     fireEvent.change(screen.getByLabelText('¿Algo más? (opcional)'), { target: { value: 'para prensa' } })
+     fireEvent.change(screen.getByLabelText('¿Dónde lo entregamos? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
+     fireEvent.click(screen.getByRole('radio', { name: 'Transferencia Bancolombia' }))
+-    fireEvent.change(screen.getByLabelText('Correo (opcional)'), { target: { value: 'ana@x.co' } })
++    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@x.co' } })
+     fireEvent.click(screen.getByRole('radio', { name: 'Factura electrónica' }))
+     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
+     expect(screen.getByText('Escribe el nombre o la razón social.')).toBeTruthy()
+diff --git a/src/features/pedidos/components/Pedidos.tsx b/src/features/pedidos/components/Pedidos.tsx
+index d9a76d6..d1d4c67 100644
+--- a/src/features/pedidos/components/Pedidos.tsx
++++ b/src/features/pedidos/components/Pedidos.tsx
+@@ -16,7 +16,7 @@ import { iconoItem } from './ProductosPedido'
+ 
+ /** Pedidos que montan los clientes desde el link público: se despachan aquí. */
+ export function Pedidos() {
+-  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar } = usePedidos()
++  const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar, remision } = usePedidos()
+   const [copiado, setCopiado] = useState(false)
+   const [ahora, setAhora] = useState(() => Date.now())
+   const [abierto, setAbierto] = useState<string | null>(null)
+@@ -117,7 +117,7 @@ export function Pedidos() {
+       {elegido && (
+         <DetallePedido p={elegido} ahora={ahora} siigo={enSiigo(elegido.celular)} ocupado={enCurso.has(elegido.id)}
+           onCerrar={cerrar} onEstado={(e) => void cambiarEstado(elegido.id, e)} onEliminar={() => eliminar(elegido.id)}
+-          onEditar={(e) => editar(elegido.id, e)} />
++          onEditar={(e) => editar(elegido.id, e)} onRemision={() => remision(elegido.id)} />
+       )}
+     </main>
+   )
+diff --git a/src/features/pedidos/hooks/usePedidos.ts b/src/features/pedidos/hooks/usePedidos.ts
+index 3c555d6..ad159b2 100644
+--- a/src/features/pedidos/hooks/usePedidos.ts
++++ b/src/features/pedidos/hooks/usePedidos.ts
+@@ -1,7 +1,7 @@
+ import { useCallback, useEffect, useMemo, useState } from 'react'
+ import { mensajeError } from '../../../lib/errores'
+ import { suscribirCambios } from '../../../lib/realtime'
+-import { cambiarEstadoPedido, editarPedido, eliminarPedido, listarPedidos } from '../services/pedidosService'
++import { cambiarEstadoPedido, editarPedido, eliminarPedido, enviarRemision, listarPedidos } from '../services/pedidosService'
+ import type { EdicionPedido, EstadoPedido, Pedido } from '../types'
+ 
+ /** Pedidos pendientes y últimos despachados. Se actualiza solo cuando un cliente monta uno nuevo. */
+@@ -46,12 +46,21 @@ export function usePedidos() {
+     }
+   }, [recargar])
+ 
+-  const cambiarEstado = useCallback((id: string, estado: EstadoPedido) => conCurso(id, () => cambiarEstadoPedido(id, estado)), [conCurso])
++  const remision = useCallback((id: string) => conCurso(id, () => enviarRemision(id), true), [conCurso])
++  /** Al despachar también sale la remisión al correo del cliente (si lo dio y no se le ha mandado). */
++  const cambiarEstado = useCallback(async (id: string, estado: EstadoPedido): Promise<string | null> => {
++    const p = pedidos.find((x) => x.id === id)
++    const error = await conCurso(id, () => cambiarEstadoPedido(id, estado))
++    if (error || estado !== 'Despachado' || !p?.correo || p.remisionEnviadaAt) return error
++    const errorCorreo = await remision(id)
++    if (errorCorreo) setError(`${p.codigo} quedó despachado, pero la remisión no se envió al correo. ${errorCorreo}`)
++    return errorCorreo
++  }, [conCurso, pedidos, remision])
+   const eliminar = useCallback((id: string) => conCurso(id, () => eliminarPedido(id)), [conCurso])
+   const editar = useCallback((id: string, e: EdicionPedido) => conCurso(id, () => editarPedido(id, e), true), [conCurso])
+ 
+   const pendientes = useMemo(() => pedidos.filter((p) => p.estado === 'Pendiente'), [pedidos])
+   const despachados = useMemo(() => pedidos.filter((p) => p.estado === 'Despachado'), [pedidos])
+ 
+-  return { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar }
++  return { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar, remision }
+ }
+diff --git a/src/features/pedidos/services/pedidosService.ts b/src/features/pedidos/services/pedidosService.ts
+index 58813e2..3f67ece 100644
+--- a/src/features/pedidos/services/pedidosService.ts
++++ b/src/features/pedidos/services/pedidosService.ts
+@@ -96,6 +96,15 @@ export async function eliminarPedido(id: string): Promise<void> {
+   if (error) throw error
+ }
+ 
++/** Manda la remisión (PDF) al correo del cliente, con la Edge Function «pedido-correo». */
++export async function enviarRemision(id: string): Promise<void> {
++  const { error } = await supabase.functions.invoke('pedido-correo', { body: { pedidoId: id } })
++  if (!error) return
++  const ctx = (error as { context?: Response }).context
++  const motivo = ctx && typeof ctx.json === 'function' ? await ctx.json().then((j) => j?.error).catch(() => null) : null
++  throw new Error(motivo || 'No se pudo enviar el correo. Revisa que la función «pedido-correo» esté publicada.')
++}
++
+ // ---------- vitrina ----------
+ 
+ /** Los cafés de la vitrina. El cliente solo recibe los que están a la venta; Configuración pide todos. */
+diff --git a/src/features/pedidos/utils.test.ts b/src/features/pedidos/utils.test.ts
+index 2a8b578..75c5f3b 100644
+--- a/src/features/pedidos/utils.test.ts
++++ b/src/features/pedidos/utils.test.ts
+@@ -55,6 +55,8 @@ describe('pedidos: utilidades', () => {
+     expect(d).toContain('Total: $ 60.000')
+     expect(d).toContain('Te enviamos por aquí la factura y la remisión del pedido.')
+     expect(d).not.toContain('recibimos tu pedido')
++    expect(mensajeConfirmacion({ ...p, ...cobro, estado: 'Despachado' })).toContain('Te enviamos la remisión al correo ana@x.co.')
++    expect(d).not.toContain('Notas:')
+   })
+ 
+   it('limpia el celular: quita +57 y espacios', () => {
+@@ -91,10 +93,10 @@ describe('pedidos: vitrina, pago y factura', () => {
+     expect(leerItems([{ ...linea, precio: 50000 }])[0]).toMatchObject({ producto: 'natural', nombre: 'Natural', precio: 50000 })
+   })
+ 
+-  it('el link pide el pago; la factura electrónica, además, correo y documento', () => {
+-    expect(Object.keys(validarCobro(COBRO_VACIO, true)).sort()).toEqual(['pago'])
++  it('el link pide correo y pago; la factura electrónica, además, el documento', () => {
++    expect(Object.keys(validarCobro(COBRO_VACIO, true)).sort()).toEqual(['correo', 'pago'])
+     expect(validarCobro(COBRO_VACIO, false)).toEqual({})
+-    expect(Object.keys(validarCobro({ ...cobro, correo: '', factura: 'Electrónica' }, true)).sort()).toEqual(['correo', 'docNum', 'docTipo', 'razonSocial'])
++    expect(Object.keys(validarCobro({ ...cobro, factura: 'Electrónica' }, true)).sort()).toEqual(['docNum', 'docTipo', 'razonSocial'])
+     expect(validarCobro({ ...cobro, factura: 'Electrónica', docTipo: 'NIT', docNum: '900.123.456-7', razonSocial: 'La Loma' }, true)).toEqual({})
+   })
+ })
+diff --git a/src/features/pedidos/utils.ts b/src/features/pedidos/utils.ts
+index 9d3fee3..136721b 100644
+--- a/src/features/pedidos/utils.ts
++++ b/src/features/pedidos/utils.ts
+@@ -104,7 +104,7 @@ export function mensajeConfirmacion(p: Pedido) {
+   if (p.pago) l.push(`Pago: ${pagoTxt(p.pago)}`)
+   if (p.factura === 'Electrónica') l.push(`Factura electrónica a nombre de ${p.razonSocial} (${p.docTipo} ${p.docNum})`)
+   if (despachado) {
+-    l.push('', 'Te enviamos por aquí la factura y la remisión del pedido.', 'Cualquier duda, respóndenos por este chat. ¡Gracias por tu compra!')
++    l.push('', p.correo ? `Te enviamos la remisión al correo ${p.correo}.` : 'Te enviamos por aquí la factura y la remisión del pedido.', 'Cualquier duda, respóndenos por este chat. ¡Gracias por tu compra!')
+   } else {
+     if (p.paraCuando) l.push(`Para: ${p.paraCuando === hoyISO() ? 'hoy' : fecha(p.paraCuando)}`)
+     if (p.items.length && p.notas) l.push(`Notas: ${p.notas}`)
+@@ -138,11 +138,11 @@ export const COBRO_VACIO: DatosCobro = { correo: '', pago: '', factura: 'Normal'
+ 
+ export type ErroresCobro = Partial<Record<keyof DatosCobro, string>>
+ 
+-/** Las mismas reglas de la base (pedido_cobro). En el link público, además, el pago es obligatorio. */
++/** Las mismas reglas de la base (pedido_cobro). En el link público, además, el correo y el pago son obligatorios. */
+ export function validarCobro(c: DatosCobro, publico: boolean): ErroresCobro {
+   const e: ErroresCobro = {}
+   const correo = c.correo.trim()
+-  if (correo ? !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(correo) : c.factura === 'Electrónica') {
++  if (correo ? !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(correo) : publico || c.factura === 'Electrónica') {
+     e.correo = correo ? 'Revisa el correo: parece incompleto.' : 'Escribe el correo.'
+   }
+   if (publico && !c.pago) e.pago = 'Elige cómo quieres pagar.'
+diff --git a/supabase/functions/.env.example b/supabase/functions/.env.example
+index 4e84253..0da6fda 100644
+--- a/supabase/functions/.env.example
++++ b/supabase/functions/.env.example
+@@ -12,3 +12,7 @@ SIIGO_LLAVE=
+ 
+ # Los ids de la cotización (comprobante, vendedor, productos) y los datos para crear clientes
+ # ya no van aquí: se editan en la app, en Configuración › Cotización en Siigo.
++
++# Correo de los pedidos (función pedido-correo, con resend.com). El dominio del remitente debe estar verificado en Resend.
++RESEND_API_KEY=
++CORREO_DESDE=Don Manolo <pedidos@tudominio.com>
+diff --git a/supabase/functions/pedido-correo/index.ts b/supabase/functions/pedido-correo/index.ts
+new file mode 100644
+index 0000000..6e5c588
+--- /dev/null
++++ b/supabase/functions/pedido-correo/index.ts
+@@ -0,0 +1,86 @@
++// Edge Function: manda al correo del cliente la remisión de su pedido (PDF) y, con factura normal, la cuenta de cobro.
++// La llama la app al marcar el pedido como despachado, o con el botón «Enviar al correo».
++// Secretos: RESEND_API_KEY y CORREO_DESDE (p. ej. "Don Manolo <pedidos@tudominio.com>", con el dominio verificado en Resend).
++// Desplegar: npx supabase functions deploy pedido-correo
++import { createClient } from 'npm:@supabase/supabase-js@2'
++import { NEGOCIO } from '../_shared/negocio.ts'
++import { pdfCuentaCobro, pdfRemisionPedido, puedeCobrar, type PedidoDoc } from '../_shared/pedidoDocs.ts'
++import { nombreItem, unidadTxt } from '../_shared/pedidoItems.ts'
++
++const CORS = {
++  'Access-Control-Allow-Origin': '*',
++  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
++  'Access-Control-Allow-Methods': 'POST, OPTIONS',
++}
++const responder = (status: number, cuerpo: Record<string, unknown>) =>
++  new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
++
++const html = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
++
++function base64(b: Uint8Array) {
++  let s = ''
++  for (const x of b) s += String.fromCharCode(x)
++  return btoa(s)
++}
++
++Deno.serve(async (req) => {
++  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
++  if (req.method !== 'POST') return responder(405, { error: 'Método no permitido.' })
++
++  // Se lee con la sesión de quien llama: mandan los permisos de la base de datos.
++  const url = Deno.env.get('SUPABASE_URL')!
++  const comoUsuario = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
++    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
++  })
++  const { data: puede, error: errPermiso } = await comoUsuario.rpc('tiene_permiso', { p: 'pedidos' })
++  if (errPermiso) return responder(401, { error: 'Inicia sesión de nuevo.' })
++  if (!puede) return responder(403, { error: 'Tu rol no puede enviar remisiones.' })
++
++  const cuerpoReq = await req.json().catch(() => null) as { pedidoId?: string } | null
++  if (!cuerpoReq?.pedidoId) return responder(400, { error: 'Falta el pedido.' })
++  const { data: p, error: errPedido } = await comoUsuario.from('pedidos').select('*').eq('id', cuerpoReq.pedidoId).maybeSingle()
++  if (errPedido) return responder(500, { error: 'No se pudo leer el pedido.' })
++  if (!p) return responder(404, { error: 'El pedido ya no existe.' })
++  if (!p.correo) return responder(400, { error: 'El pedido no tiene correo. Agrégalo con «Editar».' })
++
++  const llave = Deno.env.get('RESEND_API_KEY')
++  const desde = Deno.env.get('CORREO_DESDE')
++  if (!llave || !desde) return responder(500, { error: 'Falta configurar el correo: los secretos RESEND_API_KEY y CORREO_DESDE.' })
++
++  const doc: PedidoDoc = {
++    codigo: p.codigo, cliente: p.cliente, celular: p.celular, entrega: p.entrega, detalle: p.detalle, notas: p.notas, items: p.items,
++    pago: p.pago, docTipo: p.doc_tipo, docNum: p.doc_num, razonSocial: p.razon_social, fecha: p.despachado_at ?? new Date().toISOString(),
++  }
++  const electronica = p.factura === 'Electrónica'
++  const adjuntos = [{ filename: `Remision-${p.codigo}.pdf`, content: base64(pdfRemisionPedido(doc)) }]
++  const conCobro = !electronica && puedeCobrar(doc.items)
++  if (conCobro) adjuntos.push({ filename: `Cuenta-de-cobro-${p.codigo}.pdf`, content: base64(pdfCuentaCobro(doc)) })
++
++  const lineas = doc.items.length
++    ? `<ul style="padding-left:18px">${doc.items.map((i) => `<li>${i.cantidad} ${unidadTxt(i.tipo, i.cantidad)} · ${html(nombreItem(i))}</li>`).join('')}</ul>`
++    : `<p style="white-space:pre-wrap">${html(p.detalle)}</p>`
++  const estado = p.estado === 'Despachado' ? 'ya fue despachado' : 'está en preparación'
++  const cuerpo = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#122620;max-width:560px">
++<h1 style="font-size:22px;color:#0B5E42">Tu pedido ${html(p.codigo)} ${estado}</h1>
++<p>Hola ${html(p.cliente)}, te adjuntamos la remisión${conCobro ? ' y la cuenta de cobro' : ''} en PDF.</p>
++${lineas}
++${p.entrega ? `<p><strong>Entrega:</strong> ${html(p.entrega)}</p>` : ''}
++${electronica ? '<p>La factura electrónica te llega en un correo aparte.</p>' : ''}
++<p>¡Gracias por tu compra!<br>${html(NEGOCIO.nombre)} · ${html(NEGOCIO.ciudad)}</p></div>`
++
++  const r = await fetch('https://api.resend.com/emails', {
++    method: 'POST',
++    headers: { Authorization: `Bearer ${llave}`, 'Content-Type': 'application/json' },
++    body: JSON.stringify({ from: desde, to: [p.correo], subject: `Remisión de tu pedido ${p.codigo} · ${NEGOCIO.nombre}`, html: cuerpo, attachments: adjuntos }),
++  }).catch(() => null)
++  if (!r?.ok) {
++    console.error('Resend', r?.status, await r?.text().catch(() => ''))
++    return responder(502, { error: 'El servicio de correo no aceptó el envío. Revisa el correo del cliente y la configuración de Resend.' })
++  }
++
++  // La columna solo la escribe la llave de servicio.
++  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
++  const { error: errAnotar } = await admin.from('pedidos').update({ remision_enviada_at: new Date().toISOString() }).eq('id', p.id)
++  if (errAnotar) console.error('remision_enviada_at', errAnotar.message)
++  return responder(200, { enviado: true })
++})
