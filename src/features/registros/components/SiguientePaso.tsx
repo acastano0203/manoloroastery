@@ -149,7 +149,7 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
     if (!esTostar) {
       if (errorTostado || errorSobrante || errorPresentacion) return setIntentado(true)
       const { gramosTostado: _texto, gramosSobrante: _sobrante, ...cantidades } = empaque
-      const { gramosMolido, ...comoVa } = datosPresentacion(presentacion, empacado)
+      const { gramosMolido, ...comoVa } = datosPresentacion(presentacion)
       return onConfirmar({
         ...cantidades, gramosTostado: parseKgAG(empaque.gramosTostado)!, gramosSobrante: parseG(empaque.gramosSobrante),
         ...comoVa, ...(gramosMolido !== (r.gramosMolido ?? null) ? { gramosMolido } : {}), ...conDescripcion,

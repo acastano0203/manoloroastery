@@ -1,55 +1,51 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { Button } from '../../../../components/ui/Button'
 import { FieldError } from '../../../../components/ui/FieldError'
+import { Icon } from '../../../../components/ui/Icon'
 import { cx } from '../../../../lib/cx'
 import { kgDeG, parseKgAG } from '../../../../lib/format'
 import { MOLIENDAS, type Molienda, type Presentacion, type Registro } from '../../types'
+import { gramosEnGrano } from '../../utils'
 
-type Opcion = Presentacion | 'Ambos'
-const OPCIONES: readonly Opcion[] = ['Grano', 'Molido', 'Ambos']
-const NOMBRE: Partial<Record<string, string>> = { Grano: 'En grano', Ambos: 'Grano y molido' }
+const TIPOS: readonly Presentacion[] = ['Molido', 'Grano']
+const nombreTipo = (t: string) => (t === 'Grano' ? 'En grano' : t)
 
 export interface PresentacionBorrador {
-  opcion: Opcion | null
+  /** Gramos ya agregados de cada uno. */
+  partes: Record<Presentacion, number>
   molienda: Molienda | null
-  /** Con «Ambos» se escriben los kilos de uno (tal cual) y el otro es lo que falta para el total. */
-  escrito: Presentacion
+  /** Lo que se está por agregar: cuál y los kilos, tal cual se escriben. */
+  tipo: Presentacion | null
   kilos: string
 }
 
 /** Lo que ya tenía el lote (si se devolvió de etapa). */
-export const presentacionDe = (r: Pick<Registro, 'presentacion' | 'molienda' | 'gramosMolido'>): PresentacionBorrador => ({
-  opcion: r.gramosMolido ? 'Ambos' : r.presentacion, molienda: r.molienda,
-  escrito: 'Molido', kilos: r.gramosMolido ? kgDeG(r.gramosMolido) : '',
-})
-
-/** Gramos en grano y molidos. null si falta el total, o si lo escrito no deja algo para cada uno. */
-function repartir(v: PresentacionBorrador, total: number | null): Record<Presentacion, number> | null {
-  const g = parseKgAG(v.kilos)
-  if (total === null || g === null || isNaN(g) || g <= 0 || g >= total) return null
-  return v.escrito === 'Molido' ? { Molido: g, Grano: total - g } : { Grano: g, Molido: total - g }
+export function presentacionDe(r: Pick<Registro, 'presentacion' | 'molienda' | 'gramosMolido' | 'gramosTostado' | 'gramosSobrante'>): PresentacionBorrador {
+  const empacado = r.presentacion ? gramosEnGrano({ ...r, gramosMolido: 0 }) : 0
+  const molido = r.gramosMolido ?? (r.presentacion === 'Molido' ? empacado : 0)
+  return { partes: { Molido: molido, Grano: Math.max(0, empacado - molido) }, molienda: r.molienda, tipo: null, kilos: '' }
 }
+
+const sumar = (v: PresentacionBorrador) => v.partes.Grano + v.partes.Molido
 
 /** Lo que se guarda. Llamar solo si validarPresentacion no dio error. */
-export function datosPresentacion(v: PresentacionBorrador, total: number | null) {
-  const molido = v.opcion !== 'Grano'
+export function datosPresentacion({ partes, molienda }: PresentacionBorrador) {
   return {
-    presentacion: (molido ? 'Molido' : 'Grano') as Presentacion,
-    molienda: molido ? v.molienda : null,
-    gramosMolido: v.opcion === 'Ambos' ? repartir(v, total)!.Molido : null,
+    presentacion: (partes.Molido ? 'Molido' : 'Grano') as Presentacion,
+    molienda: partes.Molido ? molienda : null,
+    // Solo si va de los dos: si todo va igual, basta con «presentacion».
+    gramosMolido: partes.Molido && partes.Grano ? partes.Molido : null,
   }
 }
 
-/** Error de la presentación, o undefined si está bien. Molido pide la molienda; «Ambos», los kilos de cada uno. */
+/** Error del reparto, o undefined si lo agregado suma justo lo empacado (total, en gramos). */
 export function validarPresentacion(v: PresentacionBorrador, total: number | null): string | undefined {
-  if (!v.opcion) return 'Pregunta si lo quiere en grano o molido.'
-  if (v.opcion === 'Ambos' && !repartir(v, total)) {
-    if (total === null) return 'Primero escribe el peso del café tostado.'
-    const g = parseKgAG(v.kilos)
-    if (g === null) return 'Escribe cuántos kilos van en grano o molidos.'
-    if (isNaN(g) || g <= 0) return 'Solo números mayores que 0. Ej: 2,5'
-    return `Debe ser menos que el total empacado (${kgDeG(total)} kg). Si todo va igual, elige «En grano» o «Molido».`
-  }
-  if (v.opcion !== 'Grano' && !v.molienda) return 'Elige la molienda.'
+  if (total === null) return 'Primero escribe el peso del café tostado.'
+  if (v.kilos.trim()) return 'Toca «Agregar» para sumar los kilos que escribiste, o bórralos.'
+  const suma = sumar(v)
+  if (!suma) return 'Agrega cuántos kilos van molidos y cuántos en grano.'
+  if (suma < total) return `Falta agregar ${kgDeG(total - suma)} kg. Si no cupieron en las bolsas, escríbelos en «Sobrante sin empacar».`
+  if (suma > total) return `Agregaste ${kgDeG(suma)} kg y lo empacado son ${kgDeG(total)} kg. Quita uno y agrégalo otra vez.`
   return undefined
 }
 
@@ -61,48 +57,97 @@ interface Props {
   error?: string | false
 }
 
-/** ¿En grano, molido o los dos? Con los dos, cuántos kilos de cada uno. Si hay molido, qué tan fino. */
+/** Cuánto va molido y cuánto en grano: se elige uno, se escriben los kilos y se agrega. Debajo, lo agregado y lo que falta. */
 export function PresentacionCampos({ valores: v, cambiar, total, error }: Props) {
   const id = useId()
-  const partes = repartir(v, total)
-  const kilosDe = (p: Presentacion) => (p === v.escrito ? v.kilos : partes ? kgDeG(partes[p]) : '')
+  const [errorAgregar, setErrorAgregar] = useState<string | null>(null)
+  const suma = sumar(v)
+  const falta = total === null ? null : total - suma
+  const agregados = TIPOS.filter((t) => v.partes[t] > 0)
+  const mensaje = errorAgregar ?? error
+
+  const editar = (p: Partial<PresentacionBorrador>) => {
+    setErrorAgregar(null)
+    cambiar({ ...v, ...p })
+  }
+
+  function agregar(g: number | null) {
+    if (falta === null) return setErrorAgregar('Primero escribe el peso del café tostado, arriba.')
+    if (!v.tipo) return setErrorAgregar('Elige si va molido o en grano.')
+    if (v.tipo === 'Molido' && !v.molienda) return setErrorAgregar('Elige la molienda.')
+    if (g === null) return setErrorAgregar('Escribe los kilos.')
+    if (isNaN(g) || g <= 0) return setErrorAgregar('Solo números mayores que 0. Ej: 2,5')
+    if (g > falta) return setErrorAgregar(falta > 0 ? `Solo faltan ${kgDeG(falta)} kg por agregar.` : 'Ya está agregado todo el café empacado.')
+    // Si ya había de ese, se suman. Queda marcado el otro, que es lo que sigue.
+    editar({ partes: { ...v.partes, [v.tipo]: v.partes[v.tipo] + g }, kilos: '', tipo: v.tipo === 'Molido' ? 'Grano' : 'Molido' })
+  }
+
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
-      <span id={`${id}-p`} className="text-lg font-bold text-esmeralda-oscuro">¿El café va en grano o molido?</span>
-      <Botones etiqueta={`${id}-p`} opciones={OPCIONES} valor={v.opcion} grande
-        onElegir={(o) => cambiar({ ...v, opcion: o, molienda: o === 'Grano' ? null : v.molienda })} />
-      {v.opcion === 'Ambos' && (
+    <section aria-label="Molido y en grano" className="flex flex-col gap-3 rounded-[14px] border-2 border-verde-salvia bg-panel p-4 sm:p-5">
+      <span id={`${id}-p`} className="text-lg font-bold text-esmeralda-oscuro">¿Cuánto va molido y cuánto en grano?</span>
+
+      {agregados.length > 0 && (
+        <ul aria-label="Agregado" className="m-0 flex list-none flex-col gap-2 p-0">
+          {agregados.map((t) => (
+            <li key={t} className="flex items-center gap-3 rounded-xl border border-linea bg-white py-1.5 pl-4 pr-1.5">
+              <span className="min-w-0 flex-1 text-[17px] font-semibold">
+                {nombreTipo(t)}{t === 'Molido' && v.molienda && <span className="font-normal text-pizarra-suave"> · {v.molienda}</span>}
+              </span>
+              <span className="font-display text-xl font-bold tabular-nums">{kgDeG(v.partes[t])} kg</span>
+              <button type="button" aria-label={`Quitar ${nombreTipo(t).toLowerCase()}`}
+                onClick={() => editar({ partes: { ...v.partes, [t]: 0 }, tipo: t })}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-peligro hover:bg-red-50">
+                <Icon name="eliminar" size={20} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {total !== null && suma > 0 && (
+        <p aria-live="polite" className={cx('m-0 flex items-center gap-1.5 text-[15px] font-semibold tabular-nums', falta === 0 ? 'text-esmeralda-oscuro' : 'text-amber-800')}>
+          {falta === 0 && <Icon name="check" size={18} />}
+          {kgDeG(suma)} de {kgDeG(total)} kg{falta === 0 ? ': está completo' : falta! > 0 ? ` · faltan ${kgDeG(falta!)} kg` : ` · sobran ${kgDeG(-falta!)} kg`}
+        </p>
+      )}
+
+      {(falta === null || falta > 0) && (
         <>
-          <div className="grid grid-cols-2 gap-2.5">
-            {(['Grano', 'Molido'] as const).map((p) => (
-              <div key={p} className="flex min-w-0 flex-col gap-1.5">
-                <label htmlFor={`${id}-${p}`} className="text-[15px] font-semibold">{p === 'Grano' ? 'Kilos en grano' : 'Kilos molidos'}</label>
-                <div className="relative">
-                  <input id={`${id}-${p}`} inputMode="decimal" autoComplete="off" placeholder="0" value={kilosDe(p)}
-                    onChange={(e) => cambiar({ ...v, escrito: p, kilos: e.target.value })}
-                    className="h-14 w-full rounded-xl border-2 border-verde-salvia bg-white pl-3.5 pr-11 text-2xl font-bold tabular-nums focus:border-esmeralda" />
-                  <span className="pointer-events-none absolute right-3.5 top-3.5 text-lg font-semibold text-pizarra-suave">kg</span>
-                </div>
+          <Botones etiqueta={`${id}-p`} opciones={TIPOS} valor={v.tipo} grande onElegir={(t) => editar({ tipo: t })} />
+          {v.tipo === 'Molido' && (
+            <>
+              <span id={`${id}-m`} className="text-[15px] font-semibold">Molienda</span>
+              <Botones etiqueta={`${id}-m`} opciones={MOLIENDAS} valor={v.molienda} onElegir={(m) => editar({ molienda: m })} />
+            </>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-k`} className="text-[15px] font-semibold">
+              {v.tipo ? `Kilos ${v.tipo === 'Grano' ? 'en grano' : 'molidos'}` : 'Kilos'}
+            </label>
+            <div className="flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                <input id={`${id}-k`} inputMode="decimal" autoComplete="off" placeholder="0" value={v.kilos}
+                  onChange={(e) => editar({ kilos: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(parseKgAG(v.kilos)) } }}
+                  className="h-14 w-full rounded-xl border-2 border-verde-salvia bg-white pl-4 pr-12 text-2xl font-bold tabular-nums focus:border-esmeralda" />
+                <span className="pointer-events-none absolute right-4 top-3.5 text-lg font-semibold text-pizarra-suave">kg</span>
               </div>
-            ))}
+              <Button size="lg" className="shrink-0" onClick={() => agregar(parseKgAG(v.kilos))}>
+                <Icon name="mas" size={20} />
+                Agregar
+              </Button>
+            </div>
           </div>
-          <p className="m-0 text-[14px] text-pizarra tabular-nums" aria-live="polite">
-            {total === null
-              ? 'Primero escribe el peso del café tostado, arriba.'
-              : partes
-                ? <>{kgDeG(partes.Grano)} kg en grano + {kgDeG(partes.Molido)} kg molido = <strong>{kgDeG(total)} kg empacados</strong></>
-                : <>Total empacado: <strong>{kgDeG(total)} kg</strong>. Escribe uno y el otro se completa solo.</>}
-          </p>
+          {falta !== null && v.tipo && !v.kilos.trim() && (
+            <button type="button" onClick={() => agregar(falta)}
+              className="min-h-11 self-start text-left text-[15px] font-semibold text-esmeralda-oscuro underline underline-offset-2">
+              {suma ? `Agregar los ${kgDeG(falta)} kg que faltan` : `Agregar todo (${kgDeG(falta)} kg)`} {v.tipo === 'Grano' ? 'en grano' : 'molido'}
+            </button>
+          )}
         </>
       )}
-      {v.opcion && v.opcion !== 'Grano' && (
-        <>
-          <span id={`${id}-m`} className="text-[15px] font-semibold">Molienda</span>
-          <Botones etiqueta={`${id}-m`} opciones={MOLIENDAS} valor={v.molienda} onElegir={(m) => cambiar({ ...v, molienda: m })} />
-        </>
-      )}
-      {error && <FieldError>{error}</FieldError>}
-    </div>
+      {mensaje && <FieldError>{mensaje}</FieldError>}
+    </section>
   )
 }
 
@@ -119,9 +164,9 @@ function Botones<T extends string>({ etiqueta, opciones, valor, onElegir, grande
     <div role="group" aria-labelledby={etiqueta} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
       {opciones.map((o) => (
         <button key={o} type="button" aria-pressed={valor === o} onClick={() => onElegir(o)}
-          className={cx('rounded-xl border-2 px-1 font-bold leading-tight', grande ? 'h-16 text-base sm:text-lg' : 'h-12 text-[15px]',
+          className={cx('rounded-xl border-2 font-bold', grande ? 'h-14 text-lg' : 'h-12 text-[15px]',
             valor === o ? 'border-esmeralda bg-esmeralda text-white' : 'border-linea-oscuro bg-white text-pizarra hover:bg-rocio-claro')}>
-          {NOMBRE[o] ?? o}
+          {nombreTipo(o)}
         </button>
       ))}
     </div>

@@ -229,12 +229,13 @@ describe('Tablero de lotes por etapa', () => {
     expect(within(ventana).getByText('16,0 %')).toBeTruthy()
     // Tampoco sin preguntar si va en grano o molido; molido pide la molienda
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
-    expect(within(ventana).getByText('Pregunta si lo quiere en grano o molido.')).toBeTruthy()
+    expect(within(ventana).getByText('Agrega cuántos kilos van molidos y cuántos en grano.')).toBeTruthy()
     fireEvent.click(within(ventana).getByRole('button', { name: 'Molido' }))
-    fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,2 kg) molido' }))
     expect(within(ventana).getByText('Elige la molienda.')).toBeTruthy()
     expect(ctx.avanzar).not.toHaveBeenCalled()
     fireEvent.click(within(ventana).getByRole('button', { name: 'Medio' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,2 kg) molido' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
       { n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: false, gramosTostado: 4200, gramosSobrante: null, presentacion: 'Molido', molienda: 'Medio',
@@ -244,44 +245,55 @@ describe('Tablero de lotes por etapa', () => {
         ] })
   })
 
-  it('al empacar se reparte entre grano y molido: se escribe uno, el otro se completa y suman el total', () => {
-    const r = lote({ etapa: 'Tostado', gramos: 12000 })
+  it('al empacar se agregan los kilos molidos y luego los que van en grano, hasta completar el total', () => {
+    const r = lote({ etapa: 'Tostado', gramos: 14000 })
     ctx.registros = [r]
     dibujar(<LotesPorEtapa />)
     fireEvent.click(screen.getByRole('button', { name: 'Empacar' }))
     const v = within(screen.getByRole('dialog', { name: 'Empacar' }))
-    const campo = (n: string) => v.getByLabelText(n) as HTMLInputElement
-    const escribir = (n: string, value: string) => fireEvent.change(campo(n), { target: { value } })
-    const pasar = () => fireEvent.click(v.getByRole('button', { name: 'Pasar a Empacado' }))
-    fireEvent.click(v.getByRole('button', { name: 'Grano y molido' }))
-    escribir('Peso del café tostado', '10,2')
-    fireEvent.change(v.getByLabelText(/Sobrante/), { target: { value: '200' } })
-    escribir('Kilos en grano', '6')
-    expect(campo('Kilos molidos').value).toBe('4')
-    escribir('Kilos molidos', '3,5')
-    expect(campo('Kilos en grano').value).toBe('6,5')
-    expect(v.getByText('10 kg empacados')).toBeTruthy()
-    // Todo el café en uno solo no es «Grano y molido».
-    escribir('Kilos molidos', '10')
-    pasar()
-    expect(v.getByText(/Debe ser menos que el total empacado \(10 kg\)/)).toBeTruthy()
-    escribir('Kilos molidos', '3,5')
+    const escribir = (n: string | RegExp, value: string) => fireEvent.change(v.getByLabelText(n), { target: { value } })
+    const tocar = (name: string) => fireEvent.click(v.getByRole('button', { name }))
+    const agregado = () => within(v.getByRole('list', { name: 'Agregado' })).getAllByRole('listitem').map((x) => x.textContent)
+    escribir('Peso del café tostado', '12,2')
+    escribir(/Sobrante/, '200')
+    tocar('Molido')
+    escribir('Kilos molidos', '8')
+    tocar('Agregar')
     expect(v.getByText('Elige la molienda.')).toBeTruthy()
-    fireEvent.click(v.getByRole('button', { name: 'Fino' }))
-    pasar()
+    tocar('Medio')
+    // Escrito pero sin agregar: no se pierde en silencio.
+    tocar('Pasar a Empacado')
+    expect(v.getByText(/Toca «Agregar»/)).toBeTruthy()
+    tocar('Agregar')
+    expect(agregado()).toEqual(['Molido · Medio8 kg'])
+    expect(v.getByText('8 de 12 kg · faltan 4 kg')).toBeTruthy()
+    tocar('Pasar a Empacado')
+    expect(v.getByText(/Falta agregar 4 kg/)).toBeTruthy()
+    // Queda listo para el otro, y no deja pasarse del total.
+    escribir('Kilos en grano', '5')
+    tocar('Agregar')
+    expect(v.getByText('Solo faltan 4 kg por agregar.')).toBeTruthy()
+    escribir('Kilos en grano', '4')
+    tocar('Agregar')
+    expect(agregado()).toEqual(['Molido · Medio8 kg', 'En grano4 kg'])
+    expect(v.getByText('12 de 12 kg: está completo')).toBeTruthy()
+    expect(ctx.avanzar).not.toHaveBeenCalled()
+    tocar('Pasar a Empacado')
     expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({
-      gramosTostado: 10200, gramosSobrante: 200, presentacion: 'Molido', molienda: 'Fino', gramosMolido: 3500,
+      gramosTostado: 12200, gramosSobrante: 200, presentacion: 'Molido', molienda: 'Medio', gramosMolido: 8000,
     }))
   })
 
-  it('un lote de grano y molido que se empaca otra vez trae su reparto y se puede dejar todo en grano', () => {
+  it('un lote que se empaca otra vez trae lo agregado y se puede cambiar', () => {
     const r = lote({ etapa: 'Tostado', gramos: 12000, gramosTostado: 10000, presentacion: 'Molido', molienda: 'Medio', gramosMolido: 4000 })
     ctx.registros = [r]
     dibujar(<LotesPorEtapa />)
     fireEvent.click(screen.getByRole('button', { name: 'Empacar' }))
     const v = within(screen.getByRole('dialog', { name: 'Empacar' }))
-    expect((v.getByLabelText('Kilos en grano') as HTMLInputElement).value).toBe('6')
+    expect(v.getByText('10 de 10 kg: está completo')).toBeTruthy()
+    fireEvent.click(v.getByRole('button', { name: 'Quitar molido' }))
     fireEvent.click(v.getByRole('button', { name: 'En grano' }))
+    fireEvent.click(v.getByRole('button', { name: 'Agregar los 4 kg que faltan en grano' }))
     fireEvent.click(v.getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ presentacion: 'Grano', molienda: null, gramosMolido: null }))
   })
@@ -300,6 +312,7 @@ describe('Tablero de lotes por etapa', () => {
     elegir(ventana, 'ME16')
     fireEvent.change(within(ventana).getByLabelText('Peso del café tostado'), { target: { value: '4,2' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'En grano' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,2 kg) en grano' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
       { n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: true, gramosTostado: 4200, gramosSobrante: null, presentacion: 'Grano', molienda: null,
@@ -315,6 +328,7 @@ describe('Tablero de lotes por etapa', () => {
     expect(within(ventana).getByText('2 × 500 g · 4 × drip')).toBeTruthy()
     fireEvent.change(within(ventana).getByLabelText('Peso del café tostado'), { target: { value: '4,2' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'En grano' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,2 kg) en grano' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
       { n340: 0, n500: 2, n2500: 0, nDrip: 4, bolsas: [], bolsasCliente: false, gramosTostado: 4200, gramosSobrante: null, presentacion: 'Grano', molienda: null })
@@ -339,6 +353,7 @@ describe('Tablero de lotes por etapa', () => {
     const ventana = screen.getByRole('dialog', { name: 'Empacar' })
     fireEvent.change(within(ventana).getByLabelText('Peso del café tostado'), { target: { value: '4,2' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'En grano' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,2 kg) en grano' }))
     const sobrante = within(ventana).getByLabelText(/Sobrante sin empacar/)
     fireEvent.change(sobrante, { target: { value: '5000' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
@@ -346,6 +361,11 @@ describe('Tablero de lotes por etapa', () => {
     expect(ctx.avanzar).not.toHaveBeenCalled()
 
     fireEvent.change(sobrante, { target: { value: '120' } })
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
+    // Lo agregado ya no cuadra con lo empacado: se quita y se agrega otra vez.
+    expect(within(ventana).getByText(/Agregaste 4,2 kg y lo empacado son 4,08 kg/)).toBeTruthy()
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Quitar en grano' }))
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Agregar todo (4,08 kg) en grano' }))
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Empacado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ n340: 12, gramosTostado: 4200, gramosSobrante: 120 }))
   })
