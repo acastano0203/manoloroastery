@@ -201,6 +201,18 @@ describe('Link público para el cliente', () => {
     expect(svc.crearPedido).not.toHaveBeenCalled()
   })
 
+  it('el carrusel pasa de un café a otro y agrega el que se está viendo', async () => {
+    render(<PedidoPublico />)
+    const carrusel = within(await screen.findByLabelText('Nuestros sabores'))
+    fireEvent.click(await carrusel.findByRole('button', { name: 'Ver Natural' }))
+    expect(carrusel.getByRole('heading', { name: 'Natural' })).toBeTruthy()
+    expect(carrusel.queryByRole('heading', { name: 'Colombia lavado' })).toBeNull()
+    fireEvent.click(carrusel.getByRole('button', { name: /^Agregar una bolsa de Natural/ }))
+    expect(within(screen.getByRole('region', { name: 'Tu pedido' })).getByText('Café Natural de 340 g, en grano')).toBeTruthy()
+    // Al agregar se detiene.
+    expect(carrusel.getByRole('button', { name: 'Reanudar el carrusel' })).toBeTruthy()
+  })
+
   it('la vitrina se busca por nombre, sabor o tamaño', async () => {
     render(<PedidoPublico />)
     const campo = await screen.findByLabelText('Buscar café por nombre, sabor o tamaño')

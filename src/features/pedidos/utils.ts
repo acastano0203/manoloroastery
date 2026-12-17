@@ -160,6 +160,12 @@ export const tamanosVenta = (p: ProductoCatalogo) =>
   TAMANOS_BOLSA.filter((g) => p.precios[String(g)] != null)
 
 /** Precio de una línea de la vitrina (null: se cotiza aparte). */
+/** El tamaño con que se ofrece un café: el primero que tenga precio. */
+export const tamanoInicial = (p: ProductoCatalogo) => {
+  const t = tamanosVenta(p)
+  return t.find((g) => p.precios[String(g)] > 0) ?? t[0]
+}
+
 export const precioVitrina = (catalogo: readonly ProductoCatalogo[], i: ItemPedido): number | null =>
   (i.producto && catalogo.find((p) => p.slug === i.producto)?.precios[String(i.gramos)]) || null
 

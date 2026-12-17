@@ -4,7 +4,7 @@ import { Icon } from '../../../components/ui/Icon'
 import { cx } from '../../../lib/cx'
 import { money } from '../../../lib/format'
 import type { ItemPedido, Presentacion, ProductoCatalogo } from '../types'
-import { tamanoTxt, tamanosVenta } from '../utils'
+import { tamanoInicial, tamanoTxt, tamanosVenta } from '../utils'
 
 const PRESENTACIONES: readonly Presentacion[] = ['Grano', 'Molido']
 
@@ -19,7 +19,7 @@ interface Props {
 export function ProductoTarjeta({ p, enPedido, onAgregar }: Props) {
   const tamanos = tamanosVenta(p)
   const [elegido, setGramos] = useState<number | null>(null)
-  const gramos = tamanos.find((g) => g === elegido) ?? tamanos.find((g) => p.precios[String(g)] > 0) ?? tamanos[0]
+  const gramos = tamanos.find((g) => g === elegido) ?? tamanoInicial(p)
   const precio = p.precios[String(gramos)]
   const [presentacion, setPresentacion] = useState<Presentacion>('Grano')
   const [agregado, setAgregado] = useState(0)
@@ -32,7 +32,7 @@ export function ProductoTarjeta({ p, enPedido, onAgregar }: Props) {
 
   return (
     <article aria-label={p.nombre}
-      className="group flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-linea bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl">
+      className="entra group flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-linea bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl">
       <div className="relative aspect-[4/5] overflow-hidden bg-rocio-claro">
         <img src={p.imagen} alt={`Café ${p.nombre}`} width={750} height={1000} loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.04]" />

@@ -6,6 +6,7 @@ import { Field } from '../../../components/ui/Field'
 import { Icon } from '../../../components/ui/Icon'
 import { FieldError } from '../../../components/ui/FieldError'
 import { TextInput } from '../../../components/ui/TextInput'
+import { cx } from '../../../lib/cx'
 import { mensajeError } from '../../../lib/errores'
 import { hoyISO, money } from '../../../lib/format'
 import { crearPedido, listarCatalogo, obtenerOpcionesPedido } from '../services/pedidosService'
@@ -14,6 +15,7 @@ import {
   COBRO_VACIO, DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, mismoItem, precioVitrina, totalPedido, validarPedido, type ErroresPedido,
 } from '../utils'
 import { Carrito } from './Carrito'
+import { CarruselSabores } from './CarruselSabores'
 import { DatosCobroCampos } from './DatosCobroCampos'
 import { ProductosPedido } from './ProductosPedido'
 import { Vitrina } from './Vitrina'
@@ -37,6 +39,10 @@ export function PedidoPublico() {
   const cierre = useRef<HTMLFormElement>(null)
   const [enCierre, setEnCierre] = useState(false)
 
+  const vitrina = useRef<HTMLElement>(null)
+  // Arriba del todo la barra es transparente, sobre el color del carrusel.
+  const [bajo, setBajo] = useState(false)
+
   const [catalogo, setCatalogo] = useState<ProductoCatalogo[] | null>(null)
   const [errorCatalogo, setErrorCatalogo] = useState(false)
   // Variedades de Configuración (mientras llegan, o si falla, las de siempre).
@@ -48,6 +54,13 @@ export function PedidoPublico() {
     listarCatalogo().then((c) => { if (vivo) setCatalogo(c) }).catch(() => { if (vivo) setErrorCatalogo(true) })
     obtenerOpcionesPedido().then((o) => { if (vivo) setVariedades(o.variedades) }).catch(() => {})
     return () => { vivo = false }
+  }, [])
+
+  useEffect(() => {
+    const ver = () => setBajo(window.scrollY > 24)
+    ver()
+    window.addEventListener('scroll', ver, { passive: true })
+    return () => window.removeEventListener('scroll', ver)
   }, [])
 
   // La barra de abajo (celular) se esconde cuando ya se está en la parte de finalizar.
@@ -111,14 +124,14 @@ export function PedidoPublico() {
 
   return (
     <div className="min-h-screen bg-rocio text-bosque">
-      <header className="sticky top-0 z-20 border-b border-linea bg-white/95 backdrop-blur">
-        <div className={`${ancho} flex h-[68px] items-center justify-between gap-3`}>
+      <header className={cx('sticky top-0 z-20 border-b transition-colors duration-300', bajo || enviado ? 'border-linea bg-white/90 backdrop-blur-md' : 'border-transparent')}>
+        <div className={`${ancho} flex h-[75px] items-center justify-between gap-3`}>
           <span className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 rounded-full" />
-            <span className="font-display text-[19px] font-bold">Don Manolo</span>
+            <img src="/logo.png" alt="" width={56} height={56} className="h-12 w-12 rounded-full shadow-sm sm:h-14 sm:w-14" />
+            <span className="whitespace-nowrap font-display text-[18px] font-bold sm:text-[21px]">Don Manolo</span>
           </span>
           {!enviado && (
-            <Button variant="secondary" size="sm" onClick={irAlCierre} aria-label={`Ver mi pedido, ${unidades} en total`}>
+            <Button variant="secondary" size="sm" className="rounded-full! border-transparent! whitespace-nowrap shadow-sm" onClick={irAlCierre} aria-label={`Ver mi pedido, ${unidades} en total`}>
               <Icon name="bolsa" size={20} />
               Mi pedido
               <span aria-live="polite" className="flex h-6 min-w-6 items-center justify-center rounded-full bg-esmeralda px-1.5 text-[13px] font-bold tabular-nums text-white">{unidades}</span>
@@ -142,17 +155,9 @@ export function PedidoPublico() {
         </main>
       ) : (
         <main>
-          <section className="bg-verde-botella text-white">
-            <div className="grid md:grid-cols-2">
-              <div className="flex flex-col justify-center gap-3 px-4 py-9 sm:px-6 sm:py-12 lg:py-16 lg:pl-[max(2rem,calc((100vw-1280px)/2+2rem))]">
-                <h1 className="m-0 max-w-[16ch] text-[34px] font-bold leading-[1.1] sm:text-[44px] lg:text-[52px]">Café de Pereira, listo para tu taza</h1>
-                <p className="m-0 max-w-[46ch] text-[17px] text-verde-menta">Elige tus cafés, en grano o molidos. Te confirmamos el pedido por WhatsApp.</p>
-              </div>
-              <img src="/catalogo/cerezas.webp" alt="Cerezas de café maduras" width={585} height={318} className="h-40 w-full object-cover sm:h-56 md:h-full md:max-h-[380px]" />
-            </div>
-          </section>
+          <CarruselSabores catalogo={catalogo} onAgregar={agregar} onVerTodos={() => vitrina.current?.scrollIntoView?.({ behavior: 'smooth' })} />
 
-          <section aria-labelledby="ped-vitrina" className={`${ancho} flex flex-col gap-5 pb-8 pt-8 sm:pt-10`}>
+          <section ref={vitrina} aria-labelledby="ped-vitrina" className={`${ancho} scroll-mt-[76px] flex flex-col gap-5 pb-8 pt-10 sm:pt-14`}>
             <h2 id="ped-vitrina" className="m-0 text-[26px] font-bold sm:text-[30px]">Nuestros cafés</h2>
             <Vitrina catalogo={catalogo} error={errorCatalogo} items={form.items} onAgregar={agregar} />
 
@@ -175,7 +180,7 @@ export function PedidoPublico() {
             </div>
           </section>
 
-          <form ref={cierre} noValidate onSubmit={enviar} className="scroll-mt-[68px] border-t border-linea bg-panel">
+          <form ref={cierre} noValidate onSubmit={enviar} className="scroll-mt-[76px] border-t border-linea bg-panel">
             <div className={`${ancho} flex flex-col gap-5 pb-28 pt-8 sm:pt-10 lg:pb-14`}>
               <h2 className="m-0 text-[26px] font-bold sm:text-[30px]">Finaliza tu pedido</h2>
               <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">

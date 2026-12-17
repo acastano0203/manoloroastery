@@ -63,6 +63,7 @@
   --animate-aparecer: aparecer 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-subir: subir 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fondo: fondo 0.2s ease-out both;
+  --animate-sabor: sabor 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes aparecer {
     from { opacity: 0; transform: translateY(10px) scale(0.97); }
@@ -70,6 +71,10 @@
   }
   @keyframes subir {
     from { opacity: 0; transform: translateY(28px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sabor {
+    from { opacity: 0; transform: translateY(26px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes fondo {
@@ -112,3 +117,31 @@
     margin: 0;
   }
 }
+
+/* Carrusel de la vitrina pública (/pedir) */
+@layer components {
+  .hojas { filter: blur(7px); }
+  .hojas-b { rotate: 180deg; }
+  /* La barra que se llena marca el tiempo: al terminar pasa al siguiente café. */
+  @media (prefers-reduced-motion: no-preference) {
+    .avance { animation: avance 6s linear both; }
+    .avance-quieto,
+    .carrusel:has(:focus-visible) .avance { animation-play-state: paused; }
+    @media (hover: hover) {
+      .carrusel:has(.carrusel-texto:hover) .avance { animation-play-state: paused; }
+    }
+    .hojas { animation: mecer 11s ease-in-out infinite alternate; transform-origin: 100% 0; }
+    .hojas-b { animation-duration: 14s; }
+    .flotar { animation: flotar 6s ease-in-out infinite alternate; }
+    .sombra { animation: sombra 6s ease-in-out infinite alternate; }
+    /* Las tarjetas aparecen al ir bajando (donde el navegador lo permite). */
+    @supports (animation-timeline: view()) {
+      .entra { animation: entra linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    }
+  }
+}
+@keyframes avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mecer { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg) translateY(10px); } }
+@keyframes flotar { from { transform: translateY(6px) rotate(-1.2deg); } to { transform: translateY(-12px) rotate(1.4deg); } }
+@keyframes sombra { from { opacity: 1; scale: 1; } to { opacity: 0.6; scale: 0.88; } }
+@keyframes entra { from { opacity: 0.2; transform: translateY(36px); } to { opacity: 1; transform: none; } }

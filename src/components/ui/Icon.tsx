@@ -35,6 +35,8 @@ const trazos = {
   bolsa: <><path d="M6 7h12l1 14H5z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></>,
   nota: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4M9 12h6M9 16h6" /></>,
   dinero: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
+  pausa: <path d="M8 5v14M16 5v14" />,
+  reproducir: <path d="M7 4l13 8-13 8z" />,
   escudo: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
 } satisfies Record<string, ReactNode>
 
