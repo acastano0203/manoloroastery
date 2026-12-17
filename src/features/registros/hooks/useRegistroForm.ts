@@ -41,7 +41,7 @@ export function useRegistroForm(registroId?: string) {
   // El cobro existe desde que el lote se tostó: se estima con la almendra y, al empacar, sale del peso tostado.
   const conCobro = Boolean(existente && yaEsta(existente, 'Tostado'))
 
-  const todos = useMemo(() => validarRegistro(form, pideGramos, pideBolsas), [form, pideGramos, pideBolsas])
+  const todos = useMemo(() => validarRegistro(form, pideGramos, pideBolsas, existente?.gramosMolido), [form, pideGramos, pideBolsas, existente?.gramosMolido])
   const mostrar = (k: CampoForm): string | false => (intentado || tocados[k] ? todos[k] ?? false : false)
   const errores = {
     codigo: mostrar('codigo'), cliente: mostrar('cliente'), celular: mostrar('celular'), pago: intentado ? todos.pago ?? false : false, tasa: mostrar('tasa'),

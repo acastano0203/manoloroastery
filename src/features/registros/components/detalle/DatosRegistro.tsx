@@ -2,7 +2,7 @@ import { Card } from '../../../../components/ui/Card'
 import { cel, dec, kg, kgDeG, miles, money } from '../../../../lib/format'
 import type { Registro } from '../../types'
 import { cx } from '../../../../lib/cx'
-import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas, mermaAlta, mermaMaxima } from '../../utils'
+import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas, mermaAlta, mermaMaxima, textoPresentacion } from '../../utils'
 
 function Dato({ label, valor, alerta }: { label: string; valor: string; alerta?: string }) {
   return (
@@ -41,7 +41,7 @@ export function DatosRegistro({ r }: { r: Registro }) {
           )}
           {r.gramosTostado !== null && <Dato label="Peso del café tostado" valor={`${kgDeG(r.gramosTostado)} kg`} />}
           {perdida !== null && <Dato label="Pérdida en el tueste" valor={`${dec(perdida, 1)} %`} />}
-          {r.presentacion && <Dato label="Presentación" valor={r.presentacion === 'Molido' ? `Molido${r.molienda ? ` · ${r.molienda}` : ''}` : 'En grano'} />}
+          {r.presentacion && <Dato label="Presentación" valor={textoPresentacion(r)} />}
           {r.gramosSobrante ? <Dato label="Sobrante sin empacar (se entrega suelto)" valor={`${miles(r.gramosSobrante)} g`} /> : null}
           <Dato label="Bolsas y drips" valor={describirBolsas(r)} />
           <Dato label="Forma de pago" valor={r.pago ?? 'Sin dato'} />

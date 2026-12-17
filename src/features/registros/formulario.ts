@@ -98,9 +98,10 @@ export function validarSobrante(texto: string, tostadoTexto: string): string | u
 
 /**
  * pideGramos: el café a tostar solo se pide si el lote ya se tostó.
+ * gramosMolido: lo molido de un lote que va en grano y molido; lo empacado no puede quedar por debajo.
  * pideEmpaque: el peso tostado se revisa si el lote ya se empacó (no es obligatorio: los lotes viejos no lo tienen).
  */
-export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque = false): ErroresForm {
+export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque = false, gramosMolido: number | null = null): ErroresForm {
   const e: ErroresForm = {}
   if (s.codigo.trim().length > 40) e.codigo = 'Máximo 40 letras.'
   if (!s.clienteId && !s.clienteNuevo) e.cliente = 'Elige un cliente o crea uno nuevo.'
@@ -128,6 +129,10 @@ export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque
   if (errorTostado) e.gramosTostado = errorTostado
   const errorSobrante = pideEmpaque ? validarSobrante(s.gramosSobrante, s.gramosTostado) : undefined
   if (errorSobrante) e.gramosSobrante = errorSobrante
+  const t = parseKgAG(s.gramosTostado)
+  if (pideEmpaque && gramosMolido && t !== null && !errorTostado && !errorSobrante && t - (parseG(s.gramosSobrante) ?? 0) <= gramosMolido) {
+    e.gramosTostado = `Este lote tiene ${kgDeG(gramosMolido)} kg molidos y el resto en grano: lo empacado debe ser más. Para cambiarlo, devuelve el lote a Tostado y empácalo otra vez.`
+  }
   // La cotización en Siigo va siempre a nombre del cliente: el documento es obligatorio.
   const errorDoc = errorDocumento(s.numDoc)
   if (errorDoc) e.numDoc = errorDoc

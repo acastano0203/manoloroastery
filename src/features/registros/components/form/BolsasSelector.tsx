@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '../../../../components/ui/Button'
 import { FieldError } from '../../../../components/ui/FieldError'
 import { Icon } from '../../../../components/ui/Icon'
@@ -138,11 +138,13 @@ interface EmpaqueProps {
   errorSobrante?: string | false
   onBlurSobrante?: () => void
   autoFocus?: boolean
+  /** Va entre el peso y las bolsas (si va en grano o molido). */
+  children?: ReactNode
 }
 
 /** Peso del café tostado (con la pérdida en el tueste) y la tarjeta de bolsas y drips. */
 export function EmpaqueCampos({
-  idTostado, valores, cambiar, precios, gramosAlmendra, errorTostado, onBlurTostado, idSobrante = `${idTostado}-sobrante`, errorSobrante, onBlurSobrante, autoFocus,
+  idTostado, valores, cambiar, precios, gramosAlmendra, errorTostado, onBlurTostado, idSobrante = `${idTostado}-sobrante`, errorSobrante, onBlurSobrante, autoFocus, children,
 }: EmpaqueProps) {
   const t = parseKgAG(valores.gramosTostado)
   const perdida = calcularPerdidaTueste({ gramos: gramosAlmendra, gramosTostado: t !== null && !isNaN(t) ? t : null })
@@ -187,6 +189,8 @@ export function EmpaqueCampos({
           {errorSobrante && <FieldError id={`${idSobrante}-error`}>{errorSobrante}</FieldError>}
         </div>
       </div>
+
+      {children}
 
       <BolsasTarjeta valores={valores} cambiar={cambiar} precios={precios} />
     </div>

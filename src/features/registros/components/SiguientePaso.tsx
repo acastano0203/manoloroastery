@@ -13,7 +13,7 @@ import { aGramos, calcularCobro } from '../utils'
 import { AlmacenamientoCampos, leerCantidad, textoCantidad, validarAlmacen, type AlmacenBorrador } from './form/AlmacenamientoCampos'
 import { BolsasContadores, EmpaqueCampos, type EmpaqueBorrador } from './form/BolsasSelector'
 import { DescripcionCampo } from './form/DescripcionCampo'
-import { PresentacionCampos, validarPresentacion, type PresentacionBorrador } from './form/PresentacionCampos'
+import { PresentacionCampos, datosPresentacion, presentacionDe, validarPresentacion, type PresentacionBorrador } from './form/PresentacionCampos'
 import { GramosInput } from './form/GramosInput'
 import { Merma } from './form/Merma'
 
@@ -94,7 +94,7 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
     marcado: r.almacenamiento?.marcado ?? '', foto: null,
   })
 
-  const [presentacion, setPresentacion] = useState<PresentacionBorrador>({ presentacion: r.presentacion, molienda: r.molienda })
+  const [presentacion, setPresentacion] = useState<PresentacionBorrador>(() => presentacionDe(r))
   const [descripcion, setDescripcion] = useState(r.descripciones[etapa] ?? '')
   // Solo se manda si se escribió algo distinto de lo que ya había.
   const conDescripcion = descripcion.trim() !== (r.descripciones[etapa] ?? '')
@@ -112,6 +112,9 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
   const tg = parseKgAG(empaque.gramosTostado)
   // Peso tostado escrito al empacar (o el que ya tenía el lote).
   const tostadoValido = tg !== null && !isNaN(tg) && tg > 0 ? tg : null
+  // Lo empacado, que se reparte entre grano y molido: lo tostado sin el sobrante.
+  const sobrante = parseG(empaque.gramosSobrante) || 0
+  const empacado = tostadoValido !== null && sobrante < tostadoValido ? tostadoValido - sobrante : null
   const g = parseKgAG(gramos)
   const gValidos = g !== null && !isNaN(g) && g > 0 ? g : 0
   const cobro = esTostar
@@ -126,7 +129,7 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
 
   const errorTostado = etapa === 'Empacado' ? validarTostado(empaque.gramosTostado, r.gramos, true) : undefined
   const errorSobrante = etapa === 'Empacado' ? validarSobrante(empaque.gramosSobrante, empaque.gramosTostado) : undefined
-  const errorPresentacion = etapa === 'Empacado' ? validarPresentacion(presentacion) : undefined
+  const errorPresentacion = etapa === 'Empacado' ? validarPresentacion(presentacion, empacado) : undefined
   const erroresAlmacen = esEntregar ? validarAlmacen(almacen, r.gramosTostado) : {}
 
   function confirmar(e: FormEvent) {
@@ -146,9 +149,10 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
     if (!esTostar) {
       if (errorTostado || errorSobrante || errorPresentacion) return setIntentado(true)
       const { gramosTostado: _texto, gramosSobrante: _sobrante, ...cantidades } = empaque
+      const { gramosMolido, ...comoVa } = datosPresentacion(presentacion, empacado)
       return onConfirmar({
         ...cantidades, gramosTostado: parseKgAG(empaque.gramosTostado)!, gramosSobrante: parseG(empaque.gramosSobrante),
-        presentacion: presentacion.presentacion!, molienda: presentacion.molienda, ...conDescripcion,
+        ...comoVa, ...(gramosMolido !== (r.gramosMolido ?? null) ? { gramosMolido } : {}), ...conDescripcion,
       })
     }
     if (validarGramos(gramos)) return setIntentado(true)
@@ -185,12 +189,11 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
             <Merma r={{ ...r, gramos: gValidos || null }} />
           </GramosInput>
         ) : (
-          <>
-          <PresentacionCampos valores={presentacion} cambiar={setPresentacion} error={intentado && errorPresentacion} />
           <EmpaqueCampos idTostado={idTostado} valores={empaque} cambiar={(p) => setEmpaque((v) => ({ ...v, ...p }))} autoFocus
             precios={r.precios} gramosAlmendra={r.gramos} errorTostado={intentado && errorTostado}
-            errorSobrante={intentado && errorSobrante} />
-          </>
+            errorSobrante={intentado && errorSobrante}>
+            <PresentacionCampos valores={presentacion} cambiar={setPresentacion} total={empacado} error={intentado && errorPresentacion} />
+          </EmpaqueCampos>
         )}
 
         <DescripcionCampo etapa={etapa} value={descripcion} onChange={setDescripcion} opcional />

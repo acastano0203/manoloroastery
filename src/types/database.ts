@@ -70,6 +70,8 @@ export type Database = {
           n_drip: number
           precio_drip: number
           gramos_tostado: number | null
+          /** Parte molida si el lote va en grano y molido. Vacío: todo va como dice «presentacion». */
+          gramos_molido: number | null
           /** Café tostado que sobró al empacar, en gramos. */
           gramos_sobrante: number | null
           almacenamiento: boolean
@@ -145,6 +147,7 @@ export type Database = {
           n_drip?: number
           precio_drip?: number
           gramos_tostado?: number | null
+          gramos_molido?: number | null
           gramos_sobrante?: number | null
           almacenamiento?: boolean
           almacen_dias?: number | null

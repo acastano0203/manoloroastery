@@ -23,7 +23,6 @@ export const TIPOS_BOLSA: ReadonlyArray<{ tipo: TipoBolsa; nombre: string }> = [
   { tipo: 'empaque', nombre: 'Bolsa (empaque)' },
   { tipo: 'cafe_tostado', nombre: 'Bolsa de café tostado' },
 ]
-export const PRESENTACIONES: readonly Presentacion[] = ['Grano', 'Molido']
 export const MOLIENDAS: readonly Molienda[] = ['Fino', 'Medio', 'Grueso']
 export const PROCESOS: readonly Proceso[] = ['Pergamino', 'Natural', 'Honey', 'Cofermentado', 'En almendra (en verde)']
 
@@ -105,6 +104,8 @@ export interface Registro extends RegistroDatos {
   presentacion: Presentacion | null
   /** Solo si es molido. */
   molienda: Molienda | null
+  /** Gramos molidos cuando va parte en grano y parte molido. Vacío: todo va como dice «presentacion». */
+  gramosMolido?: number | null
 }
 
 export type Descripciones = Partial<Record<Etapa, string>>

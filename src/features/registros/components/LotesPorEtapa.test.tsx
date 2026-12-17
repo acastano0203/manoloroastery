@@ -244,6 +244,48 @@ describe('Tablero de lotes por etapa', () => {
         ] })
   })
 
+  it('al empacar se reparte entre grano y molido: se escribe uno, el otro se completa y suman el total', () => {
+    const r = lote({ etapa: 'Tostado', gramos: 12000 })
+    ctx.registros = [r]
+    dibujar(<LotesPorEtapa />)
+    fireEvent.click(screen.getByRole('button', { name: 'Empacar' }))
+    const v = within(screen.getByRole('dialog', { name: 'Empacar' }))
+    const campo = (n: string) => v.getByLabelText(n) as HTMLInputElement
+    const escribir = (n: string, value: string) => fireEvent.change(campo(n), { target: { value } })
+    const pasar = () => fireEvent.click(v.getByRole('button', { name: 'Pasar a Empacado' }))
+    fireEvent.click(v.getByRole('button', { name: 'Grano y molido' }))
+    escribir('Peso del café tostado', '10,2')
+    fireEvent.change(v.getByLabelText(/Sobrante/), { target: { value: '200' } })
+    escribir('Kilos en grano', '6')
+    expect(campo('Kilos molidos').value).toBe('4')
+    escribir('Kilos molidos', '3,5')
+    expect(campo('Kilos en grano').value).toBe('6,5')
+    expect(v.getByText('10 kg empacados')).toBeTruthy()
+    // Todo el café en uno solo no es «Grano y molido».
+    escribir('Kilos molidos', '10')
+    pasar()
+    expect(v.getByText(/Debe ser menos que el total empacado \(10 kg\)/)).toBeTruthy()
+    escribir('Kilos molidos', '3,5')
+    expect(v.getByText('Elige la molienda.')).toBeTruthy()
+    fireEvent.click(v.getByRole('button', { name: 'Fino' }))
+    pasar()
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({
+      gramosTostado: 10200, gramosSobrante: 200, presentacion: 'Molido', molienda: 'Fino', gramosMolido: 3500,
+    }))
+  })
+
+  it('un lote de grano y molido que se empaca otra vez trae su reparto y se puede dejar todo en grano', () => {
+    const r = lote({ etapa: 'Tostado', gramos: 12000, gramosTostado: 10000, presentacion: 'Molido', molienda: 'Medio', gramosMolido: 4000 })
+    ctx.registros = [r]
+    dibujar(<LotesPorEtapa />)
+    fireEvent.click(screen.getByRole('button', { name: 'Empacar' }))
+    const v = within(screen.getByRole('dialog', { name: 'Empacar' }))
+    expect((v.getByLabelText('Kilos en grano') as HTMLInputElement).value).toBe('6')
+    fireEvent.click(v.getByRole('button', { name: 'En grano' }))
+    fireEvent.click(v.getByRole('button', { name: 'Pasar a Empacado' }))
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, expect.objectContaining({ presentacion: 'Grano', molienda: null, gramosMolido: null }))
+  })
+
   it('sin bolsa: quita las bolsas y se pueden agregar drips de Siigo', () => {
     const r = lote({ etapa: 'Tostado', gramos: 5000, n340: 3 })
     ctx.registros = [r]

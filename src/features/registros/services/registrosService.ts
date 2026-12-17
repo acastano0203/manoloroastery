@@ -51,6 +51,7 @@ const aRegistro = (f: Fila): Registro => ({
   fechasEtapas: f.fechas_etapas ?? {},
   presentacion: f.presentacion,
   molienda: f.molienda,
+  gramosMolido: f.gramos_molido ?? null,
 })
 
 /** Columnas del lote. Los precios y las tarifas de IVA son los vigentes al guardar. */
@@ -130,7 +131,7 @@ export async function cambiarEstado(id: string, estado: Estado): Promise<void> {
 /** Lo que se anota al pasar de etapa: el café a tostar al tostar; bolsas, drips y peso tostado al empacar. */
 export type DatosPaso = (
   | { gramos: number }
-  | (Empaque & { gramosTostado: number; presentacion: Presentacion; molienda: Molienda | null })
+  | (Empaque & { gramosTostado: number; presentacion: Presentacion; molienda: Molienda | null; gramosMolido?: number | null })
   /**
    * Al entregar: null si no requiere almacenamiento; si requiere, con la foto por subir.
    * Con las bolsas, drips y café tostado que se agregaron o cambiaron al entregar.
@@ -177,6 +178,7 @@ const cambiosDelPaso = async (id: string, d: DatosPaso) => {
     gramos_sobrante: d.gramosSobrante,
     // La base solo acepta molienda si es molido.
     presentacion: d.presentacion, molienda: d.presentacion === 'Molido' ? d.molienda : null,
+    ...(d.gramosMolido !== undefined ? { gramos_molido: d.gramosMolido } : {}),
   }
 }
 

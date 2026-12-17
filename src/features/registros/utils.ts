@@ -100,6 +100,19 @@ export function describirBolsas(r: CantidadBolsas & { bolsasCliente?: boolean })
   return partes.join(' · ') || 'Sin bolsas'
 }
 
+/** "En grano", "Molido (medio)" o "6 kg en grano + 4 kg molido (medio)". */
+export function textoPresentacion(r: Pick<Registro, 'presentacion' | 'molienda' | 'gramosMolido' | 'gramosTostado' | 'gramosSobrante'>): string {
+  if (!r.presentacion) return ''
+  if (r.presentacion === 'Grano') return 'En grano'
+  const molienda = r.molienda ? ` (${r.molienda.toLowerCase()})` : ''
+  if (!r.gramosMolido) return `Molido${molienda}`
+  return `${kgDeG(gramosEnGrano(r))} kg en grano + ${kgDeG(r.gramosMolido)} kg molido${molienda}`
+}
+
+/** De un lote que va en grano y molido, lo que va en grano: lo tostado sin el sobrante ni lo molido. */
+export const gramosEnGrano = (r: Pick<Registro, 'gramosMolido' | 'gramosTostado' | 'gramosSobrante'>) =>
+  Math.max(0, (r.gramosTostado ?? 0) - (r.gramosSobrante ?? 0) - (r.gramosMolido ?? 0))
+
 /** Pérdida en el tueste en %: lo que perdió el café en almendra al tostarse. null si falta el peso tostado. */
 export function calcularPerdidaTueste(r: Pick<Registro, 'gramos' | 'gramosTostado'>): number | null {
   if (!r.gramos || !r.gramosTostado || r.gramos <= 0 || r.gramosTostado > r.gramos) return null

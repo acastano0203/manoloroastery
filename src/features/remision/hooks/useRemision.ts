@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { cel, fecha, kg, kgDeG, miles, money } from '../../../lib/format'
 import type { Registro } from '../../registros/types'
-import { BOLSAS, calcularCobro, describirBolsas } from '../../registros/utils'
+import { BOLSAS, calcularCobro, describirBolsas, textoPresentacion } from '../../registros/utils'
 import { construirPdf } from '../services/pdfService'
 import type { DatosRemision, LineaRemision } from '../types'
 
@@ -14,6 +14,7 @@ function datosDe(r: Registro): DatosRemision {
   for (const b of r.bolsas ?? []) {
     if (b.cantidad > 0) lineas.push({ concepto: b.nombre, detalle: `${b.cantidad} × ${money(b.precio)}`, valor: money(b.cantidad * b.precio) })
   }
+  if (r.gramosMolido) lineas.push({ concepto: 'Café en grano y molido', detalle: textoPresentacion(r), valor: 'Incluido' })
   // El sobrante va suelto y ya está en la tostión: se lista para que el cliente sepa que se le entrega.
   if (r.gramosSobrante) lineas.push({ concepto: 'Sobrante sin empacar', detalle: `${miles(r.gramosSobrante)} g sueltos`, valor: 'Incluido' })
   return {

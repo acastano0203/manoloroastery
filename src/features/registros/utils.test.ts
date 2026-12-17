@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mensajeError } from '../../lib/errores'
-import { calcularCobro, calcularPerdidaTueste, describirBolsas, calcularMerma, mermaAlta } from './utils'
+import { calcularCobro, calcularPerdidaTueste, describirBolsas, calcularMerma, mermaAlta, textoPresentacion } from './utils'
 
 const precios = { lb: 3000, p340: 1500, p500: 1800, p2500: 4000, pDrip: 2500 }
 
@@ -44,6 +44,15 @@ describe('calcularCobro', () => {
     expect(Math.round(calcularCobro({ gramos: 10000, n340: 2, n500: 0, n2500: 0, nDrip: 0 }, precios).total)).toBe(63000)
     expect(Math.round(calcularCobro({ gramos: 4250, n340: 0, n500: 0, n2500: 1, nDrip: 0 }, precios).total)).toBe(29500)
     expect(Math.round(calcularCobro({ gramos: 1001, n340: 0, n500: 0, n2500: 0, nDrip: 0 }, precios).total)).toBe(6006)
+  })
+})
+
+describe('textoPresentacion', () => {
+  it('dice cuánto va en grano y cuánto molido, sin contar el sobrante', () => {
+    const r = { presentacion: 'Molido' as const, molienda: 'Medio' as const, gramosTostado: 10200, gramosSobrante: 200, gramosMolido: 4000 }
+    expect(textoPresentacion(r)).toBe('6 kg en grano + 4 kg molido (medio)')
+    expect(textoPresentacion({ ...r, gramosMolido: null })).toBe('Molido (medio)')
+    expect(textoPresentacion({ ...r, presentacion: 'Grano', molienda: null, gramosMolido: null })).toBe('En grano')
   })
 })
 

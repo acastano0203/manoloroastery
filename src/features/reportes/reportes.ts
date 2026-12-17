@@ -2,7 +2,7 @@
 import { fecha as fechaCorta, norm } from '../../lib/format'
 import { ETAPAS, pasaPorTrilla, yaEsta } from '../registros/etapas'
 import { PROCESOS, type Etapa, type Proceso, type Registro } from '../registros/types'
-import { calcularCobro, calcularMerma, calcularPerdidaTueste } from '../registros/utils'
+import { calcularCobro, calcularMerma, calcularPerdidaTueste, gramosEnGrano } from '../registros/utils'
 import { identificacion } from '../../../supabase/functions/_shared/siigoVenta'
 
 const DIA = 86_400_000
@@ -287,10 +287,15 @@ export function porProceso(registros: readonly Registro[], rango: Rango): Parte[
 /** Lotes empacados en grano o molidos en el período. */
 export function porPresentacion(registros: readonly Registro[], rango: Rango): Parte[] {
   const xs = registros.filter((r) => enRango(r, rango) && r.presentacion)
-  return (['Grano', 'Molido'] as const).map((p) => {
-    const ys = xs.filter((r) => r.presentacion === p)
-    return { clave: p, nombre: p === 'Grano' ? 'En grano' : 'Molido', valor: ys.length, detalle: `${fmtKg(suma(ys, (r) => (r.gramosTostado ?? 0) / 1000))} kg` }
-  }).filter((p) => p.valor > 0)
+  const kgDe = (ys: Registro[], g: (r: Registro) => number) => `${fmtKg(suma(ys, (r) => g(r) / 1000))} kg`
+  const mixtos = xs.filter((r) => r.gramosMolido)
+  const partes: Parte[] = (['Grano', 'Molido'] as const).map((p) => {
+    const ys = xs.filter((r) => r.presentacion === p && !r.gramosMolido)
+    return { clave: p, nombre: p === 'Grano' ? 'En grano' : 'Molido', valor: ys.length, detalle: kgDe(ys, (r) => r.gramosTostado ?? 0) }
+  })
+  partes.push({ clave: 'Ambos', nombre: 'Grano y molido', valor: mixtos.length,
+    detalle: `${kgDe(mixtos, gramosEnGrano)} en grano, ${kgDe(mixtos, (r) => r.gramosMolido ?? 0)} molido` })
+  return partes.filter((p) => p.valor > 0)
 }
 
 export interface FilaProceso { proceso: Proceso; lotes: number; kg: number; mermaPct: number | null; perdidaTuestePct: number | null }

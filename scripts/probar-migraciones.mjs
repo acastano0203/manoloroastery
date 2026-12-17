@@ -131,6 +131,10 @@ ok(!!(await falla(`update lotes set humedad_pct = 120 where id = $1`, [lotes[1].
 ok(!(await falla(`update lotes set densidad_gl = 712.5 where id = $1`, [lotes[1].id])), 'densidad 712,5 g/L: aceptada')
 ok(!(await falla(`update lotes set n_drip = 10, precio_drip = 2500, bolsas_cliente = true, gramos_tostado = 1200 where id = $1`, [lotes[1].id])),
   'empaque: drips, sin bolsa y peso tostado aceptados')
+ok(!(await falla(`update lotes set gramos_molido = 400 where id = $1`, [lotes[1].id])), 'grano y molido: guarda lo molido')
+ok(!!(await falla(`update lotes set gramos_molido = 0 where id = $1`, [lotes[1].id])), 'molido en 0: rechazado')
+ok(!!(await falla(`update lotes set presentacion = 'Grano', molienda = null where id = $1`, [lotes[1].id])), 'en grano con gramos molidos: rechazado')
+ok(!(await falla(`update lotes set presentacion = 'Grano', molienda = null, gramos_molido = null where id = $1`, [lotes[1].id])), 'volver a solo en grano: aceptado')
 e = await falla(`update lotes set gramos_tostado = 999999 where id = $1`, [lotes[1].id])
 ok(e?.includes('lotes_tostado_menor_que_almendra'), `tostado que pesa más que la almendra: rechazado (${e})`)
 e = await falla(`update lotes set n_drip = 3 where id = $1`, [enviado])
