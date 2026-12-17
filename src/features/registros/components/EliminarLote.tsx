@@ -6,6 +6,7 @@ import { Icon } from '../../../components/ui/Icon'
 import { usePermisos } from '../../admin/hooks/usePermisos'
 import { useRegistros } from '../hooks/useRegistros'
 import type { Registro } from '../types'
+import { esEditable } from '../utils'
 
 interface Props {
   r: Registro
@@ -17,9 +18,12 @@ interface Props {
   alEliminar?: () => void
 }
 
-/** Borra de la app un lote ya enviado a Siigo (pruebas). Solo administradores, y siempre pide confirmar. */
-export function EliminarEnviado({ r, compacto, size = 'sm', className, alEliminar }: Props) {
-  const { eliminarEnviado } = useRegistros()
+/**
+ * Borra un lote de la app, en cualquier etapa, y siempre pide confirmar.
+ * Los ya enviados a Siigo solo los borra un administrador; los demás, quien puede crear lotes.
+ */
+export function EliminarLote({ r, compacto, size = 'sm', className, alEliminar }: Props) {
+  const { eliminar: eliminarLote } = useRegistros()
   const { puede } = usePermisos()
   const id = useId()
   const [abierto, setAbierto] = useState(false)
@@ -32,13 +36,14 @@ export function EliminarEnviado({ r, compacto, size = 'sm', className, alElimina
     return () => document.removeEventListener('keydown', tecla)
   }, [abierto])
 
-  if (r.estado !== 'Enviado' || !puede('administracion')) return null
+  const permitido = r.estado === 'Enviado' ? puede('administracion') : esEditable(r) && puede('nuevo_lote')
+  if (!permitido) return null
   const enSiigo = [r.siigoFactura && `la cotización ${r.siigoFactura}`, r.siigoVenta && `la factura ${r.siigoVenta}`].filter(Boolean).join(' ni ')
 
   async function eliminar() {
     setBorrando(true)
     alEliminar?.()
-    await eliminarEnviado(r)
+    await eliminarLote(r)
     setBorrando(false)
     setAbierto(false)
   }
@@ -52,12 +57,14 @@ export function EliminarEnviado({ r, compacto, size = 'sm', className, alElimina
       </Button>
       {abierto && createPortal(
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(18,38,32,0.45)] sm:items-center sm:p-4"
-          onMouseDown={(e) => { if (e.target === e.currentTarget) setAbierto(false) }}>
+          // Sin propagar: en el tablero, la tarjeta que abre la ventana se puede arrastrar.
+          onTouchStart={(e) => e.stopPropagation()}
+          onMouseDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setAbierto(false) }}>
           <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}
             className="flex w-full max-w-[440px] flex-col gap-4 rounded-t-2xl bg-white p-5 sm:rounded-2xl">
             <h2 id={`${id}-t`} className="m-0 text-xl font-bold">¿Eliminar {r.codigo} de {r.cliente}?</h2>
             <div id={`${id}-d`} className="flex flex-col gap-2 text-[15px] text-pizarra">
-              <p className="m-0">Se borra de la app con su remisión, abonos y curvas de tostión. <strong>No se puede deshacer.</strong></p>
+              <p className="m-0">Se borra de la app con todo lo anotado: remisión, abonos y curvas de tostión. <strong>No se puede deshacer.</strong></p>
               {enSiigo && <p className="m-0 rounded-lg bg-amber-100 px-3 py-2 text-amber-900">En Siigo no se borra {enSiigo}: hazlo allá.</p>}
             </div>
             <div className="grid grid-cols-2 gap-2">

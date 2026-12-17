@@ -6,7 +6,7 @@ import { hoyISO } from '../../../lib/format'
 import type { Registro } from '../types'
 import { Historial } from './Historial'
 
-const ctx = { registros: [] as Registro[], eliminarEnviado: vi.fn(async () => {}) }
+const ctx = { registros: [] as Registro[], eliminar: vi.fn(async () => {}) }
 const permisos = { admin: false }
 vi.mock('../../admin/hooks/usePermisos', () => ({ usePermisos: () => ({ puede: () => permisos.admin }) }))
 vi.mock('../hooks/useRegistros', () => ({ useRegistros: () => ctx }))
@@ -83,8 +83,8 @@ describe('Historial', () => {
     dibujar()
     fireEvent.click(screen.getAllByRole('button', { name: 'Eliminar L-0301' })[0])
     expect(screen.getByRole('alertdialog').textContent).toContain('En Siigo no se borra la cotización C-1-301')
-    expect(ctx.eliminarEnviado).not.toHaveBeenCalled()
+    expect(ctx.eliminar).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
-    await waitFor(() => expect(ctx.eliminarEnviado).toHaveBeenCalledWith(ctx.registros[0]))
+    await waitFor(() => expect(ctx.eliminar).toHaveBeenCalledWith(ctx.registros[0]))
   })
 })

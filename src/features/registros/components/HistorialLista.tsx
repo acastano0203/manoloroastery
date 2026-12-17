@@ -7,7 +7,7 @@ import { fecha, hoyISO, money } from '../../../lib/format'
 import { useFacturasSiigo, type EstadoFactura } from '../hooks/useFacturasSiigo'
 import type { Registro } from '../types'
 import { calcularCobro, cobroVigente, facturaAnulada } from '../utils'
-import { EliminarEnviado } from './EliminarEnviado'
+import { EliminarLote } from './EliminarLote'
 
 interface Props {
   grupos: Array<[string, Registro[]]>
@@ -116,7 +116,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                           <Icon name="compartir" size={18} />
                           Remisión
                         </Link>
-                        <EliminarEnviado r={r} compacto />
+                        <EliminarLote r={r} compacto />
                       </div>
                     </td>
                   </tr>
@@ -153,7 +153,7 @@ export function HistorialLista({ grupos, vacioTxt }: Props) {
                         <Icon name="compartir" size={18} />
                         Remisión
                       </Link>
-                      <EliminarEnviado r={r} compacto size="md" />
+                      <EliminarLote r={r} compacto size="md" />
                     </span>
                   </div>
                 </div>

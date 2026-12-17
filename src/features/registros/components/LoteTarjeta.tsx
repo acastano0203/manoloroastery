@@ -10,6 +10,7 @@ import { usePermisos } from '../../admin/hooks/usePermisos'
 import { useRegistros } from '../hooks/useRegistros'
 import type { Registro } from '../types'
 import { calcularCobro } from '../utils'
+import { EliminarLote } from './EliminarLote'
 import { EstadoBadge } from './EstadoBadge'
 import { SiguientePaso } from './SiguientePaso'
 
@@ -67,18 +68,22 @@ export function LoteTarjeta({ r, turno }: { r: Registro; turno?: number }) {
       </Link>
 
       {siguiente ? (
-        <SiguientePaso r={r} size="lg" className="w-full font-bold" />
+        <div className="flex gap-2">
+          <SiguientePaso r={r} size="lg" className="min-w-0 flex-1 font-bold" />
+          <EliminarLote r={r} compacto size="lg" className="px-3.5" />
+        </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2">
           {r.estado === 'Enviado' ? (
-            <Link to={`/registros/${r.id}/remision`} className={buttonClass('primary', 'lg', 'col-span-2 font-bold')}>
+            <Link to={`/registros/${r.id}/remision`} className={buttonClass('primary', 'lg', 'min-w-0 flex-1 font-bold')}>
               <Icon name="compartir" size={20} />
               Remisión
             </Link>
           ) : (
             <>
-              <Link to={`/registros/${r.id}`} className={buttonClass('outline', 'lg', 'px-2')}>Ver lote</Link>
-              <Button size="lg" onClick={() => void enviar(r.id)} disabled={enviando || !mueve} className="px-2 font-bold">
+              <Link to={`/registros/${r.id}`} className={buttonClass('outline', 'lg', 'min-w-0 flex-1 px-2')}>Ver lote</Link>
+              <EliminarLote r={r} compacto size="lg" className="px-3.5" />
+              <Button size="lg" onClick={() => void enviar(r.id)} disabled={enviando || !mueve} className="w-full font-bold">
                 <Icon name="enviar" size={20} />
                 {enviando ? 'Enviando…' : r.estado === 'Error' ? 'Reenviar' : 'Enviar'}
               </Button>

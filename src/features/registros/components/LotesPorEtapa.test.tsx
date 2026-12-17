@@ -6,7 +6,7 @@ import type { Registro } from '../types'
 import { EtapaPanel } from './detalle/EtapaPanel'
 import { LotesPorEtapa } from './LotesPorEtapa'
 
-const ctx = { registros: [] as Registro[], avanzar: vi.fn(async () => {}), regresar: vi.fn(async () => {}), enviar: vi.fn(async () => {}) }
+const ctx = { registros: [] as Registro[], avanzar: vi.fn(async () => {}), regresar: vi.fn(async () => {}), enviar: vi.fn(async () => {}), eliminar: vi.fn(async () => {}) }
 vi.mock('../hooks/useRegistros', () => ({ useRegistros: () => ctx }))
 // Permisos del rol en cada prueba (por defecto, todos).
 const permisos = { todos: true, lista: [] as string[] }
@@ -59,7 +59,7 @@ describe('Tablero de lotes por etapa', () => {
   it('el botón dice el siguiente paso; el café verde va directo a tostar', () => {
     ctx.registros = [lote({ cliente: 'Ana', gramos: null }), lote({ cliente: 'Beto', llegada: 'Verde', gramos: null })]
     dibujar(<LotesPorEtapa />)
-    const [beto, ana] = within(columna(/^Recibido/)).getAllByRole('button')
+    const [beto, ana] = within(columna(/^Recibido/)).getAllByRole('button', { name: /Tostar|Trillar/ })
     // La lista muestra primero los más antiguos (el arreglo viene del más nuevo al más viejo).
     expect(beto.textContent).toBe('Tostar')
     expect(ana.textContent).toBe('Trillar')
@@ -396,6 +396,23 @@ describe('Tablero de lotes por etapa', () => {
     dibujar(<LotesPorEtapa />)
     expect(screen.queryByRole('button', { name: 'Trillar' })).toBeNull()
     expect((screen.getByRole('button', { name: /Enviar/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('se puede eliminar un lote en cualquier etapa, confirmando', () => {
+    ctx.registros = [lote({ codigo: 'A-1', etapa: 'Tostado' }), lote({ codigo: 'A-2', etapa: 'Entregado', estado: 'Error' })]
+    dibujar(<LotesPorEtapa />)
+    expect(screen.getByRole('button', { name: 'Eliminar A-1' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar A-2' }))
+    expect(ctx.eliminar).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sí, eliminar' }))
+    expect(ctx.eliminar).toHaveBeenCalledWith(ctx.registros[1])
+  })
+
+  it('sin permiso de crear lotes no aparece Eliminar', () => {
+    permisos.todos = false; permisos.lista = ['tablero']
+    ctx.registros = [lote({ etapa: 'Tostado' })]
+    dibujar(<LotesPorEtapa />)
+    expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
   })
 
   it('un entregado sin enviar muestra Enviar, no el siguiente paso', () => {

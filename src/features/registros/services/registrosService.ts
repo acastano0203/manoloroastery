@@ -204,11 +204,14 @@ export async function guardarDescripciones(id: string, descripciones: Descripcio
 }
 
 export async function eliminarRegistro(id: string): Promise<void> {
-  const { error } = await supabase.from('lotes').delete().eq('id', id)
+  const { data, error } = await supabase.from('lotes').delete().eq('id', id).select('id')
+  // Con abonos anotados la base no deja borrarlo directo: se borran juntos (solo quien administra).
+  if (error?.code === '23503') return eliminarRegistroEnviado(id)
   if (error) throw error
+  if (!data.length) throw new Error('No se pudo eliminar: el lote ya no existe, ya se envió a Siigo o tu rol no lo permite.')
 }
 
-/** Borra un lote ya enviado a Siigo, con sus abonos. La base solo se lo permite a quien administra. */
+/** Borra un lote ya enviado a Siigo (o con abonos), con sus abonos. La base solo se lo permite a quien administra. */
 export async function eliminarRegistroEnviado(id: string): Promise<void> {
   const { error } = await supabase.rpc('eliminar_lote_enviado', { p_id: id })
   if (error) throw error

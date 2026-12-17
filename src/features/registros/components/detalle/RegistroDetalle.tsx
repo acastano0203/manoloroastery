@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert } from '../../../../components/ui/Alert'
 import { Button } from '../../../../components/ui/Button'
@@ -15,7 +15,7 @@ import { useConfigOpcional } from '../../../configuracion/hooks/useConfig'
 import type { Registro } from '../../types'
 import { calcularCobro, enDolares, esEditable, ivaDelCobro, registroACsv, tarifasDelLote } from '../../utils'
 import { AvisoRegistros } from '../AvisoRegistros'
-import { EliminarEnviado } from '../EliminarEnviado'
+import { EliminarLote } from '../EliminarLote'
 import { CobroResumen } from './CobroResumen'
 import { AlmacenamientoDetalle } from './AlmacenamientoDetalle'
 import { DatosRegistro } from './DatosRegistro'
@@ -36,30 +36,6 @@ async function descargarPdf(r: Registro) {
   a.download = `${r.codigo}.pdf`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
-
-function Eliminar({ r }: { r: Registro }) {
-  const { eliminar } = useRegistros()
-  const navigate = useNavigate()
-  const [confirmando, setConfirmando] = useState(false)
-
-  if (!confirmando) {
-    return (
-      <Button variant="dangerOutline" size="lg" onClick={() => setConfirmando(true)} className="flex-1">
-        <Icon name="eliminar" size={20} />
-        Eliminar lote
-      </Button>
-    )
-  }
-  return (
-    <div className="flex w-full flex-col gap-2 rounded-[10px] bg-red-50 p-3">
-      <span className="text-[15px] font-semibold text-red-800">¿Eliminar este lote? No se puede deshacer.</span>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" size="lg" onClick={() => setConfirmando(false)}>No</Button>
-        <Button variant="danger" size="lg" onClick={() => { navigate('/'); void eliminar(r) }}>Sí, eliminar</Button>
-      </div>
-    </div>
-  )
 }
 
 /** Cobro con el IVA por tarifa (las del lote, o las de la configuración si es de antes y no se ha enviado) y los dólares. */
@@ -114,8 +90,7 @@ export function RegistroDetalle({ id }: { id: string }) {
           <Icon name="descargar" size={20} />
           Exportar PDF
         </Button>
-        {esEditable(r) && puede('nuevo_lote') && <Eliminar r={r} />}
-        <EliminarEnviado r={r} size="lg" className="flex-1" alEliminar={() => navigate('/')} />
+        <EliminarLote r={r} size="lg" className="flex-1" alEliminar={() => navigate('/')} />
       </div>
     </main>
   )
