@@ -4,6 +4,8 @@ import type { DatosCobro, EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido,
 
 export const DETALLE_MAX = 1000
 export const ENTREGA_MAX = 200
+/** Valor del envío a domicilio en el link público (si lo recoge, no se cobra). */
+export const ENVIO = 15000
 
 /** Link que se le comparte a los clientes para que monten su pedido. */
 export const linkPedir = (origen = window.location.origin) => `${origen}/pedir`

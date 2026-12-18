@@ -12,7 +12,7 @@ import { hoyISO, money } from '../../../lib/format'
 import { crearPedido, listarCatalogo, obtenerOpcionesPedido } from '../services/pedidosService'
 import type { ItemPedido, NuevoPedido, ProductoCatalogo } from '../types'
 import {
-  COBRO_VACIO, DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, mismoItem, precioVitrina, totalPedido, validarPedido, type ErroresPedido,
+  COBRO_VACIO, DETALLE_MAX, ENTREGA_MAX, ENVIO, VARIEDADES_INICIALES, mismoItem, precioVitrina, totalPedido, validarPedido, type ErroresPedido,
 } from '../utils'
 import { Carrito } from './Carrito'
 import { CarruselSabores } from './CarruselSabores'
@@ -118,7 +118,9 @@ export function PedidoPublico() {
   const irAlCierre = () => cierre.current?.scrollIntoView?.({ behavior: 'smooth' })
 
   const unidades = form.items.reduce((s, i) => s + i.cantidad, 0)
-  const { total } = totalPedido(form.items.map((i) => ({ ...i, precio: precioVitrina(catalogo ?? [], i) })))
+  const envio = form.entrega.trim() ? ENVIO : 0
+  const { total: productos } = totalPedido(form.items.map((i) => ({ ...i, precio: precioVitrina(catalogo ?? [], i) })))
+  const total = productos ? productos + envio : 0
   const ancho = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8'
   const tarjeta = 'rounded-[18px] border border-crema bg-white p-4 shadow-sm sm:p-6'
 
@@ -188,7 +190,7 @@ export function PedidoPublico() {
                 <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[88px] lg:order-2">
                   <section aria-labelledby="ped-carrito" className={`${tarjeta} flex flex-col gap-4`}>
                     <h3 id="ped-carrito" className="m-0 text-[19px] font-bold">Tu pedido</h3>
-                    <Carrito items={form.items} catalogo={catalogo ?? []} cambiar={(items) => cambiar({ items })} />
+                    <Carrito items={form.items} catalogo={catalogo ?? []} envio={envio} cambiar={(items) => cambiar({ items })} />
                     {errores.items && <FieldError id="ped-items-error">{errores.items}</FieldError>}
                   </section>
                 </aside>
@@ -204,7 +206,7 @@ export function PedidoPublico() {
                       <Field label="Tu celular (WhatsApp)" htmlFor="ped-celular" error={errores.celular}>
                         <CelularInput id="ped-celular" value={form.celular} error={errores.celular} onChange={(v) => cambiar({ celular: v })} />
                       </Field>
-                      <Field label="¿Dónde lo entregamos? (opcional)" htmlFor="ped-entrega" hint="Si lo recoges, déjalo vacío.">
+                      <Field label="¿Dónde lo entregamos? (opcional)" htmlFor="ped-entrega" hint={`El envío cuesta ${money(ENVIO)}. Si lo recoges, déjalo vacío.`}>
                         <TextInput id="ped-entrega" autoComplete="street-address" maxLength={ENTREGA_MAX} value={form.entrega}
                           placeholder="Dirección, barrio o sitio" onChange={(e) => cambiar({ entrega: e.target.value })} />
                       </Field>

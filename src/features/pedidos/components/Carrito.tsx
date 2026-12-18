@@ -8,11 +8,14 @@ interface Props {
   items: ItemPedido[]
   catalogo: readonly ProductoCatalogo[]
   cambiar: (items: ItemPedido[]) => void
+  /** Valor del envío que se suma al total (0: lo recoge). */
+  envio?: number
 }
 
 /** Lo que lleva el cliente, con fotos, cantidades y el total. Lo que no tiene precio de vitrina se cotiza aparte. */
-export function Carrito({ items, catalogo, cambiar }: Props) {
-  const { total, sinPrecio } = totalPedido(items.map((i) => ({ ...i, precio: precioVitrina(catalogo, i) })))
+export function Carrito({ items, catalogo, cambiar, envio = 0 }: Props) {
+  const { total: productos, sinPrecio } = totalPedido(items.map((i) => ({ ...i, precio: precioVitrina(catalogo, i) })))
+  const total = productos ? productos + envio : 0
   if (!items.length) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-arena px-4 py-7 text-center text-cafe-suave">
@@ -55,6 +58,12 @@ export function Carrito({ items, catalogo, cambiar }: Props) {
           )
         })}
       </ul>
+      {envio > 0 && (
+        <div className="flex items-baseline justify-between border-t border-crema pt-3 text-[15px]">
+          <span className="flex items-center gap-2 font-semibold"><Icon name="enviar" size={18} />Envío</span>
+          <span className="font-bold tabular-nums">{money(envio)}</span>
+        </div>
+      )}
       <div className="flex items-baseline justify-between border-t-2 border-tinta pt-3">
         <span className="text-[17px] font-bold">Total</span>
         <span className="font-display text-2xl font-bold tabular-nums text-oliva-oscuro">{total ? money(total) : 'Por cotizar'}</span>
