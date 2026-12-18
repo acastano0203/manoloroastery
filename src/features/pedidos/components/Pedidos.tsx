@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert } from '../../../components/ui/Alert'
-import { Button } from '../../../components/ui/Button'
 import { Icon } from '../../../components/ui/Icon'
 import { Loading } from '../../../components/ui/Loading'
 import { PageHeading } from '../../../components/ui/PageHeading'
@@ -12,15 +11,15 @@ import { useClientesSiigo } from '../../configuracion/hooks/useClientesSiigo'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import { usePedidos } from '../hooks/usePedidos'
 import type { Pedido } from '../types'
-import { haceCuanto, linkSolicitudPedido, nombreItem, totalPedido } from '../utils'
+import { haceCuanto, nombreItem, totalPedido } from '../utils'
 import { DetallePedido, EstadoPedidoChip, ParaCuandoChip, type EnSiigo } from './DetallePedido'
+import { LinkClientes } from './LinkClientes'
 import { iconoItem } from './ProductosPedido'
 
 /** Pedidos que montan los clientes desde el link público: se despachan aquí. */
 export function Pedidos() {
   const { pendientes, despachados, cargando, error, setError, enCurso, cambiarEstado, eliminar, editar } = usePedidos()
   const [q, setQ] = useState('')
-  const [copiado, setCopiado] = useState(false)
   const [ahora, setAhora] = useState(() => Date.now())
   const [abierto, setAbierto] = useState<string | null>(null)
   const cerrar = useCallback(() => setAbierto(null), [])
@@ -40,15 +39,6 @@ export function Pedidos() {
     return () => clearInterval(t)
   }, [])
 
-  async function copiarLink() {
-    try {
-      await navigator.clipboard.writeText(linkSolicitudPedido())
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2500)
-    } catch {
-      setError(`No se pudo copiar. El link es: ${linkSolicitudPedido()}`)
-    }
-  }
 
   // Se busca en las listas para que el detalle abierto se actualice con los cambios en vivo.
   const elegido = abierto ? [...pendientes, ...despachados].find((p) => p.id === abierto) ?? null : null
@@ -58,32 +48,14 @@ export function Pedidos() {
   const porDespachar = filtrar(pendientes)
   const yaDespachados = filtrar(despachados)
 
-  const textoWhatsapp = encodeURIComponent(`Hola, para hacer tu pedido a Don Manolo entra aquí: ${linkSolicitudPedido()}`)
-
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-6 px-4 pb-12 pt-6 md:px-6">
       <PageHeading
         title="Pedidos"
-        subtitle="Los clientes los montan desde el link. Mientras haya pedidos sin despachar, a Manuel le llega un recordatorio por WhatsApp."
+        subtitle="Aquí llegan los pedidos que hacen tus clientes en línea. Ábrelos para confirmarlos y despacharlos."
       />
 
-      <section className="flex flex-col gap-3 rounded-[14px] border border-crema bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="min-w-0">
-          <div className="text-[15px] font-semibold">Link para los clientes</div>
-          <div className="truncate text-[15px] text-cafe">{linkSolicitudPedido()}</div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={copiarLink}>
-            <Icon name={copiado ? 'check' : 'compartir'} size={18} />
-            {copiado ? 'Copiado' : 'Copiar link'}
-          </Button>
-          <a href={`https://wa.me/?text=${textoWhatsapp}`} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-arena-oscura bg-white px-3.5 text-[15px] font-semibold text-tinta no-underline hover:border-oliva hover:bg-oliva/10">
-            <Icon name="whatsapp" size={18} />
-            Enviar por WhatsApp
-          </a>
-        </div>
-      </section>
+      <LinkClientes onError={setError} />
 
       {error && <Alert kind="error" onClose={() => setError(null)}>{error}</Alert>}
 
