@@ -9,7 +9,7 @@ import { PedidoPublico } from './PedidoPublico'
 import { Pedidos } from './Pedidos'
 
 const pedido = (i: number, extra: Partial<Pedido> = {}): Pedido => ({
-  ...COBRO_VACIO, remisionEnviadaAt: null,
+  ...COBRO_VACIO, remisionEnviadaAt: null, envio: 0,
   id: `p${i}`, codigo: `P-000${i}`, cliente: `Cliente ${i}`, celular: '3001234567', detalle: `Detalle ${i}`,
   paraCuando: null, items: [], notas: '', entrega: '', estado: 'Pendiente', despachadoAt: null, creadoAt: new Date().toISOString(), ...extra,
 })
@@ -122,7 +122,7 @@ describe('Pedidos (equipo)', () => {
     expect(d.getByText('$ 165.000')).toBeTruthy()
     fireEvent.click(d.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(svc.editarPedido).toHaveBeenCalledWith('p1', {
-      cliente: 'Ana Pérez', celular: '3001234567', paraCuando: '', notas: 'para prensa', entrega: 'Calle 5 # 3-2', ...COBRO_VACIO,
+      cliente: 'Ana Pérez', celular: '3001234567', paraCuando: '', notas: 'para prensa', entrega: 'Calle 5 # 3-2', envio: 0, ...COBRO_VACIO,
       items: [
         { tipo: 'Café tostado', gramos: 500, presentacion: 'Molido', cantidad: 3, precio: 30000 },
         { tipo: 'Café en almendra', gramos: null, presentacion: null, cantidad: 3, precio: 25000 },
@@ -163,6 +163,16 @@ describe('Pedidos (equipo)', () => {
     await waitFor(() => expect(svc.eliminarPedido).toHaveBeenCalledWith('p1'))
   })
 
+  it('también se puede eliminar un pedido despachado (avisa de la caja menor)', async () => {
+    svc.listarPedidos.mockResolvedValue([pedido(1, { estado: 'Despachado', despachadoAt: '2026-12-17T15:00:00Z' })])
+    render(<MemoryRouter><Pedidos /></MemoryRouter>)
+    const detalle = await abrir('P-0001')
+    fireEvent.click(detalle.getByRole('button', { name: 'Eliminar' }))
+    expect(detalle.getByText(/también se borra ese ingreso/)).toBeTruthy()
+    fireEvent.click(detalle.getByRole('button', { name: 'Sí, eliminar' }))
+    await waitFor(() => expect(svc.eliminarPedido).toHaveBeenCalledWith('p1'))
+  })
+
   it('busca por parte del nombre o por la presentación del producto', async () => {
     svc.listarPedidos.mockResolvedValue([
       pedido(1, { cliente: 'María Pérez', items: [{ tipo: 'Café tostado', gramos: 2500, presentacion: 'Grano', cantidad: 1, precio: 1 }] }),
@@ -185,7 +195,7 @@ describe('Pedidos (equipo)', () => {
     svc.listarPedidos.mockResolvedValue([])
     render(<MemoryRouter><Pedidos /></MemoryRouter>)
     expect(await screen.findByText('No hay pedidos pendientes.')).toBeTruthy()
-    expect(screen.getByText(/\/pedir$/)).toBeTruthy()
+    expect(screen.getByText(/\/solicitud-de-pedido$/)).toBeTruthy()
   })
 })
 
@@ -240,7 +250,10 @@ describe('Link público para el cliente', () => {
     fireEvent.click(colombia.getByRole('button', { name: 'Agregar Colombia lavado' }))
     const carrito = within(screen.getByRole('region', { name: 'Tu pedido' }))
     expect(carrito.getByText('Café Colombia lavado de 454 g, molido')).toBeTruthy()
-    expect(carrito.getAllByText('$ 76.000')).toHaveLength(2)
+    // Línea de $ 76.000 más el envío de $ 15.000, que va siempre.
+    expect(carrito.getByText('$ 76.000')).toBeTruthy()
+    expect(carrito.getByText('$ 15.000')).toBeTruthy()
+    expect(carrito.getByText('$ 91.000')).toBeTruthy()
     // Filtro por categoría.
     fireEvent.click(screen.getByRole('button', { name: 'Procesos especiales' }))
     expect(screen.queryByRole('article', { name: 'Colombia lavado' })).toBeNull()
@@ -275,7 +288,7 @@ describe('Link público para el cliente', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar al pedido' }))
     expect(screen.getByText('Bolsa para empacar de 340 g')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('¿Algo más? (opcional)'), { target: { value: 'para prensa' } })
-    fireEvent.change(screen.getByLabelText('¿Dónde lo entregamos? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
+    fireEvent.change(screen.getByLabelText('¿Lo enviamos a otra dirección? (opcional)'), { target: { value: 'Cra 10 # 20-30' } })
     fireEvent.click(screen.getByRole('radio', { name: 'Transferencia Bancolombia' }))
     fireEvent.change(screen.getByLabelText('Correo (opcional)'), { target: { value: 'ana@x.co' } })
     fireEvent.click(screen.getByRole('radio', { name: 'Factura electrónica' }))
@@ -300,7 +313,7 @@ describe('Link público para el cliente', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hacer otro pedido' }))
     expect((screen.getByLabelText('Tu nombre') as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText('Tu celular (WhatsApp)') as HTMLInputElement).value).toBe('')
-    expect((screen.getByLabelText('¿Dónde lo entregamos? (opcional)') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('¿Lo enviamos a otra dirección? (opcional)') as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText('¿Algo más? (opcional)') as HTMLTextAreaElement).value).toBe('')
     expect(screen.getByText('Aún no has agregado nada.')).toBeTruthy()
     expect((screen.getByLabelText('¿Para cuándo lo necesitas? (opcional)') as HTMLInputElement).value).toBe(hoyISO())

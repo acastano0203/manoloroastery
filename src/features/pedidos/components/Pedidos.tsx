@@ -12,7 +12,7 @@ import { useClientesSiigo } from '../../configuracion/hooks/useClientesSiigo'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import { usePedidos } from '../hooks/usePedidos'
 import type { Pedido } from '../types'
-import { haceCuanto, linkPedir, nombreItem, totalPedido } from '../utils'
+import { haceCuanto, linkSolicitudPedido, nombreItem, totalPedido } from '../utils'
 import { DetallePedido, EstadoPedidoChip, ParaCuandoChip, type EnSiigo } from './DetallePedido'
 import { iconoItem } from './ProductosPedido'
 
@@ -42,11 +42,11 @@ export function Pedidos() {
 
   async function copiarLink() {
     try {
-      await navigator.clipboard.writeText(linkPedir())
+      await navigator.clipboard.writeText(linkSolicitudPedido())
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2500)
     } catch {
-      setError(`No se pudo copiar. El link es: ${linkPedir()}`)
+      setError(`No se pudo copiar. El link es: ${linkSolicitudPedido()}`)
     }
   }
 
@@ -58,7 +58,7 @@ export function Pedidos() {
   const porDespachar = filtrar(pendientes)
   const yaDespachados = filtrar(despachados)
 
-  const textoWhatsapp = encodeURIComponent(`Hola, para hacer tu pedido a Don Manolo entra aquí: ${linkPedir()}`)
+  const textoWhatsapp = encodeURIComponent(`Hola, para hacer tu pedido a Don Manolo entra aquí: ${linkSolicitudPedido()}`)
 
   return (
     <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-6 px-4 pb-12 pt-6 md:px-6">
@@ -70,7 +70,7 @@ export function Pedidos() {
       <section className="flex flex-col gap-3 rounded-[14px] border border-crema bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">Link para los clientes</div>
-          <div className="truncate text-[15px] text-cafe">{linkPedir()}</div>
+          <div className="truncate text-[15px] text-cafe">{linkSolicitudPedido()}</div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={copiarLink}>
@@ -144,7 +144,7 @@ function resumen(p: Pedido) {
 
 /** Tarjeta compacta: lo justo para ubicar el pedido. Al tocarla se abre el detalle. */
 function TarjetaPedido({ p, n, ahora, onAbrir }: { p: Pedido; n: number; ahora: number; onAbrir: () => void }) {
-  const { total } = totalPedido(p.items)
+  const { total } = totalPedido(p.items, p.envio)
   const pendiente = p.estado === 'Pendiente'
   const tipos = [...new Set(p.items.map((i) => iconoItem(i.tipo)))]
   return (

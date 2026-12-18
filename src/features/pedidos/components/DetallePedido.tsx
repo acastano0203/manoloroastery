@@ -10,7 +10,7 @@ import { cel, fecha, fechaHora, miles, money } from '../../../lib/format'
 import { useConfigOpcional } from '../../configuracion/hooks/useConfig'
 import type { ClienteDeSiigo } from '../../configuracion/services/siigoService'
 import type { EdicionPedido, EstadoPedido, ItemConPrecio, Pedido } from '../types'
-import { DETALLE_MAX, ENTREGA_MAX, VARIEDADES_INICIALES, haceCuanto, linkConfirmacion, nombreItem, pagoTxt, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
+import { DETALLE_MAX, ENTREGA_MAX, ENVIO, VARIEDADES_INICIALES, haceCuanto, linkConfirmacion, nombreItem, pagoTxt, precioDeLista, totalPedido, unidadTxt, urgencia, validarEdicion, type ErroresEdicion } from '../utils'
 import { DatosCobroCampos } from './DatosCobroCampos'
 import { DocumentosPedido } from './DocumentosPedido'
 import { ProductosPedido, iconoItem } from './ProductosPedido'
@@ -137,10 +137,10 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
               <Bloque icono="ubicacion" titulo="Entrega">
                 {p.entrega
                   ? <p className="m-0 break-words text-[16px]">{p.entrega}</p>
-                  : <p className="m-0 text-[15px] text-cafe-suave">Sin sitio de entrega (lo recoge o no lo dijo).</p>}
+                  : <p className="m-0 text-[15px] text-cafe-suave">A la dirección que ya tenemos del cliente.</p>}
               </Bloque>
 
-              {p.items.length ? <Productos items={p.items} /> : (
+              {p.items.length ? <Productos items={p.items} envio={p.envio} /> : (
                 <Bloque icono="nota" titulo="Pedido">
                   <p className="m-0 whitespace-pre-wrap break-words text-[16px]">{p.detalle}</p>
                 </Bloque>
@@ -172,18 +172,18 @@ export function DetallePedido({ p, ahora, siigo, ocupado, onCerrar, onEstado, on
               <div className="flex flex-wrap justify-end gap-2 border-t border-crema pt-4">
                 {confirmar ? (
                   <>
-                    <span className="self-center text-[15px] text-cafe">¿Eliminar este pedido?</span>
+                    <span className="self-center text-[15px] text-cafe">
+                      ¿Eliminar este pedido?{!pendiente && ' Si entró a la caja menor, también se borra ese ingreso.'}
+                    </span>
                     <Button variant="outline" size="sm" onClick={() => setConfirmar(false)}>No</Button>
                     <Button variant="danger" size="sm" disabled={ocupado} onClick={onEliminar}>Sí, eliminar</Button>
                   </>
                 ) : (
                   <>
-                    {pendiente && (
-                      <Button variant="dangerOutline" size="sm" disabled={ocupado} onClick={() => setConfirmar(true)}>
-                        <Icon name="eliminar" size={18} />
-                        Eliminar
-                      </Button>
-                    )}
+                    <Button variant="dangerOutline" size="sm" disabled={ocupado} onClick={() => setConfirmar(true)}>
+                      <Icon name="eliminar" size={18} />
+                      Eliminar
+                    </Button>
                     <Button variant="outline" size="sm" disabled={ocupado} onClick={() => setEditando(true)}>
                       <Icon name="editar" size={18} />
                       Editar
@@ -248,9 +248,9 @@ function ClienteSiigo({ siigo }: { siigo: EnSiigo }) {
   )
 }
 
-/** Lista de productos con precio, subtotal y total. */
-function Productos({ items }: { items: ItemConPrecio[] }) {
-  const { total, sinPrecio } = totalPedido(items)
+/** Lista de productos con precio, el envío y el total. */
+function Productos({ items, envio }: { items: ItemConPrecio[]; envio: number }) {
+  const { total, sinPrecio } = totalPedido(items, envio)
   return (
     <section aria-label="Productos" className="flex flex-col gap-2">
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -269,6 +269,15 @@ function Productos({ items }: { items: ItemConPrecio[] }) {
             <span className="whitespace-nowrap text-right font-bold tabular-nums">{i.precio == null ? '—' : money(i.precio * i.cantidad)}</span>
           </li>
         ))}
+        {envio > 0 && (
+          <li className="flex items-center gap-3 rounded-xl border border-crema px-3 py-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-oliva/10 text-oliva-oscuro">
+              <Icon name="enviar" size={20} />
+            </span>
+            <span className="flex-1 font-semibold">Envío</span>
+            <span className="whitespace-nowrap text-right font-bold tabular-nums">{money(envio)}</span>
+          </li>
+        )}
       </ul>
       <div className="flex items-center justify-between rounded-xl bg-oliva px-4 py-3 text-white">
         <span className="inline-flex items-center gap-2 text-[16px] font-bold"><Icon name="dinero" size={20} />Total</span>
@@ -297,11 +306,14 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
   const lista = config?.preciosPedido
   const variedades = config?.variedadesPedido ?? VARIEDADES_INICIALES
   const id = useId()
-  const [f, setF] = useState<EdicionPedido>({ cliente: p.cliente, celular: p.celular, paraCuando: p.paraCuando ?? '', items: p.items, notas: p.notas, entrega: p.entrega,
+  const [f, setF] = useState<EdicionPedido>({ cliente: p.cliente, celular: p.celular, paraCuando: p.paraCuando ?? '', items: p.items, notas: p.notas, entrega: p.entrega, envio: p.envio,
     correo: p.correo, pago: p.pago, factura: p.factura, docTipo: p.docTipo, docNum: p.docNum, razonSocial: p.razonSocial })
   const [errores, setErrores] = useState<ErroresEdicion>({})
   const [error, setError] = useState<string | null>(null)
-  const { total } = totalPedido(f.items)
+  // El centro de tostión decide si cobra el envío; el valor se puede ajustar.
+  const [cobraEnvio, setCobraEnvio] = useState(p.envio > 0)
+  const envio = cobraEnvio ? f.envio : 0
+  const { total } = totalPedido(f.items, envio)
 
   const cambiar = (c: Partial<EdicionPedido>) => {
     setF((x) => ({ ...x, ...c }))
@@ -318,7 +330,7 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
     const e = validarEdicion(f)
     setErrores(e)
     if (Object.keys(e).length) return
-    setError(await onGuardar(f))
+    setError(await onGuardar({ ...f, envio }))
   }
 
   return (
@@ -339,6 +351,25 @@ function EditarPedido({ p, ocupado, onCancelar, onGuardar }: EditarProps) {
         <TextInput id={`${id}-entrega`} maxLength={ENTREGA_MAX} value={f.entrega} placeholder="Dirección, barrio o sitio"
           onChange={(e) => cambiar({ entrega: e.target.value })} />
       </Field>
+
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 rounded-xl border border-crema px-3.5 py-2">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-[16px] font-semibold">
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-oliva" checked={cobraEnvio}
+            onChange={(e) => {
+              setCobraEnvio(e.target.checked)
+              if (e.target.checked && !f.envio) cambiar({ envio: ENVIO })
+            }} />
+          Cobrar envío
+        </label>
+        {cobraEnvio ? (
+          <span className="relative flex items-center">
+            <span className="pointer-events-none absolute left-2.5 text-cafe-suave" aria-hidden="true">$</span>
+            <input inputMode="numeric" aria-label="Valor del envío" value={f.envio ? miles(f.envio) : ''}
+              onChange={(e) => cambiar({ envio: Number(e.target.value.replace(/\D/g, '').slice(0, 7)) || 0 })}
+              className="h-10 w-32 rounded-lg border border-arena-oscura bg-white pl-6 pr-2 text-right tabular-nums focus:border-oliva" />
+          </span>
+        ) : <span className="text-[15px] text-cafe-suave">Sin cobro de envío</span>}
+      </div>
 
       <ProductosPedido variedades={variedades} items={f.items} cambiar={(items) => cambiar({ items })} titulo="Productos del pedido" pregunta="Agregar un producto"
         crear={(i) => ({ ...i, precio: precioDeLista(lista, i) })}

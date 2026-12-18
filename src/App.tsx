@@ -14,7 +14,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NuevaClavePage } from './pages/NuevaClavePage'
 import { NuevoRegistroPage } from './pages/NuevoRegistroPage'
 import { PedidosPage } from './pages/PedidosPage'
-import { PedirPage } from './pages/PedirPage'
+import { SolicitudPedidoPage } from './pages/SolicitudPedidoPage'
 import { RecuperarPage } from './pages/RecuperarPage'
 import { RegistrosPage } from './pages/RegistrosPage'
 import { RemisionPage } from './pages/RemisionPage'
@@ -32,7 +32,9 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/recuperar" element={<RecuperarPage />} />
           <Route path="/nueva-clave" element={<NuevaClavePage />} />
-          <Route path="/pedir" element={<PedirPage />} />
+          <Route path="/solicitud-de-pedido" element={<SolicitudPedidoPage />} />
+          {/* Links viejos que ya se compartieron. */}
+          <Route path="/pedir" element={<Navigate to="/solicitud-de-pedido" replace />} />
           <Route
             element={
               <RequireAuth>

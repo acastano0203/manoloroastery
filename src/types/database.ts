@@ -275,6 +275,8 @@ export type Database = {
           items: Json
           notas: string
           entrega: string
+          /** Pesos. Default 15000 en los pedidos nuevos; 0 = no se cobra. */
+          envio: number
           correo: string
           pago: '' | 'Efectivo' | 'Nequi' | 'Bancolombia' | 'Bold' | 'Crédito'
           factura: 'Normal' | 'Electrónica'

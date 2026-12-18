@@ -15,6 +15,7 @@ const aPedido = (f: Fila): Pedido => ({
   items: leerItems(f.items),
   notas: f.notas ?? '',
   entrega: f.entrega ?? '',
+  envio: f.envio ?? 0,
   estado: f.estado,
   despachadoAt: f.despachado_at,
   correo: f.correo ?? '',
@@ -87,6 +88,7 @@ export async function editarPedido(id: string, e: EdicionPedido): Promise<void> 
     p_notas: e.notas.trim(),
     p_entrega: e.entrega.trim(),
     p_cobro: cobroRpc(e),
+    p_envio: Math.max(0, Math.round(e.envio)),
   })
   if (error) throw error
 }

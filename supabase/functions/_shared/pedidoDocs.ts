@@ -12,6 +12,8 @@ export interface PedidoDoc {
   detalle: string
   notas: string
   items: ItemDoc[]
+  /** Envío que se cobra (0 o sin valor: no se cobra). */
+  envio?: number
   pago: string
   docTipo: string
   docNum: string
@@ -119,7 +121,16 @@ function documento(p: PedidoDoc, cobro: boolean): Uint8Array<ArrayBuffer> {
   }
 
   if (cobro) {
-    const total = p.items.reduce((s, i) => s + (i.precio ?? 0) * i.cantidad, 0)
+    const envio = p.envio ?? 0
+    if (p.items.length && envio > 0) {
+      reservar(27)
+      o += TR(R, y, pesos(envio), 10, true)
+      o += T(L, y, 'Envío', 10, true)
+      y -= 10
+      o += linea(y + 3)
+      y -= 13
+    }
+    const total = p.items.reduce((s, i) => s + (i.precio ?? 0) * i.cantidad, 0) + envio
     reservar(80)
     o += `0.953 0.898 0.784 rg ${L} ${y - 38} ${R - L} 46 re f\n`
     o += T(L + 12, y - 11, 'Total', 11, true, granate)

@@ -8,14 +8,13 @@ interface Props {
   items: ItemPedido[]
   catalogo: readonly ProductoCatalogo[]
   cambiar: (items: ItemPedido[]) => void
-  /** Valor del envío que se suma al total (0: lo recoge). */
+  /** Valor del envío que se suma al total. */
   envio?: number
 }
 
 /** Lo que lleva el cliente, con fotos, cantidades y el total. Lo que no tiene precio de vitrina se cotiza aparte. */
 export function Carrito({ items, catalogo, cambiar, envio = 0 }: Props) {
-  const { total: productos, sinPrecio } = totalPedido(items.map((i) => ({ ...i, precio: precioVitrina(catalogo, i) })))
-  const total = productos ? productos + envio : 0
+  const { total, sinPrecio } = totalPedido(items.map((i) => ({ ...i, precio: precioVitrina(catalogo, i) })), envio)
   if (!items.length) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-arena px-4 py-7 text-center text-cafe-suave">

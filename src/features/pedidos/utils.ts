@@ -4,11 +4,11 @@ import type { DatosCobro, EdicionPedido, ItemConPrecio, ItemPedido, NuevoPedido,
 
 export const DETALLE_MAX = 1000
 export const ENTREGA_MAX = 200
-/** Valor del envío a domicilio en el link público (si lo recoge, no se cobra). */
+/** Envío que se agrega siempre a los pedidos del link público. El equipo decide después si lo cobra. */
 export const ENVIO = 15000
 
 /** Link que se le comparte a los clientes para que monten su pedido. */
-export const linkPedir = (origen = window.location.origin) => `${origen}/pedir`
+export const linkSolicitudPedido = (origen = window.location.origin) => `${origen}/solicitud-de-pedido`
 
 /** Celular de 10 dígitos (quita +57, espacios y guiones). */
 export const celularLimpio = (c: string) => {
@@ -46,15 +46,18 @@ export function armarDetalle(p: Pick<NuevoPedido, 'items' | 'detalle'>) {
   return notas ? `${productos}\n\nNotas: ${notas}` : productos
 }
 
-/** Total de las líneas con precio y cuántas no tienen precio en la lista. */
-export function totalPedido(items: ItemConPrecio[]) {
-  let total = 0
+/**
+ * Total de las líneas con precio (más el envío) y cuántas no tienen precio en la lista.
+ * Si ningún producto tiene precio, el total es 0 (por cotizar): el envío solo no cuenta.
+ */
+export function totalPedido(items: ItemConPrecio[], envio = 0) {
+  let productos = 0
   let sinPrecio = 0
   for (const i of items) {
     if (i.precio == null) sinPrecio++
-    else total += i.precio * i.cantidad
+    else productos += i.precio * i.cantidad
   }
-  return { total, sinPrecio }
+  return { total: productos ? productos + envio : 0, productos, sinPrecio }
 }
 
 const numero = (v: unknown) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.round(v) : 0)
@@ -97,8 +100,11 @@ export function mensajeConfirmacion(p: Pedido) {
     : `Hola ${primerNombre}, recibimos tu pedido ${p.codigo} en Don Manolo.`, '']
   if (p.items.length) {
     for (const i of p.items) l.push(`• ${describirItem(i)}${i.precio == null ? '' : ` — ${money(i.precio * i.cantidad)}`}`)
-    const { total } = totalPedido(p.items)
-    if (total > 0) l.push('', `Total: ${money(total)}`)
+    const { total } = totalPedido(p.items, p.envio)
+    if (total > 0) {
+      if (p.envio > 0) l.push(`• Envío — ${money(p.envio)}`)
+      l.push('', `Total: ${money(total)}`)
+    }
   } else {
     l.push(p.detalle.trim())
   }

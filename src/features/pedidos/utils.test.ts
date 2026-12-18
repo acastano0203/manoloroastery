@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COBRO_VACIO, leerItems, precioVitrina, tamanosVenta, validarCobro, armarDetalle, leerPreciosPedido, leerVariedades, mensajeConfirmacion, precioDeLista, celularLimpio, haceCuanto, urgencia, validarPedido } from './utils'
+import { COBRO_VACIO, leerItems, precioVitrina, tamanosVenta, validarCobro, armarDetalle, leerPreciosPedido, leerVariedades, mensajeConfirmacion, precioDeLista, celularLimpio, haceCuanto, urgencia, validarPedido, totalPedido } from './utils'
 
 const cobro = { ...COBRO_VACIO, correo: 'ana@x.co', pago: 'Efectivo' as const }
 
@@ -33,7 +33,7 @@ describe('pedidos: utilidades', () => {
 
   it('arma el mensaje de confirmación para el cliente', () => {
     const p = {
-      ...COBRO_VACIO, remisionEnviadaAt: null,
+      ...COBRO_VACIO, remisionEnviadaAt: null, envio: 0,
       id: 'p1', codigo: 'P-0012', cliente: 'Ana Pérez', celular: '3001234567', detalle: '', paraCuando: '2026-12-24',
       items: [
         { tipo: 'Café tostado' as const, gramos: 500, presentacion: 'Molido' as const, cantidad: 2, precio: 30000 },
@@ -111,5 +111,18 @@ describe('pedidos: precios por variedad', () => {
   it('lee las variedades sin vacías ni repetidas', () => {
     expect(leerVariedades([' Bourbon ', 'Castillo', 'Bourbon', '', 3])).toEqual(['Bourbon', 'Castillo'])
     expect(leerVariedades(null)).toEqual(['Bourbon', 'Castillo'])
+  })
+})
+
+describe('pedidos: envío', () => {
+  const linea = { tipo: 'Café tostado' as const, gramos: 340, presentacion: 'Grano' as const, cantidad: 2, precio: 40000 }
+
+  it('suma el envío al total de los productos', () => {
+    expect(totalPedido([linea], 15000)).toEqual({ total: 95000, productos: 80000, sinPrecio: 0 })
+    expect(totalPedido([linea]).total).toBe(80000)
+  })
+
+  it('sin productos con precio sigue por cotizar: el envío solo no cuenta', () => {
+    expect(totalPedido([{ ...linea, precio: null }], 15000).total).toBe(0)
   })
 })

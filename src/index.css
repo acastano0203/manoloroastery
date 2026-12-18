@@ -47,7 +47,7 @@
   --color-exito: #5E7A2E;            /* punto de «conectado» y «enviado» */
 
   /* Granate y dorado: el logo */
-  --color-granate: #7A1919;          /* títulos; botones de la página de pedir */
+  --color-granate: #7A1919;          /* títulos; botones de la página de solicitud de pedido */
   --color-granate-oscuro: #5A1012;
   --color-dorado: #8A6A2F;           /* etapas hechas, notas de sabor (texto: se lee sobre blanco) */
   --color-dorado-claro: #C9A76E;     /* aro del logo, filetes */
@@ -138,9 +138,9 @@
   }
 }
 
-/* Carrusel de la vitrina pública (/pedir) */
+/* Carrusel de la vitrina pública (/solicitud-de-pedido) */
 @layer components {
-  /* En la página de pedir los botones y acentos van en granate, como el logo. */
+  /* En la página de solicitud de pedido los botones y acentos van en granate, como el logo. */
   .tienda {
     --color-oliva: var(--color-granate);
     --color-oliva-oscuro: var(--color-granate-oscuro);

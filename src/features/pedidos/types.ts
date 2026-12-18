@@ -41,8 +41,10 @@ export interface Pedido extends DatosCobro {
   items: ItemConPrecio[]
   /** Lo que escribió el cliente aparte de los productos. */
   notas: string
-  /** Sitio de entrega (opcional, "" si no dijo). */
+  /** Sitio de entrega (opcional, "" si no dijo: el centro de tostión ya conoce la dirección). */
   entrega: string
+  /** Valor del envío en pesos. Llega en $15.000; el equipo lo pone en 0 si no se cobra. */
+  envio: number
   estado: EstadoPedido
   despachadoAt: string | null
   /** Cuándo se le mandó la remisión al correo (null: no se ha mandado). */
@@ -111,6 +113,8 @@ export interface EdicionPedido extends DatosCobro {
   items: ItemConPrecio[]
   notas: string
   entrega: string
+  /** 0: no se cobra envío. */
+  envio: number
 }
 
 export interface AvisosWhatsapp {
