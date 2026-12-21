@@ -4,7 +4,7 @@ import { Icon } from '../ui/Icon'
 import { MobileDrawer } from './MobileDrawer'
 import { useEncabezado } from './useEncabezado'
 
-/** Barra superior del celular con menú hamburguesa (oculta desde md). */
+/** Barra superior de celular y tablet con menú hamburguesa (oculta desde lg, donde está el menú lateral). */
 export function MobileHeader() {
   const { titulo, volverA } = useEncabezado()
   const [abierto, setAbierto] = useState(false)
@@ -12,7 +12,7 @@ export function MobileHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-[5] flex h-16 items-center gap-1 border-b border-crema bg-white pl-1 pr-3 md:hidden">
+      <header className="sticky top-0 z-[5] flex h-16 items-center gap-1 border-b border-crema bg-white pl-1 pr-3 lg:hidden">
         <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" aria-expanded={abierto}
           className="flex h-12 w-12 items-center justify-center rounded-[10px]">
           <Icon name="menu" size={24} />

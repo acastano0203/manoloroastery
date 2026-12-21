@@ -43,7 +43,7 @@ export function RegistroForm({ registroId }: { registroId?: string }) {
             ? <>El lote está en <strong className="text-tinta">{etapa}</strong>: aquí cambias los datos de esa etapa y los del cliente.</>
             : 'Busca el cliente, anota el café que llega y guarda. Lo demás se completa en cada etapa.'} />
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid items-start gap-6 app-lg:grid-cols-[minmax(0,1fr)_340px] app-xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-6">
             <Seccion id="sec-lote" n={sig()} titulo="Lote" descripcion="Nombre con el que el cliente identifica su café.">
               <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -100,7 +100,7 @@ export function RegistroForm({ registroId }: { registroId?: string }) {
             )}
           </div>
 
-          <aside className="hidden lg:sticky lg:top-6 lg:block">
+          <aside className="hidden app-lg:sticky app-lg:top-6 app-lg:block app-lg:max-h-[calc(100vh-3rem)] app-lg:overflow-y-auto">
             <ResumenLateral f={f} />
           </aside>
         </div>

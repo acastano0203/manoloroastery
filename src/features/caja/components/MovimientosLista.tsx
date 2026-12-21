@@ -37,7 +37,7 @@ export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
   )
   return (
     <>
-      <div className="relative hidden overflow-x-auto rounded-xl border border-crema bg-white lg:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-crema bg-white app-lg:block">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="bg-marfil-oscuro text-sm text-cafe">
@@ -63,7 +63,7 @@ export function MovimientosLista({ lista, onEditar, onEliminar }: Props) {
           </tbody>
         </table>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 app-lg:hidden">
         {lista.map((m) => (
           <li key={m.id} className="flex flex-col gap-2 rounded-xl border border-crema bg-white p-3.5">
             <span className="flex items-baseline justify-between gap-3 text-[17px]">

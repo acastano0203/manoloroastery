@@ -31,7 +31,7 @@ const lote = (p: Partial<Registro>): Registro => ({
   id: `id-${++n}`, codigo: `L-${String(n).padStart(4, '0')}`, clienteId: 'c', fecha: '2026-10-06', cliente: `Cliente ${n}`,
   celular: '3001234567', factura: false, tipoDoc: 'CC', numDoc: '', correo: '', pago: null, proceso: 'Pergamino',
   kilos: 10, humedad: null, densidad: null, gramos: 5000, n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsasCliente: false, gramosTostado: null, estado: 'Pendiente', etapa: 'Recibido', llegada: 'Pergamino',
-  precios: { lb: 3000, p340: 1500, p500: 1800, p2500: 4000, pDrip: 2500 }, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoVenta: null, siigoError: null, tarifasIva: null, tipoFactura: null, moneda: 'COP', tasaCambio: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null, ...p,
+  precios: { lb: 3000, p340: 1500, p500: 1800, p2500: 4000, pDrip: 2500 }, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoVenta: null, siigoError: null, tarifasIva: null, tipoFactura: null, moneda: 'COP', tasaCambio: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null, gramosSobranteTrilla: null, ...p,
 })
 
 const dibujar = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>)
@@ -190,7 +190,31 @@ describe('Tablero de lotes por etapa', () => {
     // Merma alta: avisa, pero deja seguir
     expect(within(ventana).getByText(/supera el 20 %/)).toBeTruthy()
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Tostado' }))
-    expect(ctx.avanzar).toHaveBeenCalledWith(r, { gramos: 3500 })
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, { gramos: 3500, gramosSobranteTrilla: null })
+  })
+
+  it('al tostar se anota el sobrante de la trilla: cuenta para la merma, no para el cobro', () => {
+    const r = lote({ etapa: 'Trillado', gramos: null, kilos: 10 })
+    ctx.registros = [r]
+    dibujar(<LotesPorEtapa />)
+    fireEvent.click(screen.getByRole('button', { name: 'Tostar' }))
+    const ventana = screen.getByRole('dialog', { name: 'Tostar' })
+    fireEvent.change(within(ventana).getByLabelText('Peso en almendra (café verde)'), { target: { value: '7,5' } })
+    fireEvent.change(within(ventana).getByLabelText(/Sobrante de trilla/), { target: { value: '500' } })
+    // Se cobra lo que se tuesta (7,5 kg = 15 lb); la merma sale de 7,5 kg + 500 g de 10 kg.
+    expect(within(ventana).getByText('15,00 lb')).toBeTruthy()
+    expect(within(ventana).getByText('20,0 %')).toBeTruthy()
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Tostado' }))
+    expect(ctx.avanzar).toHaveBeenCalledWith(r, { gramos: 7500, gramosSobranteTrilla: 500 })
+  })
+
+  it('el sobrante de la trilla no se pide si el café llegó en verde', () => {
+    const r = lote({ etapa: 'Recibido', gramos: null, kilos: 10, llegada: 'Verde' })
+    ctx.registros = [r]
+    dibujar(<LotesPorEtapa />)
+    fireEvent.click(screen.getByRole('button', { name: 'Tostar' }))
+    const ventana = screen.getByRole('dialog', { name: 'Tostar' })
+    expect(within(ventana).queryByLabelText(/Sobrante de trilla/)).toBeNull()
   })
 
   it('al pasar de etapa se puede anotar la descripción, sin perder las de antes', () => {
@@ -203,7 +227,7 @@ describe('Tablero de lotes por etapa', () => {
     fireEvent.change(within(ventana).getByLabelText(/Descripción de la tostión/), { target: { value: 'Tueste medio' } })
     fireEvent.click(within(ventana).getByRole('button', { name: 'Pasar a Tostado' }))
     expect(ctx.avanzar).toHaveBeenCalledWith(r,
-      { gramos: 8000, descripciones: { Trillado: 'Salió parejo', Tostado: 'Tueste medio' } })
+      { gramos: 8000, gramosSobranteTrilla: null, descripciones: { Trillado: 'Salió parejo', Tostado: 'Tueste medio' } })
   })
 
   it('al empacar pide el peso tostado, bolsas y drips antes de avanzar', () => {

@@ -7,12 +7,12 @@ import { IvaDesglose } from '../IvaDesglose'
 
 const NOMBRE: Record<CampoForm, string> = {
   codigo: 'Nombre del lote', cliente: 'Cliente', celular: 'Celular', numDoc: 'Documento', correo: 'Correo', pago: 'Forma de pago',
-  tasa: 'Tasa de cambio', kilos: 'Kilos recibidos', humedad: 'Humedad', densidad: 'Densidad', gramos: 'Peso en almendra',
+  tasa: 'Tasa de cambio', kilos: 'Kilos recibidos', humedad: 'Humedad', densidad: 'Densidad', gramos: 'Peso en almendra', gramosSobranteTrilla: 'Sobrante de trilla',
   gramosTostado: 'Peso tostado', gramosSobrante: 'Café sobrante',
 }
 const SECCION: Record<CampoForm, string> = {
   codigo: 'sec-lote', cliente: 'sec-cliente', celular: 'sec-cliente', numDoc: 'sec-cliente', correo: 'sec-cliente',
-  pago: 'sec-cobro', tasa: 'sec-cobro', kilos: 'sec-cafe', humedad: 'sec-cafe', densidad: 'sec-cafe', gramos: 'sec-cafe',
+  pago: 'sec-cobro', tasa: 'sec-cobro', kilos: 'sec-cafe', humedad: 'sec-cafe', densidad: 'sec-cafe', gramos: 'sec-cafe', gramosSobranteTrilla: 'sec-cafe',
   gramosTostado: 'sec-bolsas', gramosSobrante: 'sec-bolsas',
 }
 const CAMPO: Partial<Record<CampoForm, string>> = { numDoc: 'numdoc' }

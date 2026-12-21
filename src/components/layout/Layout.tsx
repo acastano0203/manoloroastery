@@ -11,10 +11,10 @@ export function Layout() {
   }, [pathname])
 
   return (
-    <div className="flex min-h-screen flex-col bg-marfil text-tinta md:flex-row">
+    <div className="flex min-h-screen flex-col bg-marfil text-tinta lg:flex-row">
       <Sidebar />
       <MobileHeader />
-      <div className="flex min-h-[calc(100vh-4rem)] min-w-0 flex-1 flex-col md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-4rem)] min-w-0 flex-1 flex-col lg:min-h-screen">
         <Outlet />
       </div>
     </div>

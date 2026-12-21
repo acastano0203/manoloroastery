@@ -1,5 +1,5 @@
 import { Card } from '../../../../components/ui/Card'
-import { dec, fecha, kg, kgDeG } from '../../../../lib/format'
+import { dec, fecha, kg, kgDeG, miles } from '../../../../lib/format'
 import { yaEsta } from '../../etapas'
 import type { Registro } from '../../types'
 import { calcularMerma, calcularPerdidaTueste, capaTrilla, describirBolsas } from '../../utils'
@@ -32,6 +32,7 @@ export function DatosAnteriores({ r }: { r: Registro }) {
         {r.humedad !== null && <Dato label="Humedad" valor={`${kg(r.humedad)} %`} />}
         {r.densidad !== null && <Dato label="Densidad del grano" valor={`${kg(r.densidad)} g/L`} />}
         {pasoTostado && r.gramos !== null && <Dato label="Peso en almendra" valor={`${kgDeG(r.gramos)} kg`} />}
+        {pasoTostado && r.gramosSobranteTrilla ? <Dato label="Sobrante de trilla" valor={`${miles(r.gramosSobranteTrilla)} g`} /> : null}
         {pasoTostado && merma !== null && <Dato label={`Merma (sin ${capaTrilla(r.proceso)})`} valor={`${dec(merma, 1)} %`} />}
         {pasoEmpaque && r.gramosTostado !== null && <Dato label="Peso del café tostado" valor={`${kgDeG(r.gramosTostado)} kg`} />}
         {pasoEmpaque && perdida !== null && <Dato label="Pérdida en el tueste" valor={`${dec(perdida, 1)} %`} />}

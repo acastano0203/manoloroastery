@@ -79,12 +79,15 @@ export const mermaMaxima = (proceso: Proceso) => (proceso === 'Natural' ? MERMA_
 
 /**
  * Merma en %: lo que se perdió de los kilos recibidos al quedar en almendra (20 kg → 16 kg = 20 %).
+ * La almendra es la que se tuesta más el sobrante de la trilla (que no se tostó, pero también salió de la trilla).
  * null si el café llegó en verde (no se trilla) o si faltan datos o no cuadran.
  */
-export function calcularMerma(r: Pick<Registro, 'kilos' | 'gramos' | 'llegada'>): number | null {
+export function calcularMerma(r: Pick<Registro, 'kilos' | 'gramos' | 'llegada'> & { gramosSobranteTrilla?: number | null }): number | null {
   const recibidos = r.kilos * 1000
-  if (!pasaPorTrilla(r) || !r.gramos || r.gramos <= 0 || recibidos <= 0 || r.gramos > recibidos) return null
-  return (1 - r.gramos / recibidos) * 100
+  if (!pasaPorTrilla(r) || !r.gramos || r.gramos <= 0 || recibidos <= 0) return null
+  const almendra = r.gramos + Math.max(0, r.gramosSobranteTrilla ?? 0)
+  if (almendra > recibidos) return null
+  return (1 - almendra / recibidos) * 100
 }
 
 /** Si la merma pasa del tope de su proceso (20 %, o 50 % en el natural). */
@@ -126,11 +129,11 @@ const porcentaje = (v: number | null) => (v === null ? '' : v.toFixed(1).replace
 export function registroACsv(r: Registro): string {
   const c = calcularCobro(r, r.precios)
   const filas = [
-    ['Registro', 'Fecha', 'Cliente', 'Celular', 'Proceso', 'Kilos recibidos', 'Kilos en almendra', 'Libras', 'Tostión',
+    ['Registro', 'Fecha', 'Cliente', 'Celular', 'Proceso', 'Kilos recibidos', 'Kilos en almendra', 'Sobrante de trilla (g)', 'Libras', 'Tostión',
       'Sin bolsa', 'Bolsas 340g', 'Bolsas 500g', 'Bolsas 2500g', 'Drips', 'Bolsas y drips (Siigo)', 'Valor empaque', 'Kilos tostado',
       'Merma %', 'Pérdida en el tueste %', 'Almacenamiento', 'Días almacenado', 'Kilos almacenados', 'Cómo va marcado',
       'Total', 'Forma de pago', 'Estado'],
-    [r.codigo, r.fecha, r.cliente, r.celular, r.proceso, r.kilos, r.gramos === null ? '' : kgDeG(r.gramos), c.libras.toFixed(2), Math.round(c.tostion),
+    [r.codigo, r.fecha, r.cliente, r.celular, r.proceso, r.kilos, r.gramos === null ? '' : kgDeG(r.gramos), r.gramosSobranteTrilla ?? '', c.libras.toFixed(2), Math.round(c.tostion),
       r.bolsasCliente ? 'Sí' : 'No', r.n340, r.n500, r.n2500, r.nDrip, (r.bolsas ?? []).map((b) => `${b.cantidad} × ${b.codigo} ${b.nombre}`).join(' · '), Math.round(c.bolsas), r.gramosTostado === null ? '' : kgDeG(r.gramosTostado),
       porcentaje(calcularMerma(r)), porcentaje(calcularPerdidaTueste(r)),
       r.almacenamiento ? 'Sí' : 'No', r.almacenamiento?.dias ?? '', r.almacenamiento ? kgDeG(r.almacenamiento.gramos) : '', r.almacenamiento?.marcado ?? '',

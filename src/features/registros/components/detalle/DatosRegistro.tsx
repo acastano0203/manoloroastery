@@ -35,6 +35,7 @@ export function DatosRegistro({ r }: { r: Registro }) {
           {r.humedad !== null && <Dato label="Humedad" valor={`${kg(r.humedad)} %`} />}
           {r.densidad !== null && <Dato label="Densidad del grano" valor={`${kg(r.densidad)} g/L`} />}
           {r.gramos !== null && <Dato label="Peso en almendra (café a tostar)" valor={`${kgDeG(r.gramos)} kg`} />}
+          {r.gramosSobranteTrilla ? <Dato label="Sobrante de trilla (se entrega en verde)" valor={`${miles(r.gramosSobranteTrilla)} g`} /> : null}
           {merma !== null && (
             <Dato label={`Merma (sin ${capaTrilla(r.proceso)})`} valor={`${dec(merma, 1)} %`}
               alerta={mermaAlta(merma, r.proceso) ? `Supera el ${mermaMaxima(r.proceso)} %. Coméntaselo al productor.` : undefined} />

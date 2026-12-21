@@ -23,6 +23,7 @@ const aRegistro = (f: Fila): Registro => ({
   humedad: f.humedad_pct === null ? null : Number(f.humedad_pct),
   densidad: f.densidad_gl === null ? null : Number(f.densidad_gl),
   gramos: f.gramos === null ? null : Number(f.gramos),
+  gramosSobranteTrilla: f.gramos_sobrante_trilla ?? null,
   n340: f.n340,
   n500: f.n500,
   n2500: f.n2500,
@@ -75,6 +76,7 @@ const aFila = (d: RegistroDatos, p: Precios, tarifas: TarifasIva) => ({
   humedad_pct: d.humedad,
   densidad_gl: d.densidad,
   gramos: d.gramos,
+  gramos_sobrante_trilla: d.gramosSobranteTrilla,
   n340: d.n340,
   n500: d.n500,
   n2500: d.n2500,
@@ -131,9 +133,9 @@ export async function cambiarEstado(id: string, estado: Estado): Promise<void> {
   if (error) throw error
 }
 
-/** Lo que se anota al pasar de etapa: el café a tostar al tostar; bolsas, drips y peso tostado al empacar. */
+/** Lo que se anota al pasar de etapa: el café a tostar (y el sobrante de la trilla) al tostar; bolsas, drips y peso tostado al empacar. */
 export type DatosPaso = (
-  | { gramos: number }
+  | { gramos: number; gramosSobranteTrilla: number | null }
   | (Empaque & { gramosTostado: number; presentacion: Presentacion; molienda: Molienda | null; gramosMolido?: number | null })
   /**
    * Al entregar: null si no requiere almacenamiento; si requiere, con la foto por subir.
@@ -161,7 +163,7 @@ const aCambios = async (id: string, datos?: DatosPaso) => {
 }
 
 const cambiosDelPaso = async (id: string, d: DatosPaso) => {
-  if ('gramos' in d) return { gramos: d.gramos }
+  if ('gramos' in d) return { gramos: d.gramos, gramos_sobrante_trilla: d.gramosSobranteTrilla }
   if ('almacenamiento' in d) {
     const a = d.almacenamiento
     const bolsas = {

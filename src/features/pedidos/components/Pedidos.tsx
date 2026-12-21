@@ -106,7 +106,7 @@ export function Pedidos() {
   )
 }
 
-const GRILLA = 'grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+const GRILLA = 'grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 app-xl:grid-cols-4'
 
 /** Resumen corto del pedido: "3 productos" o el comienzo del texto (pedidos de antes). */
 function resumen(p: Pedido) {

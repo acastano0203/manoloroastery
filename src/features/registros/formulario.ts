@@ -31,6 +31,8 @@ export interface FormRegistro {
   densidad: string
   /** Peso en almendra, en kilos (se guarda en gramos). */
   gramos: string
+  /** Almendra que sobró de la trilla y no se tostó, en gramos (opcional). */
+  gramosSobranteTrilla: string
   n340: number
   n500: number
   n2500: number
@@ -46,12 +48,12 @@ export interface FormRegistro {
   descripcion: string
 }
 
-export type CampoForm = 'codigo' | 'cliente' | 'celular' | 'pago' | 'tasa' | 'kilos' | 'humedad' | 'densidad' | 'gramos' | 'gramosTostado' | 'gramosSobrante' | 'numDoc' | 'correo'
+export type CampoForm = 'codigo' | 'cliente' | 'celular' | 'pago' | 'tasa' | 'kilos' | 'humedad' | 'densidad' | 'gramos' | 'gramosSobranteTrilla' | 'gramosTostado' | 'gramosSobrante' | 'numDoc' | 'correo'
 export type ErroresForm = Partial<Record<CampoForm, string>>
 
 export const formVacio = (): FormRegistro => ({
   codigo: '', fecha: hoyISO(), clienteId: null, clienteNuevo: false, cliente: '', celular: '', factura: false, tipoDoc: 'CC',
-  numDoc: '', correo: '', pago: null, tipoFactura: null, moneda: 'COP', tasa: '', proceso: 'Pergamino', kilos: '', humedad: '', densidad: '', gramos: '', n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsas: [],
+  numDoc: '', correo: '', pago: null, tipoFactura: null, moneda: 'COP', tasa: '', proceso: 'Pergamino', kilos: '', humedad: '', densidad: '', gramos: '', gramosSobranteTrilla: '', n340: 0, n500: 0, n2500: 0, nDrip: 0, bolsas: [],
   bolsasCliente: false, gramosTostado: '', gramosSobrante: '', descripcion: '',
 })
 
@@ -60,7 +62,8 @@ export const formDesdeRegistro = (r: Registro): FormRegistro => ({
   factura: r.factura, tipoDoc: r.tipoDoc, numDoc: r.numDoc, correo: r.correo, pago: r.pago, proceso: r.proceso,
   tipoFactura: r.tipoFactura, moneda: r.moneda, tasa: r.tasaCambio === null ? '' : dec(r.tasaCambio, 2),
   kilos: kg(r.kilos), humedad: r.humedad === null ? '' : kg(r.humedad),
-  densidad: r.densidad === null ? '' : kg(r.densidad), gramos: r.gramos === null ? '' : kgDeG(r.gramos), n340: r.n340, n500: r.n500, n2500: r.n2500,
+  densidad: r.densidad === null ? '' : kg(r.densidad), gramos: r.gramos === null ? '' : kgDeG(r.gramos),
+  gramosSobranteTrilla: r.gramosSobranteTrilla === null ? '' : String(r.gramosSobranteTrilla), n340: r.n340, n500: r.n500, n2500: r.n2500,
   nDrip: r.nDrip, bolsas: r.bolsas ?? [], bolsasCliente: r.bolsasCliente, gramosTostado: r.gramosTostado === null ? '' : kgDeG(r.gramosTostado),
   gramosSobrante: r.gramosSobrante === null ? '' : String(r.gramosSobrante),
   descripcion: r.descripciones.Recibido ?? '',
@@ -74,6 +77,14 @@ export function validarGramos(texto: string): string | undefined {
   const g = parseKgAG(texto)
   if (g === null) return 'Escribe el peso en almendra.'
   if (isNaN(g) || g <= 0) return 'Solo números mayores que 0. Ej: 16,5'
+  return undefined
+}
+
+/** Error del sobrante de la trilla (en gramos, opcional), o undefined si está bien. */
+export function validarSobranteTrilla(texto: string): string | undefined {
+  const s = parseG(texto)
+  if (s === null) return undefined
+  if (isNaN(s) || s < 0 || !Number.isInteger(s)) return 'Escribe los gramos que sobraron de la trilla, sin decimales. Ej: 350'
   return undefined
 }
 
@@ -124,6 +135,8 @@ export function validarRegistro(s: FormRegistro, pideGramos = false, pideEmpaque
   if (d !== null && (isNaN(d) || d <= 0 || d >= 2000)) e.densidad = 'Escribe la densidad en gramos por litro. Ej: 700'
   const errorGramos = pideGramos ? validarGramos(s.gramos) : undefined
   if (errorGramos) e.gramos = errorGramos
+  const errorSobranteTrilla = pideGramos ? validarSobranteTrilla(s.gramosSobranteTrilla) : undefined
+  if (errorSobranteTrilla) e.gramosSobranteTrilla = errorSobranteTrilla
   const g = parseKgAG(s.gramos)
   const errorTostado = pideEmpaque ? validarTostado(s.gramosTostado, g && g > 0 ? g : null, false) : undefined
   if (errorTostado) e.gramosTostado = errorTostado

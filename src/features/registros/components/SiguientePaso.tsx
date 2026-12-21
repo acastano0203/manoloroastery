@@ -4,8 +4,8 @@ import type { ButtonSize } from '../../../components/ui/buttonClass'
 import { Icon } from '../../../components/ui/Icon'
 import { kg, kgDeG, parseG, parseKgAG } from '../../../lib/format'
 import { usePermisos } from '../../admin/hooks/usePermisos'
-import { PASO, siguienteEtapa } from '../etapas'
-import { validarGramos, validarSobrante, validarTostado } from '../formulario'
+import { PASO, pasaPorTrilla, siguienteEtapa } from '../etapas'
+import { validarGramos, validarSobrante, validarSobranteTrilla, validarTostado } from '../formulario'
 import { useRegistros } from '../hooks/useRegistros'
 import type { DatosPaso } from '../services/registrosService'
 import type { Etapa, Registro } from '../types'
@@ -16,6 +16,7 @@ import { DescripcionCampo } from './form/DescripcionCampo'
 import { PresentacionCampos, datosPresentacion, presentacionDe, validarPresentacion, type PresentacionBorrador } from './form/PresentacionCampos'
 import { GramosInput } from './form/GramosInput'
 import { Merma } from './form/Merma'
+import { SobranteTrillaInput } from './form/SobranteTrillaInput'
 
 /** Pasos en los que se anota algo antes de mover el lote. */
 export const PIDE_DATOS: ReadonlySet<Etapa> = new Set(['Tostado', 'Empacado', 'Entregado'])
@@ -77,10 +78,12 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
   const idTitulo = useId()
   const idGramos = useId()
   const idTostado = useId()
+  const idSobranteTrilla = useId()
   const caja = useRef<HTMLFormElement>(null)
   const esTostar = etapa === 'Tostado'
   const esEntregar = etapa === 'Entregado'
   const [gramos, setGramos] = useState(r.gramos ? kgDeG(r.gramos) : '')
+  const [sobranteTrilla, setSobranteTrilla] = useState(r.gramosSobranteTrilla ? String(r.gramosSobranteTrilla) : '')
   const [intentado, setIntentado] = useState(false)
   const [empaque, setEmpaque] = useState<EmpaqueBorrador>({
     n340: r.n340, n500: r.n500, n2500: r.n2500, nDrip: r.nDrip, bolsas: r.bolsas ?? [], bolsasCliente: r.bolsasCliente,
@@ -123,7 +126,9 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
   // La tostión se cobra por el peso del café tostado: hasta que se anote (al empacar) no se sabe cuánto queda,
   // así que solo se muestran las bolsas y drips cargados. Al entregar se deja como está (los lotes de antes no tienen tostado).
   const tostionPendiente = tostadoValido === null && !esEntregar
-  const aviso = esTostar && gValidos > r.kilos * 1000
+  // Lo que salió de la trilla: lo que se tuesta más el sobrante (que no se tuesta ni se cobra).
+  const sobranteTrillaG = parseG(sobranteTrilla) || 0
+  const aviso = esTostar && gValidos + sobranteTrillaG > r.kilos * 1000
     ? `Es más de lo recibido (${kg(r.kilos)} kg). Revisa las cantidades.`
     : null
 
@@ -155,8 +160,8 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
         ...comoVa, ...(gramosMolido !== (r.gramosMolido ?? null) ? { gramosMolido } : {}), ...conDescripcion,
       })
     }
-    if (validarGramos(gramos)) return setIntentado(true)
-    onConfirmar({ gramos: gValidos, ...conDescripcion })
+    if (validarGramos(gramos) || validarSobranteTrilla(sobranteTrilla)) return setIntentado(true)
+    onConfirmar({ gramos: gValidos, gramosSobranteTrilla: sobranteTrillaG || null, ...conDescripcion })
   }
 
   return (
@@ -186,7 +191,11 @@ export function PasoDialog({ r, etapa, moviendo, onCerrar, onConfirmar }: Dialog
         ) : esTostar ? (
           <GramosInput id={idGramos} value={gramos} onChange={setGramos} autoFocus aviso={aviso} librasTxt={cobro.librasTxt}
             error={intentado && validarGramos(gramos)}>
-            <Merma r={{ ...r, gramos: gValidos || null }} />
+            {pasaPorTrilla(r) && (
+              <SobranteTrillaInput id={idSobranteTrilla} value={sobranteTrilla} onChange={setSobranteTrilla}
+                error={intentado && validarSobranteTrilla(sobranteTrilla)} />
+            )}
+            <Merma r={{ ...r, gramos: gValidos || null, gramosSobranteTrilla: sobranteTrillaG || null }} />
           </GramosInput>
         ) : (
           <EmpaqueCampos idTostado={idTostado} valores={empaque} cambiar={(p) => setEmpaque((v) => ({ ...v, ...p }))} autoFocus

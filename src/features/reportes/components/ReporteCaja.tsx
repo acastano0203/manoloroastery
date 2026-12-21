@@ -56,7 +56,7 @@ export function ReporteCaja() {
         {RANGOS_CAJA.map((r) => <Chip key={r.id} on={r.id === rangoId} onClick={() => setRangoId(r.id)}>{r.nombre}</Chip>)}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 app-lg:grid-cols-4">
         <Kpi titulo="Saldo inicial" valor={pesos(d.total.inicial)} detalle={`Antes del ${fecha(rango.desde, true)}`} />
         <Kpi titulo="Ingresos" valor={money(d.total.ingresos)} detalle="Efectivo y Nequi" />
         <Kpi titulo="Gastos" valor={money(d.total.gastos)} detalle="Efectivo y Nequi" />
@@ -120,7 +120,7 @@ export function ReporteCaja() {
         )}
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 app-lg:grid-cols-2">
         <Panel titulo="De dónde vienen los ingresos">
           <BarrasH partes={d.origen} unidad={money} vacio="No hay ingresos en este período." />
         </Panel>

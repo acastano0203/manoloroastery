@@ -45,7 +45,7 @@ export function useRegistroForm(registroId?: string) {
   const mostrar = (k: CampoForm): string | false => (intentado || tocados[k] ? todos[k] ?? false : false)
   const errores = {
     codigo: mostrar('codigo'), cliente: mostrar('cliente'), celular: mostrar('celular'), pago: intentado ? todos.pago ?? false : false, tasa: mostrar('tasa'),
-    kilos: mostrar('kilos'), humedad: mostrar('humedad'), densidad: mostrar('densidad'), gramos: mostrar('gramos'), gramosTostado: mostrar('gramosTostado'), gramosSobrante: mostrar('gramosSobrante'), numDoc: mostrar('numDoc'), correo: mostrar('correo'),
+    kilos: mostrar('kilos'), humedad: mostrar('humedad'), densidad: mostrar('densidad'), gramos: mostrar('gramos'), gramosSobranteTrilla: mostrar('gramosSobranteTrilla'), gramosTostado: mostrar('gramosTostado'), gramosSobrante: mostrar('gramosSobrante'), numDoc: mostrar('numDoc'), correo: mostrar('correo'),
   }
 
   const set = (patch: Partial<FormRegistro>) => {
@@ -65,7 +65,9 @@ export function useRegistroForm(registroId?: string) {
   const iva = config && cobro ? ivaDelCobro(form, cobro, config.precios, config.siigo.tarifas) : null
   const tasa = parseTasa(form.tasa)
   const totalUsd = cobro ? enDolares(cobro.total, { moneda: form.moneda, tasaCambio: tasa && tasa > 0 ? tasa : null }) : null
-  const avisoCantidad = g && k && g > 0 && k > 0 && g > k * 1000
+  // Lo que salió de la trilla: lo que se tuesta más el sobrante.
+  const almendraTotal = g && g > 0 ? g + (parseG(form.gramosSobranteTrilla) || 0) : 0
+  const avisoCantidad = almendraTotal && k && k > 0 && almendraTotal > k * 1000
     ? `Es más de lo recibido (${kg(k)} kg). Revisa las cantidades.`
     : null
 
@@ -88,7 +90,8 @@ export function useRegistroForm(registroId?: string) {
         pago: form.pago!, tipoFactura: form.tipoFactura, moneda: form.moneda,
         tasaCambio: form.moneda === 'USD' ? parseTasa(form.tasa) : null, ...(editaRecepcion
           ? { proceso: form.proceso, kilos: k!, humedad: parseKg(form.humedad), densidad: parseKg(form.densidad) }
-          : { proceso: existente!.proceso, kilos: existente!.kilos, humedad: existente!.humedad, densidad: existente!.densidad }), gramos: pideGramos ? g! : existente?.gramos ?? null, n340: form.n340, n500: form.n500, n2500: form.n2500, nDrip: form.nDrip, bolsas: form.bolsas,
+          : { proceso: existente!.proceso, kilos: existente!.kilos, humedad: existente!.humedad, densidad: existente!.densidad }), gramos: pideGramos ? g! : existente?.gramos ?? null,
+        gramosSobranteTrilla: pideGramos ? parseG(form.gramosSobranteTrilla) || null : existente?.gramosSobranteTrilla ?? null, n340: form.n340, n500: form.n500, n2500: form.n2500, nDrip: form.nDrip, bolsas: form.bolsas,
         bolsasCliente: form.bolsasCliente, gramosTostado: pideBolsas ? parseKgAG(form.gramosTostado) : existente?.gramosTostado ?? null,
         gramosSobrante: pideBolsas ? parseG(form.gramosSobrante) : existente?.gramosSobrante ?? null,
       }

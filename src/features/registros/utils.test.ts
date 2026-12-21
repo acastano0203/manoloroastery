@@ -84,6 +84,11 @@ describe('calcularMerma', () => {
     expect(calcularMerma({ ...base, gramos: null })).toBeNull()
     expect(calcularMerma({ ...base, gramos: 13000 })).toBeNull()
   })
+  it('suma el sobrante de la trilla a la almendra', () => {
+    // 12,5 kg → 9,5 kg a tostar + 500 g de sobrante = 10 kg en almendra: 20 %
+    expect(calcularMerma({ ...base, gramos: 9500, gramosSobranteTrilla: 500 })).toBeCloseTo(20)
+    expect(calcularMerma({ ...base, gramos: 12000, gramosSobranteTrilla: 1000 })).toBeNull()
+  })
 })
 
 describe('mermaAlta', () => {

@@ -64,14 +64,14 @@ export function CajaMenor() {
       {error && <Alert kind="error">{error}</Alert>}
       {cargando ? <Loading /> : (
         <>
-          <section aria-label="Totales" className="grid gap-3 lg:grid-cols-3">
+          <section aria-label="Totales" className="grid gap-3 app-lg:grid-cols-3">
             <Tarjeta principal titulo="Saldo en caja" valor={saldo(movimientos)} partes={(m) => saldo(movimientos, m)} />
             <Tarjeta titulo={`Ingresos · ${nombre}`} valor={sumar(delPeriodo, 'Ingreso')} partes={(m) => sumar(delPeriodo, 'Ingreso', m)} />
             <Tarjeta titulo={`Gastos · ${nombre}`} valor={sumar(delPeriodo, 'Gasto')} partes={(m) => sumar(delPeriodo, 'Gasto', m)} />
           </section>
           <section aria-label="Movimientos" className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-              <div className="lg:w-[300px]">
+            <div className="flex flex-col gap-2 app-lg:flex-row app-lg:items-center">
+              <div className="app-lg:w-[300px]">
                 <SearchInput value={q} onChange={(v) => filtrar(() => setQ(v))} placeholder="Buscar por concepto" ariaLabel="Buscar por concepto" />
               </div>
               <div role="group" aria-label="Período" className="flex flex-wrap gap-1.5">

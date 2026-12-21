@@ -65,6 +65,17 @@
   --color-peligro: #B42318;
   --color-whatsapp: #ECE5DD;
 
+  /* Tamaños de pantalla de la app interna (la página pública usa los de Tailwind):
+     celular < 640 · tablet 640–1023 (barra superior y menú deslizable)
+     · pantalla POS 1024–1359 (menú lateral angosto, 208px) · escritorio ≥ 1360 (menú de 248px).
+     Desde 1024 el menú se come parte del ancho, así que lg: y xl: (que miden la pantalla)
+     se adelantan y aprietan los campos. Dentro de las páginas se usan app-lg: y app-xl:,
+     que se activan cuando al CONTENIDO (pantalla menos menú) le quedan 1024 y 1280px.
+     sm: y md: siguen sirviendo tal cual: con menú el contenido siempre mide más de 768. */
+  --breakpoint-escritorio: 85rem;    /* 1360px: menú lateral completo */
+  --breakpoint-app-lg: 77rem;        /* 1232px = 1024 de contenido + 208 del menú angosto */
+  --breakpoint-app-xl: 95.5rem;      /* 1528px = 1280 de contenido + 248 del menú completo */
+
   /* Animaciones (se usan con motion-safe: para respetar "reducir movimiento") */
   --animate-aparecer: aparecer 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-subir: subir 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;

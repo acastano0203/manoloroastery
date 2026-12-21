@@ -17,6 +17,8 @@ function datosDe(r: Registro): DatosRemision {
   if (r.gramosMolido) lineas.push({ concepto: 'Café en grano y molido', detalle: textoPresentacion(r), valor: 'Incluido' })
   // El sobrante va suelto y ya está en la tostión: se lista para que el cliente sepa que se le entrega.
   if (r.gramosSobrante) lineas.push({ concepto: 'Sobrante sin empacar', detalle: `${miles(r.gramosSobrante)} g sueltos`, valor: 'Incluido' })
+  // La almendra que sobró de la trilla no se tostó: se devuelve en verde y no se cobra.
+  if (r.gramosSobranteTrilla) lineas.push({ concepto: 'Sobrante de trilla', detalle: `${miles(r.gramosSobranteTrilla)} g en almendra (sin tostar)`, valor: 'Sin cobro' })
   return {
     codigo: r.codigo, fechaLarga: fecha(r.fecha, true), cliente: r.cliente, celularTxt: cel(r.celular), proceso: r.proceso,
     kilosTxt: `${kg(r.kilos)} kg`, gramosTxt: `${kgDeG(r.gramos ?? 0)} kg`, pago: r.pago ?? 'Sin dato', cobro, lineas,
@@ -31,7 +33,8 @@ export function useRemision(r: Registro) {
 
   const texto = `Hola, ${r.cliente}. Te envío en PDF la remisión ${r.codigo} de tu tostión del ${datos.fechaLarga}: ` +
     `${datos.gramosTxt} (${datos.cobro.librasTxt})${datos.cobro.nb ? ' + ' + describirBolsas(r).toLowerCase() : ''}` +
-    `${r.gramosSobrante ? ` + ${miles(r.gramosSobrante)} g sueltos (sobrante, incluido en la tostión)` : ''}. ` +
+    `${r.gramosSobrante ? ` + ${miles(r.gramosSobrante)} g sueltos (sobrante, incluido en la tostión)` : ''}` +
+    `${r.gramosSobranteTrilla ? ` + ${miles(r.gramosSobranteTrilla)} g en almendra (sobrante de trilla, sin cobro)` : ''}. ` +
     `Total: ${datos.cobro.totalTxt}, pagado por ${datos.pago}.`
   const pdfName = `Remision-${r.codigo}.pdf`
   const waUrl = `https://wa.me/57${r.celular.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`

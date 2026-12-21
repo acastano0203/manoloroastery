@@ -33,7 +33,7 @@ const lote = (etapa: Etapa): Registro => ({
     { codigo: 'ME15', nombre: 'BOLSA 2500GR CON VALVULA', cantidad: 1, precio: 4000 },
     { codigo: 'ME16', nombre: 'BOLSA DRIPBAG', cantidad: 3, precio: 2500 },
   ],
-  gramosTostado: etapa === 'Entregado' ? 13000 : null, estado: 'Pendiente', etapa, llegada: 'Pergamino', precios, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoVenta: null, siigoError: null, tarifasIva: null, tipoFactura: null, moneda: 'COP', tasaCambio: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null,
+  gramosTostado: etapa === 'Entregado' ? 13000 : null, estado: 'Pendiente', etapa, llegada: 'Pergamino', precios, entregadoAt: null, reabiertoAt: null, siigoFactura: null, siigoVenta: null, siigoError: null, tarifasIva: null, tipoFactura: null, moneda: 'COP', tasaCambio: null, almacenamiento: null, descripciones: {}, fechasEtapas: {}, presentacion: null, molienda: null, gramosSobrante: null, gramosSobranteTrilla: null,
 })
 
 /** ids de los campos de texto que se pueden escribir en el formulario de edición. */
@@ -58,7 +58,7 @@ describe('Editar un lote: solo los datos de su etapa', () => {
   })
 
   it('en Tostado se edita el peso en almendra; la recepción queda bloqueada', () => {
-    expect(camposEditables('Tostado')).toEqual(['codigo', 'cliente', 'celular', 'numdoc', 'correo', 'gramos'])
+    expect(camposEditables('Tostado')).toEqual(['codigo', 'cliente', 'celular', 'numdoc', 'correo', 'gramos', 'gramosSobranteTrilla'])
     expect(screen.getByText('Datos de etapas anteriores')).toBeTruthy()
     expect(screen.getByText('20 kg')).toBeTruthy()
     expect(screen.getByText('1 × 340 g · 2 × BOLSA 340GR CON VALVULA · 1 × BOLSA 2500GR CON VALVULA · 3 × BOLSA DRIPBAG')).toBeTruthy()

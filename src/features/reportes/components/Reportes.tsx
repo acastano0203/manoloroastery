@@ -76,7 +76,7 @@ export function Reportes() {
 
       {/* ---------- Hoy ---------- */}
       <h2 className="m-0 -mb-2 text-xl font-bold">Hoy en la tostaduría</h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 app-lg:grid-cols-5">
         <Kpi titulo="Falta por tostar" valor={kgTxt(p.kg)} detalle={`${lotesTxt(p.lotes)} · recibidos`} destacado />
         <Kpi titulo="Por trillar" valor={kgTxt(p.porTrillar.kg)} detalle={lotesTxt(p.porTrillar.lotes)} />
         <Kpi titulo="En almendra por tostar" valor={kgTxt(p.enAlmendra.kg)} detalle={`${lotesTxt(p.enAlmendra.lotes)} · trillados o verdes`} />
@@ -90,7 +90,7 @@ export function Reportes() {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 app-lg:grid-cols-2">
         <Panel titulo="Café en proceso por etapa" subtitulo="Kilos recibidos de los lotes que aún no se entregan">
           <Dona partes={d.inventario} unidad={kgTxt} total={kgTxt(d.inventario.reduce((s, x) => s + x.valor, 0))} />
         </Panel>
@@ -141,7 +141,7 @@ export function Reportes() {
           {RANGOS.map((r) => <Chip key={r.id} on={r.id === rangoId} onClick={() => setRangoId(r.id)}>{r.nombre}</Chip>)}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 app-lg:grid-cols-4">
         <Kpi titulo="Kilos recibidos" valor={kgTxt(t.recibidosKg)} detalle={lotesTxt(t.lotes)} destacado />
         <Kpi titulo="Kilos trillados" valor={kgTxt(t.trilladosKg)} detalle={`Merma promedio ${pctTxt(t.mermaPct)}`} />
         <Kpi titulo="Café en almendra a tostar" valor={kgTxt(t.almendraKg)} detalle="Pesado al tostar" />
@@ -180,7 +180,7 @@ export function Reportes() {
         )}
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 app-lg:grid-cols-2">
         <Panel titulo="Cobrado por período" subtitulo="Por la fecha en que se recibió el lote">
           <BarrasV grupos={periodos.map((x) => ({ clave: x.inicio, nombre: x.nombre }))}
             series={[{ clave: 'c', nombre: 'Cobrado', color: SERIES[2] }]}
@@ -191,7 +191,7 @@ export function Reportes() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 app-lg:grid-cols-2">
         <Panel titulo="Café recibido por proceso" subtitulo="Kilos recibidos en el período">
           <Dona partes={d.procesos} unidad={kgTxt} total={kgTxt(t.recibidosKg)} />
         </Panel>
@@ -202,7 +202,7 @@ export function Reportes() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 app-lg:grid-cols-2">
         <Panel titulo="Clientes que más café trajeron" subtitulo="Kilos recibidos en el período">
           <BarrasH partes={d.clientes} unidad={kgTxt} />
         </Panel>

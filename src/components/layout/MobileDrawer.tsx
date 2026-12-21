@@ -13,7 +13,7 @@ export function MobileDrawer({ onCerrar }: { onCerrar: () => void }) {
   }, [onCerrar])
 
   return (
-    <div className="fixed inset-0 z-20 flex md:hidden">
+    <div className="fixed inset-0 z-20 flex lg:hidden">
       <aside aria-label="Menú principal"
         className="flex h-full w-[280px] max-w-[85vw] flex-col gap-5 overflow-y-auto bg-oliva text-white px-4 py-5 shadow-[4px_0_24px_rgba(42,31,26,0.25)]">
         <div className="flex items-start justify-between">

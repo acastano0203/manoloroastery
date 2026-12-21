@@ -74,6 +74,8 @@ export type Database = {
           gramos_molido: number | null
           /** Café tostado que sobró al empacar, en gramos. */
           gramos_sobrante: number | null
+          /** Café en almendra que sobró de la trilla y no se tostó, en gramos. */
+          gramos_sobrante_trilla: number | null
           almacenamiento: boolean
           almacen_dias: number | null
           almacen_gramos: number | null
@@ -152,6 +154,7 @@ export type Database = {
           gramos_tostado?: number | null
           gramos_molido?: number | null
           gramos_sobrante?: number | null
+          gramos_sobrante_trilla?: number | null
           almacenamiento?: boolean
           almacen_dias?: number | null
           almacen_gramos?: number | null

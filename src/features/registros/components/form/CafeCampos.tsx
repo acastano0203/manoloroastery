@@ -4,9 +4,11 @@ import { OptionGroup } from '../../../../components/ui/OptionGroup'
 import { TextInput } from '../../../../components/ui/TextInput'
 import type { RegistroFormApi } from '../../hooks/useRegistroForm'
 import { PAGOS, PROCESOS } from '../../types'
-import { parseKg, parseKgAG } from '../../../../lib/format'
+import { parseG, parseKg, parseKgAG } from '../../../../lib/format'
+import { pasaPorTrilla } from '../../etapas'
 import { GramosInput } from './GramosInput'
 import { Merma } from './Merma'
+import { SobranteTrillaInput } from './SobranteTrillaInput'
 
 /** Forma de pago del lote. */
 export function PagoCampos({ f }: { f: RegistroFormApi }) {
@@ -60,7 +62,12 @@ export function CafeCampos({ f }: { f: RegistroFormApi }) {
       {pideGramos && (
         <GramosInput id="gramos" value={form.gramos} error={errores.gramos} aviso={avisoCantidad} librasTxt={cobro?.librasTxt}
           onChange={(v) => { set({ gramos: v }); tocar('gramos') }} onBlur={() => tocar('gramos')}>
-          <Merma r={{ kilos: parseKg(form.kilos) ?? 0, gramos: parseKgAG(form.gramos), llegada: f.llegada, proceso: form.proceso }} />
+          {pasaPorTrilla({ llegada: f.llegada }) && (
+            <SobranteTrillaInput id="gramosSobranteTrilla" value={form.gramosSobranteTrilla} error={errores.gramosSobranteTrilla}
+              onChange={(v) => { set({ gramosSobranteTrilla: v }); tocar('gramosSobranteTrilla') }} onBlur={() => tocar('gramosSobranteTrilla')} />
+          )}
+          <Merma r={{ kilos: parseKg(form.kilos) ?? 0, gramos: parseKgAG(form.gramos), llegada: f.llegada, proceso: form.proceso,
+            gramosSobranteTrilla: parseG(form.gramosSobranteTrilla) || null }} />
         </GramosInput>
       )}
     </>

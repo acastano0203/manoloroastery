@@ -66,6 +66,11 @@ export interface RegistroDatos extends Empaque, DatosFactura {
   densidad: number | null
   /** Café a tostar. Se anota al tostar: vacío mientras el lote está en Recibido o Trillado. */
   gramos: number | null
+  /**
+   * Café en almendra que sobró de la trilla y no entró a tostar, en gramos. Se anota al tostar y se entrega en verde.
+   * No se cobra (no se tostó), pero cuenta para la merma: también salió de la trilla.
+   */
+  gramosSobranteTrilla: number | null
   /** FV-1 o FV-2. Ya no se pide (Siigo no lo toma de la cotización); se conserva si un lote lo tiene. */
   tipoFactura: TipoFactura | null
   moneda: Moneda

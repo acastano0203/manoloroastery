@@ -17,7 +17,7 @@ export function HoyResumen() {
         <h2 className="m-0 text-lg font-bold">Hoy · {hoy.fecha}</h2>
         <div className="text-[15px] text-cafe-suave">{hoy.count} {hoy.count === 1 ? 'lote' : 'lotes'}</div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 app-lg:grid-cols-3 app-xl:grid-cols-6">
         <Dato label="Libras tostadas" valor={hoy.libras} grande />
         <Dato label="Efectivo" valor={hoy.efectivo} />
         <Dato label="Nequi" valor={hoy.nequi} />

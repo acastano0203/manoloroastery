@@ -57,6 +57,7 @@ function secciones(r: Registro): Seccion[] {
       titulo: 'Trillado y tostado',
       datos: [
         ['Peso en almendra', r.gramos === null ? '—' : `${kgDeG(r.gramos)} kg`],
+        ['Sobrante de trilla', r.gramosSobranteTrilla ? `${miles(r.gramosSobranteTrilla)} g` : '—'],
         [`Merma (sin ${capaTrilla(r.proceso)})`, merma === null ? '—' : `${dec(merma, 1)} %`],
         ['Libras a tostar', calcularCobro({ ...r, gramosTostado: null }, r.precios).librasTxt],
       ],
