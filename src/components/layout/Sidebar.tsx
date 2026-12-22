@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { HoyTarjetaLateral } from '../../features/registros/components/HoyTarjetaLateral'
+import { InstalarButton } from './InstalarButton'
 import { NavMenu } from './NavMenu'
 import { SalirButton } from './SalirButton'
 
@@ -14,6 +15,7 @@ export function Sidebar() {
       </Link>
       <NavMenu />
       <HoyTarjetaLateral />
+      <InstalarButton />
       <SalirButton />
     </aside>
   )

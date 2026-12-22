@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { HoyTarjetaLateral } from '../../features/registros/components/HoyTarjetaLateral'
 import { Icon } from '../ui/Icon'
+import { InstalarButton } from './InstalarButton'
 import { NavMenu } from './NavMenu'
 import { SalirButton } from './SalirButton'
 
@@ -24,6 +25,7 @@ export function MobileDrawer({ onCerrar }: { onCerrar: () => void }) {
         </div>
         <NavMenu onNavegar={onCerrar} />
         <HoyTarjetaLateral />
+        <InstalarButton />
         <SalirButton />
       </aside>
       <button type="button" onClick={onCerrar} aria-label="Cerrar menú" className="flex-1 bg-[rgba(42,31,26,0.45)]" />
