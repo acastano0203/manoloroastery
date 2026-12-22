@@ -205,7 +205,7 @@ await como(TOST)
 ok((await q(`select 1 from lotes`)).length > 0, 'tostador: ve los lotes (tablero)')
 e = await falla(`insert into lotes (cliente_id, cliente, celular, proceso, kilos, precio_lb, precio_340, precio_500, precio_2500)
   values ($1, 'Ana', '3001234567', 'Natural', 4, 3000, 1500, 1800, 4000)`, [cli])
-ok(!!e, `tostador: no crea lotes (${e})`)
+ok(!e, `tostador: sí crea lotes, y con ellos clientes (${e})`)
 ok((await q(`update configuracion set precio_lb = 1 returning 1`)).length === 0, 'tostador: no cambia la configuración')
 ok((await q(`update perfiles set rol_id = (select id from roles where administrador) where id = '${TOST}' returning 1`)).length === 0,
   'tostador: no se puede dar el rol de administrador')
