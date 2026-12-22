@@ -115,6 +115,26 @@ describe('Curva manual', () => {
     }
   })
 
+  it('la gráfica se amplía, muestra los valores y sigue la curva mientras se forma', () => {
+    const lectura = (min: number, tempGrano: number) => ({ id: `m${min}`, segundo: min * 60, tempGrano, tempTambor: null, aire: 25, llama: 100 })
+    const lecturas = [lectura(0, 200), lectura(1, 95.5), lectura(2, 110.5), lectura(3, 125)]
+    const { rerender } = dibujar(tostion({ lecturas }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar gráfica' }))
+    const ventana = within(screen.getByRole('dialog', { name: 'Curva de temperatura' }))
+    expect(ventana.getByText('110,5')).toBeTruthy()
+    expect(ventana.getByRole('status').textContent).toMatch(/3:00.*125,0 °C/)
+
+    rerender(<TostionManual r={r} t={tostion({ lecturas: [...lecturas, lectura(4, 138.5)] })} numero={1} editable api={api} />)
+    expect(ventana.getByRole('status').textContent).toMatch(/4:00.*138,5 °C/)
+
+    const ancho = () => ventana.getByTestId('lienzo').style.width
+    const antes = parseInt(ancho())
+    fireEvent.click(ventana.getByRole('button', { name: 'Acercar' }))
+    expect(parseInt(ancho())).toBeGreaterThan(antes)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('pide la temperatura del grano', () => {
     dibujar(tostion())
     fireEvent.click(screen.getByRole('button', { name: 'Registrar minuto 1' }))

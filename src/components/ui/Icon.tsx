@@ -11,6 +11,7 @@ const trazos = {
   adelante: <path d="M9 18l6-6-6-6" />,
   check: <path d="M5 12l5 5L20 7" />,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+  ampliar: <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6" />,
   buscar: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   abajo: <path d="M6 9l6 6 6-6" />,
   mas: <path d="M12 5v14M5 12h14" />,
