@@ -97,17 +97,19 @@ describe('Curva manual', () => {
     await waitFor(() => expect(screen.queryByLabelText('Minuto (m:ss)')).toBeNull())
   })
 
-  it('el reloj se pone rojo en los últimos 10 s del minuto', async () => {
+  it('el tiempo que falta se pone rojo en los últimos 10 s del minuto, no el cronómetro general', async () => {
     vi.useFakeTimers()
     try {
       vi.setSystemTime(new Date('2026-10-19T10:02:49Z'))
       dibujar(tostion({ iniciadaAt: '2026-10-19T10:00:00Z' }))
-      const reloj = () => screen.getByRole('timer').className
-      expect(reloj()).not.toContain('bg-red-600')
+      const falta = () => screen.getByText(/^faltan \d/).className
+      expect(falta()).not.toContain('text-red-600')
       await act(() => vi.advanceTimersByTimeAsync(1000))
-      expect(reloj()).toContain('bg-red-600')
+      expect(falta()).toContain('text-red-600')
+      expect(screen.getByRole('alert').className).toContain('bg-red-600')
+      expect(screen.getByRole('timer').className).not.toContain('red')
       await act(() => vi.advanceTimersByTimeAsync(10_000))
-      expect(reloj()).not.toContain('bg-red-600')
+      expect(falta()).not.toContain('text-red-600')
     } finally {
       vi.useRealTimers()
     }

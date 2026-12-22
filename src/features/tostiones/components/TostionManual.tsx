@@ -98,7 +98,6 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
   }, [corriendo])
 
   const transcurrido = t.iniciadaAt ? Math.min(MINUTO_MAXIMO * 60, t.descargaSeg ?? segundosDesde(t.iniciadaAt, ahora)) : 0
-  const avisando = corriendo && enAviso(transcurrido)
   const pasado = transcurrido > MINUTOS_NORMALES * 60
   // Segundo cronómetro: arranca al pulsar el 1er crack (tiempo de desarrollo).
   const desdeCrack = t.crackSeg === null ? null : Math.max(0, transcurrido - t.crackSeg)
@@ -110,9 +109,8 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="text-sm font-semibold text-oliva-claro">{!t.iniciadaAt ? 'Cronómetro' : corriendo ? 'Tostando' : 'Tostión terminada'}</span>
-          {/* En rojo los últimos 10 s de cada minuto, junto con la alarma. */}
           <span role="timer" aria-label="Tiempo de tostión" aria-live="off"
-            className={cx('-mx-2 rounded-lg px-2 text-5xl font-bold tabular-nums', avisando && 'bg-red-600')}>{mmss(transcurrido)}</span>
+            className="text-5xl font-bold tabular-nums">{mmss(transcurrido)}</span>
           {pasado && <span className="text-sm text-oliva-claro">Pasó de {MINUTOS_NORMALES} minutos</span>}
         </div>
         {desdeCrack !== null && (
@@ -288,11 +286,11 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
       </div>
       {corriendo && marca < MINUTO_MAXIMO && (
         <p className="m-0 -mt-2 text-[15px] text-cafe">
-          Se registra solo cuando el cronómetro marque <strong className="tabular-nums">{minuto}:00</strong> (faltan {mmss(minuto * 60 - transcurrido)}).
+          Se registra solo cuando el cronómetro marque <strong className="tabular-nums">{minuto}:00</strong> (<span className={cx('tabular-nums', avisando && 'font-bold text-red-600')}>faltan {mmss(restante)}</span>).
         </p>
       )}
       {avisando && (
-        <p role="alert" className="m-0 -mt-2 rounded-lg bg-amber-100 px-3 py-2 text-lg font-bold text-cafe">
+        <p role="alert" className="m-0 -mt-2 rounded-lg bg-red-600 px-3 py-2 text-lg font-bold text-white">
           {sinTemperatura
             ? `¡Faltan ${restante} s! Escribe la temperatura del minuto ${minuto}.`
             : `Faltan ${restante} s: se registra a las ${minuto}:00.`}
