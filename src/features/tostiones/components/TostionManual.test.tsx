@@ -12,7 +12,7 @@ vi.mock('../../../lib/alarma', () => ({ prepararAlarma: vi.fn(), sonarAlarma: vi
 
 vi.mock('../services/tostionesService', () => ({
   actualizarTostion: vi.fn(async () => {}), guardarLectura: vi.fn(async () => {}),
-  borrarLectura: vi.fn(async () => {}), eliminarTostion: vi.fn(async () => {}),
+  corregirLectura: vi.fn(async () => {}), borrarLectura: vi.fn(async () => {}), eliminarTostion: vi.fn(async () => {}),
 }))
 
 const r = { id: 'l', codigo: 'L-0007', cliente: 'Ana', proceso: 'Pergamino', fecha: '2026-10-19', gramos: 12000 } as Registro
@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('Curva manual', () => {
   it('registra el minuto con la temperatura del grano; aire y llama siguen como arrancaron', async () => {
-    dibujar(tostion())
+    dibujar(tostion({ tempCarga: null }))
     expect(screen.queryByLabelText('Temp. tambor')).toBeNull()
     fireEvent.change(screen.getByLabelText('Temp. grano'), { target: { value: '120,5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Registrar minuto 0' }))
@@ -51,9 +51,71 @@ describe('Curva manual', () => {
       { segundo: 60, tempGrano: 105, tempTambor: null, aire: 75, llama: 30 }))
   })
 
+  it('el minuto 0 sale de la temperatura de carga: se empieza en el 1 y no se borra', () => {
+    dibujar(tostion({ iniciadaAt: '2026-10-19T10:00:00Z', descargaSeg: 600 }))
+    expect(screen.getByRole('button', { name: 'Registrar minuto 1' })).toBeTruthy()
+    expect(screen.getByRole('row', { name: /0:00 ?Carga 200,0 25 100/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Borrar lectura/ })).toBeNull()
+  })
+
+  it('registra el punto de quiebre con minuto y temperatura, y al corregirlo reemplaza el anterior', async () => {
+    const lectura = (id: string, segundo: number, tempGrano: number) => ({ id, segundo, tempGrano, tempTambor: null, aire: 25, llama: 100 })
+    dibujar(tostion({ lecturas: [lectura('a', 60, 110), lectura('q', 80, 96), lectura('b', 120, 100)] }))
+    expect(screen.getAllByText('1:20 · 96,0 °C').length).toBeGreaterThan(0)
+    const poner = (min: string, temp: string) => {
+      fireEvent.change(screen.getByLabelText('Minuto del quiebre'), { target: { value: min } })
+      fireEvent.change(screen.getByLabelText('Temp. de quiebre'), { target: { value: temp } })
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar quiebre' }))
+    }
+    poner('1:15', '105')
+    expect(screen.getByText(/en 2:00 hay 100,0 °C/)).toBeTruthy()
+    expect(servicio.guardarLectura).not.toHaveBeenCalled()
+    poner('1:15', '94,5')
+    await waitFor(() => expect(servicio.borrarLectura).toHaveBeenCalledWith('q'))
+    expect(servicio.guardarLectura).toHaveBeenCalledWith('t', { segundo: 75, tempGrano: 94.5, tempTambor: null, aire: null, llama: null })
+  })
+
+  it('corrige el minuto y la temperatura de una lectura, sin pisar otra', async () => {
+    const lectura = (id: string, segundo: number, tempGrano: number) => ({ id, segundo, tempGrano, tempTambor: null, aire: 50, llama: 100 })
+    dibujar(tostion({ lecturas: [lectura('a', 180, 76), lectura('b', 300, 84)] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar lectura del minuto 5:00' }))
+    const minuto = screen.getByLabelText('Minuto (m:ss)') as HTMLInputElement
+    const grano = screen.getByLabelText('Grano °C') as HTMLInputElement
+    expect([minuto.value, grano.value]).toEqual(['5:00', '84,0'])
+    const guardar = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.change(minuto, { target: { value: '3:00' } })
+    guardar()
+    expect(screen.getByText('Ya hay una lectura en 3:00.')).toBeTruthy()
+    fireEvent.change(minuto, { target: { value: '0' } })
+    guardar()
+    expect(screen.getByText(/El minuto 0 es la carga/)).toBeTruthy()
+    expect(servicio.corregirLectura).not.toHaveBeenCalled()
+    fireEvent.change(minuto, { target: { value: '4:00' } })
+    fireEvent.change(grano, { target: { value: '80,5' } })
+    guardar()
+    await waitFor(() => expect(servicio.corregirLectura).toHaveBeenCalledWith('b', { segundo: 240, tempGrano: 80.5 }))
+    await waitFor(() => expect(screen.queryByLabelText('Minuto (m:ss)')).toBeNull())
+  })
+
+  it('el reloj se pone rojo en los últimos 10 s del minuto', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-10-19T10:02:49Z'))
+      dibujar(tostion({ iniciadaAt: '2026-10-19T10:00:00Z' }))
+      const reloj = () => screen.getByRole('timer').className
+      expect(reloj()).not.toContain('bg-red-600')
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(reloj()).toContain('bg-red-600')
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(reloj()).not.toContain('bg-red-600')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('pide la temperatura del grano', () => {
     dibujar(tostion())
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar minuto 0' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar minuto 1' }))
     expect(screen.getByText('Escribe la temperatura del grano.')).toBeTruthy()
     expect(servicio.guardarLectura).not.toHaveBeenCalled()
   })

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import { FieldError } from '../../../components/ui/FieldError'
 import { Icon } from '../../../components/ui/Icon'
@@ -8,9 +8,11 @@ import { dec, kg, parseG, parseKg, parseKgAG } from '../../../lib/format'
 import type { Registro } from '../../registros/types'
 import type { TostionesApi } from '../hooks/useTostiones'
 import { construirReporteTostion } from '../services/reportePdf'
-import { actualizarTostion, borrarLectura, guardarLectura } from '../services/tostionesService'
+import { actualizarTostion, borrarLectura, corregirLectura, guardarLectura } from '../services/tostionesService'
 import { AIRES, LLAMAS, MINUTO_MAXIMO, MINUTOS_NORMALES, type Lectura, type Tostion } from '../types'
-import { fasesTostion, lecturasCompletas, leerMmss, minutoFinal, mmss, segundosDesde, type Fase } from '../utils'
+import {
+  enAviso, esQuiebreAnotado, fasesTostion, lecturasCompletas, leerMmss, minutoFinal, mmss, puntoQuiebre, segundosDesde, type Fase,
+} from '../utils'
 import { CurvaGrafica } from './CurvaGrafica'
 
 interface Props {
@@ -40,10 +42,11 @@ export function TostionManual({ r, t, numero, editable, api }: Props) {
       {editable && <Arranque t={t} api={api} />}
       {editable && <Cronometro t={t} api={api} />}
       {editable && <Captura t={t} completas={completas} api={api} />}
+      {editable && <Quiebre t={t} completas={completas} api={api} />}
 
-      <Resumen t={t} />
+      <Resumen t={t} completas={completas} />
       {completas.length > 0 && <CurvaGrafica t={t} lecturas={completas} minutos={minutoFinal(t, MINUTOS_NORMALES)} />}
-      <TablaLecturas lecturas={completas} editable={editable} api={api} />
+      <TablaLecturas t={t} lecturas={completas} editable={editable} api={api} />
 
       {editable ? <Notas t={t} api={api} /> : t.notas && <p className="m-0 text-[15px] text-cafe"><strong>Notas:</strong> {t.notas}</p>}
 
@@ -95,6 +98,7 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
   }, [corriendo])
 
   const transcurrido = t.iniciadaAt ? Math.min(MINUTO_MAXIMO * 60, t.descargaSeg ?? segundosDesde(t.iniciadaAt, ahora)) : 0
+  const avisando = corriendo && enAviso(transcurrido)
   const pasado = transcurrido > MINUTOS_NORMALES * 60
   // Segundo cronómetro: arranca al pulsar el 1er crack (tiempo de desarrollo).
   const desdeCrack = t.crackSeg === null ? null : Math.max(0, transcurrido - t.crackSeg)
@@ -106,7 +110,9 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="text-sm font-semibold text-oliva-claro">{!t.iniciadaAt ? 'Cronómetro' : corriendo ? 'Tostando' : 'Tostión terminada'}</span>
-          <span className="text-5xl font-bold tabular-nums" aria-live="off">{mmss(transcurrido)}</span>
+          {/* En rojo los últimos 10 s de cada minuto, junto con la alarma. */}
+          <span role="timer" aria-label="Tiempo de tostión" aria-live="off"
+            className={cx('-mx-2 rounded-lg px-2 text-5xl font-bold tabular-nums', avisando && 'bg-red-600')}>{mmss(transcurrido)}</span>
           {pasado && <span className="text-sm text-oliva-claro">Pasó de {MINUTOS_NORMALES} minutos</span>}
         </div>
         {desdeCrack !== null && (
@@ -165,9 +171,6 @@ function Momento({ label, seg, onGuardar }: { label: string; seg: number | null;
   )
 }
 
-/** Segundos antes de cada minuto en que suena la alarma. */
-const SEGUNDOS_AVISO = 10
-
 /**
  * Lectura de cada minuto. Con el cronómetro andando se registra sola cuando marca el minuto, con la temperatura
  * escrita y el aire y la llama elegidos. Sin cronómetro se elige el minuto y se registra a mano.
@@ -186,8 +189,10 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   // Último minuto que marcó el cronómetro; se va llenando el siguiente.
   const marca = Math.min(MINUTO_MAXIMO, Math.floor(transcurrido / 60))
   const ultimo = completas.length ? completas[completas.length - 1].segundo / 60 : -1
+  // El minuto 0 es la carga: solo se anota a mano si no se escribió la temperatura de carga.
+  const primero = t.tempCarga === null ? 0 : 1
   const [elegido, setElegido] = useState<number | null>(null)
-  const minuto = corriendo ? Math.min(MINUTO_MAXIMO, marca + 1) : elegido ?? Math.min(MINUTO_MAXIMO, Math.floor(ultimo) + 1)
+  const minuto = corriendo ? Math.min(MINUTO_MAXIMO, marca + 1) : Math.max(primero, elegido ?? Math.min(MINUTO_MAXIMO, Math.floor(ultimo) + 1))
 
   const [grano, setGrano] = useState('')
   const [aire, setAire] = useState<number | null>(null)
@@ -198,7 +203,7 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   // Alarma en los últimos 10 s de cada minuto: suena cada segundo mientras la temperatura siga vacía.
   const [conSonido, setConSonido] = useState(() => localStorage.getItem('tostion-alarma') !== 'no')
   const restante = minuto * 60 - transcurrido
-  const avisando = corriendo && marca < MINUTO_MAXIMO && restante > 0 && restante <= SEGUNDOS_AVISO
+  const avisando = corriendo && enAviso(transcurrido)
   const sinTemperatura = !grano.trim()
   useEffect(() => {
     if (avisando && sinTemperatura && conSonido) sonarAlarma()
@@ -273,7 +278,7 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
         )}
         {!corriendo && (
           <div className="flex items-center gap-1" role="group" aria-label="Minuto">
-            <button type="button" aria-label="Minuto anterior" onClick={() => setElegido(Math.max(0, minuto - 1))}
+            <button type="button" aria-label="Minuto anterior" onClick={() => setElegido(Math.max(primero, minuto - 1))}
               className="flex h-12 w-12 items-center justify-center rounded-xl border border-arena-oscura bg-white"><Icon name="menos" size={22} /></button>
             <span className="w-12 text-center text-2xl font-bold tabular-nums">{minuto}</span>
             <button type="button" aria-label="Minuto siguiente" onClick={() => setElegido(Math.min(MINUTO_MAXIMO, minuto + 1))}
@@ -308,12 +313,74 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   )
 }
 
-function Resumen({ t }: { t: Tostion }) {
+/** Punto de quiebre: minuto y temperatura más baja de la curva. Se guarda como una lectura más, en su segundo exacto. */
+function Quiebre({ t, completas, api }: { t: Tostion; completas: Lectura[]; api: TostionesApi }) {
+  const id = useId()
+  const [tiempo, setTiempo] = useState('')
+  const [temp, setTemp] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const corriendo = Boolean(t.iniciadaAt) && t.descargaSeg === null
+  const actual = puntoQuiebre(completas)
+
+  function marcarAhora() {
+    setTiempo(mmss(Math.min(MINUTO_MAXIMO * 60, segundosDesde(t.iniciadaAt!))))
+    setError(null)
+    document.getElementById(`${id}-temp`)?.focus()
+  }
+
+  async function registrar(e: FormEvent) {
+    e.preventDefault()
+    const segundo = leerMmss(tiempo)
+    const g = parseKg(temp)
+    if (segundo === null || isNaN(segundo) || segundo <= 0 || segundo > MINUTO_MAXIMO * 60) return setError('Escribe el minuto del quiebre. Ej: 1:15')
+    if (g === null || isNaN(g) || g < -50 || g > 400) return setError('Escribe la temperatura del quiebre. Ej: 92,5')
+    if (t.tempCarga !== null && g >= t.tempCarga) return setError(`Debe ser menor que la temperatura de carga (${kg(t.tempCarga)} °C).`)
+    // Al corregirlo se reemplaza solo el que ya estaba anotado; las demás lecturas no se tocan.
+    const anterior = actual && esQuiebreAnotado(actual) && actual.segundo !== segundo ? actual : null
+    const menor = t.lecturas.find((l) => l.segundo > 0 && l.segundo !== segundo && l.id !== anterior?.id && l.tempGrano !== null && l.tempGrano < g)
+    if (menor) return setError(`El quiebre es la temperatura más baja, y en ${mmss(menor.segundo)} hay ${dec(menor.tempGrano!, 1)} °C.`)
+    const misma = t.lecturas.find((l) => l.segundo === segundo)
+    setError(null)
+    setGuardando(true)
+    await api.ejecutar(async () => {
+      await guardarLectura(t.id, { segundo, tempGrano: g, tempTambor: misma?.tempTambor ?? null, aire: misma?.aire ?? null, llama: misma?.llama ?? null })
+      if (anterior) await borrarLectura(anterior.id)
+      setTiempo(''); setTemp('')
+    })
+    setGuardando(false)
+  }
+
+  return (
+    <form onSubmit={(e) => void registrar(e)} aria-labelledby={`${id}-titulo`} className="flex flex-col gap-3 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 id={`${id}-titulo`} className="m-0 text-lg font-bold text-oliva-oscuro">Punto de quiebre</h4>
+        {actual && <span className="font-bold tabular-nums">{mmss(actual.segundo)} · {dec(actual.tempGrano, 1)} °C</span>}
+      </div>
+      <p className="m-0 -mt-1 text-[15px] text-cafe-suave">
+        La temperatura más baja, justo antes de que empiece a subir. Si no lo anotas, se toma la lectura más baja.
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo id={`${id}-tiempo`} label="Minuto del quiebre" sufijo="m:ss" value={tiempo} onChange={(v) => { setTiempo(v); setError(null) }} inputMode="text" ejemplo="1:15" />
+        <Campo id={`${id}-temp`} label="Temp. de quiebre" sufijo="°C" value={temp} onChange={(v) => { setTemp(v); setError(null) }} inputMode="decimal" />
+      </div>
+      {error && <FieldError>{error}</FieldError>}
+      <div className="flex flex-wrap gap-2">
+        {corriendo && <Button type="button" variant="outline" size="lg" onClick={marcarAhora} className="flex-1">Marcar ahora</Button>}
+        <Button type="submit" variant="secondary" size="lg" disabled={guardando} className="flex-1">{guardando ? 'Guardando…' : 'Registrar quiebre'}</Button>
+      </div>
+    </form>
+  )
+}
+
+function Resumen({ t, completas }: { t: Tostion; completas: Lectura[] }) {
+  const quiebre = puntoQuiebre(completas)
   const fases = fasesTostion(t)
   const marca = (s: number | null) => (s === null ? '—' : mmss(s))
   const datos: Array<[string, string]> = [
     ['Café verde', `${dec(t.gramosVerde / 1000, 2)} kg`],
     ['Carga', t.tempCarga === null ? '—' : `${kg(t.tempCarga)} °C`],
+    ['Punto de quiebre', quiebre ? `${mmss(quiebre.segundo)} · ${dec(quiebre.tempGrano, 1)} °C` : '—'],
     ['Fin de secado', marca(t.secadoSeg)],
     ['1er crack', marca(t.crackSeg)],
     ['Fin de curva', marca(t.descargaSeg)],
@@ -325,7 +392,7 @@ function Resumen({ t }: { t: Tostion }) {
   ]
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-marfil-oscuro p-3.5">
-      <dl className="m-0 grid grid-cols-3 gap-3 sm:grid-cols-5">
+      <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {datos.map(([k, v]) => (
           <div key={k}>
             <dt className="text-[13px] text-cafe-suave">{k}</dt>
@@ -348,7 +415,8 @@ function Resumen({ t }: { t: Tostion }) {
   )
 }
 
-function TablaLecturas({ lecturas, editable, api }: { lecturas: Lectura[]; editable: boolean; api: TostionesApi }) {
+function TablaLecturas({ t, lecturas, editable, api }: { t: Tostion; lecturas: Lectura[]; editable: boolean; api: TostionesApi }) {
+  const quiebre = puntoQuiebre(lecturas)
   if (!lecturas.length) return <p className="m-0 text-[15px] text-cafe-suave">Todavía no hay lecturas.</p>
   return (
     <div className="overflow-x-auto rounded-xl border border-crema">
@@ -360,30 +428,113 @@ function TablaLecturas({ lecturas, editable, api }: { lecturas: Lectura[]; edita
             <th className="px-3 py-2 font-semibold">Grano °C</th>
             <th className="px-3 py-2 font-semibold">Aire %</th>
             <th className="px-3 py-2 font-semibold">Llama %</th>
-            {editable && <th className="px-3 py-2"><span className="sr-only">Borrar</span></th>}
+            {editable && <th className="px-3 py-2"><span className="sr-only">Editar o borrar</span></th>}
           </tr>
         </thead>
         <tbody>
           {lecturas.map((l) => (
-            <tr key={l.id} className="border-t border-crema">
-              <td className="px-3 py-2 font-semibold">{mmss(l.segundo)}</td>
-              <td className="px-3 py-2">{l.tempGrano === null ? '—' : dec(l.tempGrano, 1)}</td>
-              <td className="px-3 py-2">{l.aire ?? '—'}</td>
-              <td className="px-3 py-2">{l.llama ?? '—'}</td>
-              {editable && (
-                <td className="px-1 py-1 text-right">
-                  <button type="button" aria-label={`Borrar lectura del minuto ${mmss(l.segundo)}`}
-                    onClick={() => void api.ejecutar(() => borrarLectura(l.id))}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-cafe-suave hover:bg-red-50 hover:text-peligro">
-                    <Icon name="eliminar" size={18} />
-                  </button>
-                </td>
-              )}
-            </tr>
+            <FilaLectura key={l.id} t={t} l={l} esQuiebre={l.id === quiebre?.id} editable={editable} api={api} />
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+interface FilaProps { t: Tostion; l: Lectura; esQuiebre: boolean; editable: boolean; api: TostionesApi }
+
+/** Una lectura de la tabla. Con el lápiz se corrigen el minuto y la temperatura; aire y llama quedan como estaban. */
+function FilaLectura({ t, l, esQuiebre, editable, api }: FilaProps) {
+  const id = useId()
+  const [editando, setEditando] = useState(false)
+  const [tiempo, setTiempo] = useState('')
+  const [temp, setTemp] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const botonFila = 'inline-flex h-11 w-11 items-center justify-center rounded-lg text-cafe-suave'
+
+  function editar() {
+    setTiempo(mmss(l.segundo))
+    setTemp(l.tempGrano === null ? '' : dec(l.tempGrano, 1))
+    setError(null)
+    setEditando(true)
+  }
+
+  async function guardar() {
+    if (guardando) return
+    const segundo = leerMmss(tiempo)
+    const g = parseKg(temp)
+    if (segundo === null || isNaN(segundo) || segundo > MINUTO_MAXIMO * 60) return setError(`Minuto no válido. Ej: 3:00 (máximo ${MINUTO_MAXIMO}:00)`)
+    if (segundo === 0 && t.tempCarga !== null) return setError('El minuto 0 es la carga: se corrige en «Temperatura de carga».')
+    if (t.lecturas.some((x) => x.id !== l.id && x.segundo === segundo)) return setError(`Ya hay una lectura en ${mmss(segundo)}.`)
+    if (g === null ? l.tempGrano !== null : isNaN(g) || g < -50 || g > 400) return setError('Temperatura no válida. Ej: 185,5')
+    if (segundo === l.segundo && g === l.tempGrano) return setEditando(false)
+    setError(null)
+    setGuardando(true)
+    // Si falla, la fila sigue abierta con lo escrito.
+    await api.ejecutar(async () => { await corregirLectura(l.id, { segundo, tempGrano: g }); setEditando(false) })
+    setGuardando(false)
+  }
+
+  if (editando) {
+    const campo = {
+      className: 'h-11 w-24 rounded-lg border border-arena-oscura bg-white px-2 text-base font-bold focus:border-oliva',
+      'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined,
+      onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') { e.preventDefault(); void guardar() }
+        if (e.key === 'Escape') setEditando(false)
+      },
+    }
+    return (
+      <tr className="border-t border-crema bg-panel">
+        <td colSpan={5} className="px-3 py-2">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm font-semibold">Minuto (m:ss)
+              <input {...campo} autoFocus value={tiempo} onChange={(e) => { setTiempo(e.target.value); setError(null) }} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-semibold">Grano °C
+              <input {...campo} inputMode="decimal" value={temp} onChange={(e) => { setTemp(e.target.value); setError(null) }} />
+            </label>
+            <div className="ml-auto flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setEditando(false)}>Cancelar</Button>
+              <Button size="sm" disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
+            </div>
+          </div>
+          {error && <div className="mt-2"><FieldError id={`${id}-error`}>{error}</FieldError></div>}
+        </td>
+      </tr>
+    )
+  }
+
+  return (
+    <tr className="border-t border-crema">
+      <td className="px-3 py-2 font-semibold">
+        {mmss(l.segundo)}
+        {l.segundo === 0 && <span className="ml-2 text-[13px] font-normal text-cafe-suave">Carga</span>}
+        {esQuiebre && <span className="ml-2 text-[13px] font-normal text-cafe-suave">Quiebre</span>}
+      </td>
+      <td className="px-3 py-2">{l.tempGrano === null ? '—' : dec(l.tempGrano, 1)}</td>
+      <td className="px-3 py-2">{l.aire ?? '—'}</td>
+      <td className="px-3 py-2">{l.llama ?? '—'}</td>
+      {editable && (
+        <td className="whitespace-nowrap px-1 py-1 text-right">
+          {/* El minuto 0 sale de la temperatura de carga: se corrige allá. */}
+          {(l.segundo > 0 || t.tempCarga === null) && (
+            <>
+              <button type="button" aria-label={`Editar lectura del minuto ${mmss(l.segundo)}`} onClick={editar}
+                className={cx(botonFila, 'hover:bg-marfil-oscuro hover:text-oliva-oscuro')}>
+                <Icon name="editar" size={18} />
+              </button>
+              <button type="button" aria-label={`Borrar lectura del minuto ${mmss(l.segundo)}`}
+                onClick={() => void api.ejecutar(() => borrarLectura(l.id))}
+                className={cx(botonFila, 'hover:bg-red-50 hover:text-peligro')}>
+                <Icon name="eliminar" size={18} />
+              </button>
+            </>
+          )}
+        </td>
+      )}
+    </tr>
   )
 }
 
@@ -429,18 +580,19 @@ interface CampoProps {
   value: string
   onChange: (v: string) => void
   onBlur?: () => void
-  inputMode?: 'numeric' | 'decimal'
+  inputMode?: 'numeric' | 'decimal' | 'text'
+  ejemplo?: string
   grande?: boolean
   /** Etiqueta solo para lectores de pantalla. */
   oculto?: boolean
 }
 
-function Campo({ id, label, sufijo, value, onChange, onBlur, inputMode = 'numeric', grande, oculto }: CampoProps) {
+function Campo({ id, label, sufijo, value, onChange, onBlur, inputMode = 'numeric', ejemplo = '0', grande, oculto }: CampoProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={oculto ? 'sr-only' : 'text-[15px] font-semibold'}>{label}</label>
       <div className="relative">
-        <input id={id} inputMode={inputMode} value={value} placeholder={oculto ? 'Otra' : '0'}
+        <input id={id} inputMode={inputMode} value={value} placeholder={oculto ? 'Otra' : ejemplo}
           onChange={(e) => onChange(e.target.value)} onBlur={onBlur}
           className={cx('w-full rounded-[10px] border border-arena-oscura bg-white pl-4 pr-12 font-bold tabular-nums focus:border-oliva',
             grande ? 'h-16 text-[28px]' : 'h-12 text-lg')} />

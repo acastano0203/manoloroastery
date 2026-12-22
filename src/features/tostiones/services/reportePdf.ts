@@ -5,7 +5,7 @@ import { membrete } from '../../../lib/membrete'
 import type { Registro } from '../../registros/types'
 import { COLORES } from '../colores'
 import type { Tostion } from '../types'
-import { fasesTostion, lecturasCompletas, minutoFinal, mmss, type Fase } from '../utils'
+import { fasesTostion, lecturasCompletas, minutoFinal, mmss, puntoQuiebre, type Fase } from '../utils'
 
 const W = 595, H = 842, L = 40, R = 555
 const oscuro = rgb('#2A1F1A'), gris = rgb('#675B4E'), granate = rgb('#7A1919'), linea = rgb('#E5DAC2')
@@ -33,6 +33,7 @@ export function construirReporteTostion(d: Datos): Uint8Array<ArrayBuffer> {
 /** Contenido de la página de un bache (también va al final del reporte del lote). */
 export function paginaTostion({ r, t, numero }: Datos): string {
   const lecturas = lecturasCompletas(t)
+  const quiebre = puntoQuiebre(lecturas)
   const fases = fasesTostion(t)
   const fase = (f: Fase) => (f.pct === null ? '—' : `${dec(f.pct, 1)} % (${mmss(f.seg!)})`)
   const minMax = minutoFinal(t)
@@ -49,7 +50,8 @@ export function paginaTostion({ r, t, numero }: Datos): string {
   const datos: Array<[string, string]> = [
     ['Cliente', r.cliente], ['Proceso', r.proceso], ['Café verde', `${dec(t.gramosVerde / 1000, 2)} kg`],
     ['Temp. de carga', t.tempCarga === null ? '—' : `${dec(t.tempCarga, 1)} °C`],
-    ['Aire inicial', t.aireInicial === null ? '—' : `${t.aireInicial} %`], ['Llama inicial', t.llamaInicial === null ? '—' : `${t.llamaInicial} %`],
+    ['Aire / llama inicial', `${t.aireInicial === null ? '—' : `${t.aireInicial} %`} / ${t.llamaInicial === null ? '—' : `${t.llamaInicial} %`}`],
+    ['Punto de quiebre', quiebre ? `${mmss(quiebre.segundo)} · ${dec(quiebre.tempGrano, 1)} °C` : '—'],
     ['Fin de secado', t.secadoSeg === null ? '—' : mmss(t.secadoSeg)], ['Primer crack', t.crackSeg === null ? '—' : mmss(t.crackSeg)],
     ['Fin de curva', t.descargaSeg === null ? '—' : mmss(t.descargaSeg)],
     ['Secado', fase(fases.secado)], ['Maillard', fase(fases.maillard)], ['Desarrollo (DTR)', fase(fases.desarrollo)],
@@ -97,6 +99,10 @@ export function paginaTostion({ r, t, numero }: Datos): string {
     .map((l): [number, number] => [X(l.segundo), Y(l.tempGrano!)])
   o += polilinea(curva, COLORES.grano.pdf)
   for (const p of curva) o += punto(p, COLORES.grano.pdf)
+  // Punto de quiebre: la etiqueta va debajo, donde no pasa la curva.
+  if (quiebre) {
+    o += T(X(quiebre.segundo) - 3, Y(quiebre.tempGrano) - 12, `Quiebre ${mmss(quiebre.segundo)} · ${dec(quiebre.tempGrano, 1)}°`, 7.5, true)
+  }
 
   // Aire y llama (0–100 %), en escalones: el valor sigue hasta el siguiente cambio
   const ay0 = 318, ay1 = 372

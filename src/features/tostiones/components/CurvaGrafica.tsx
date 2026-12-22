@@ -2,7 +2,7 @@ import { useId, useState, type PointerEvent } from 'react'
 import { dec } from '../../../lib/format'
 import { COLORES } from '../colores'
 import type { Lectura, Tostion } from '../types'
-import { mmss } from '../utils'
+import { mmss, puntoQuiebre } from '../utils'
 
 interface Props {
   t: Pick<Tostion, 'secadoSeg' | 'crackSeg' | 'descargaSeg'>
@@ -44,6 +44,7 @@ export function CurvaGrafica({ t, lecturas, minutos }: Props) {
   const camino = (pts: ReadonlyArray<readonly [number, number]>) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
 
   const grano = lecturas.filter((l) => l.tempGrano !== null).map((l) => [X(l.segundo), Y(l.tempGrano!)] as const)
+  const quiebre = puntoQuiebre(lecturas)
   const ultimo = [...lecturas].reverse().find((l) => l.tempGrano !== null)
 
   function mover(e: PointerEvent<SVGRectElement>) {
@@ -93,8 +94,17 @@ export function CurvaGrafica({ t, lecturas, minutos }: Props) {
           {grano.map(([x, y]) => (
             <circle key={x} cx={x} cy={y} r={3.5} fill={COLORES.grano.hex} stroke="#fff" strokeWidth={1.5} />
           ))}
+          {/* Punto de quiebre: la temperatura más baja. La etiqueta va debajo, donde no pasa la curva. */}
+          {quiebre && (
+            <g>
+              <circle cx={X(quiebre.segundo)} cy={Y(quiebre.tempGrano)} r={6} fill="#fff" stroke={COLORES.grano.hex} strokeWidth={2.5} />
+              <text x={X(quiebre.segundo) - 6} y={Y(quiebre.tempGrano) + 21} fontSize={11} fontWeight={700} fill="var(--color-cafe)">
+                Quiebre {mmss(quiebre.segundo)} · {dec(quiebre.tempGrano, 1)}°
+              </text>
+            </g>
+          )}
           {/* Etiqueta directa al final de la línea */}
-          {ultimo && (
+          {ultimo && ultimo.id !== quiebre?.id && (
             <text x={X(ultimo.segundo) + 7} y={Y(ultimo.tempGrano!) + 4} fontSize={11} fontWeight={700} fill="var(--color-tinta)">
               Grano {dec(ultimo.tempGrano!, 0)}°
             </text>

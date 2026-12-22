@@ -81,6 +81,15 @@ export async function guardarLectura(tostionId: string, l: Omit<Lectura, 'id'>):
   if (error) throw error
 }
 
+/** Corrige el minuto y la temperatura de una lectura ya registrada. */
+export async function corregirLectura(id: string, l: Pick<Lectura, 'segundo' | 'tempGrano'>): Promise<void> {
+  const { data, error } = await supabase.from('tostion_lecturas')
+    .update({ segundo: l.segundo, temp_grano: l.tempGrano }).eq('id', id).select('id')
+  if (error) throw error
+  // Sin permiso, la base no da error: simplemente no cambia nada.
+  if (!data?.length) throw new Error('No se pudo corregir la lectura. Revisa que tengas permiso de curvas.')
+}
+
 export async function borrarLectura(id: string): Promise<void> {
   const { error } = await supabase.from('tostion_lecturas').delete().eq('id', id)
   if (error) throw error
