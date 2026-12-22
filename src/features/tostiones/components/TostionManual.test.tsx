@@ -78,7 +78,7 @@ describe('Curva manual', () => {
     }
   })
 
-  it('suena la alarma 10 s antes de cada minuto, una sola vez, y se puede apagar', async () => {
+  it('en los últimos 10 s suena cada segundo mientras la temperatura esté vacía, y se puede apagar', async () => {
     vi.useFakeTimers()
     try {
       vi.mocked(alarma.sonarAlarma).mockClear()
@@ -88,12 +88,18 @@ describe('Curva manual', () => {
       await act(() => vi.advanceTimersByTimeAsync(2000))
       expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('alert').textContent).toMatch(/Faltan 10 s.*minuto 3/)
-      await act(() => vi.advanceTimersByTimeAsync(5000))
-      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
+      const segundos = async (n: number) => { for (let i = 0; i < n; i++) await act(() => vi.advanceTimersByTimeAsync(1000)) }
+      await segundos(3)
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(4)
+      // Al escribir la temperatura deja de sonar.
+      fireEvent.change(screen.getByLabelText('Temp. grano'), { target: { value: '150' } })
+      await segundos(3)
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(4)
+      expect(screen.getByRole('alert').textContent).toMatch(/se registra a las 3:00/)
       // Apagada, el minuto siguiente avisa en pantalla pero no suena.
       fireEvent.click(screen.getByRole('button', { name: 'Alarma: sí' }))
       await act(() => vi.advanceTimersByTimeAsync(60_000))
-      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(4)
       expect(screen.getByRole('alert').textContent).toMatch(/minuto 4/)
     } finally {
       localStorage.removeItem('tostion-alarma')

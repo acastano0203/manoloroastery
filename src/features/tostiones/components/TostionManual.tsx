@@ -195,16 +195,14 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
-  // Alarma 10 s antes de cada minuto, para alcanzar a escribir la temperatura. Suena una vez por minuto.
+  // Alarma en los últimos 10 s de cada minuto: suena cada segundo mientras la temperatura siga vacía.
   const [conSonido, setConSonido] = useState(() => localStorage.getItem('tostion-alarma') !== 'no')
   const restante = minuto * 60 - transcurrido
   const avisando = corriendo && marca < MINUTO_MAXIMO && restante > 0 && restante <= SEGUNDOS_AVISO
-  const avisoDe = useRef(-1)
+  const sinTemperatura = !grano.trim()
   useEffect(() => {
-    if (!avisando || avisoDe.current === minuto) return
-    avisoDe.current = minuto
-    if (conSonido) sonarAlarma()
-  }, [avisando, minuto, conSonido])
+    if (avisando && sinTemperatura && conSonido) sonarAlarma()
+  }, [avisando, sinTemperatura, conSonido, restante])
   // Si se recargó la página a mitad de la tostión, el sonido se habilita con el primer toque.
   useEffect(() => {
     if (!corriendo) return
@@ -290,7 +288,9 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
       )}
       {avisando && (
         <p role="alert" className="m-0 -mt-2 rounded-lg bg-amber-100 px-3 py-2 text-lg font-bold text-cafe">
-          ¡Faltan {restante} s! Escribe la temperatura del minuto {minuto}.
+          {sinTemperatura
+            ? `¡Faltan ${restante} s! Escribe la temperatura del minuto ${minuto}.`
+            : `Faltan ${restante} s: se registra a las ${minuto}:00.`}
         </p>
       )}
       {yaHay && <p className="m-0 -mt-2 text-sm text-cafe-suave">Este minuto ya tiene lectura: al registrar se reemplaza.</p>}
