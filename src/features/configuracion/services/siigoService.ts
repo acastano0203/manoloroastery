@@ -2,9 +2,9 @@
 // secretos, nunca en el navegador. La función revisa los permisos con la sesión de quien llama.
 
 import { supabase } from '../../../lib/supabase'
-import type { ClienteDeSiigo, EstadoVenta, ProductoBolsa } from '../../../../supabase/functions/_shared/siigoVenta'
+import type { ClienteDeSiigo, ClienteNuevo, EstadoVenta, ProductoBolsa } from '../../../../supabase/functions/_shared/siigoVenta'
 
-export type { ClienteDeSiigo, ProductoBolsa }
+export type { ClienteDeSiigo, ClienteNuevo, ProductoBolsa }
 
 async function llamar<T>(cuerpo: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('siigo', { body: cuerpo })
@@ -37,6 +37,11 @@ export async function listarBolsasSiigo(): Promise<ProductoBolsa[]> {
 export async function listarClientesSiigo(): Promise<ClienteDeSiigo[]> {
   const r = await llamar<{ clientes: ClienteDeSiigo[] }>({ accion: 'clientes' })
   return r.clientes ?? []
+}
+
+/** Crea el cliente en Siigo. Si su documento ya estaba allá, devuelve ese (yaExistia) sin crear otro. */
+export async function crearClienteSiigo(cliente: ClienteNuevo): Promise<{ cliente: ClienteDeSiigo; yaExistia: boolean }> {
+  return llamar({ accion: 'crear-cliente', cliente })
 }
 
 /** Factura de venta de Siigo de un lote (id y nombre, p. ej. FV-1-3151) y cómo quedó tras anulaciones y notas crédito. */

@@ -390,8 +390,8 @@ export interface ClienteSiigo {
   vat_responsible: boolean
   fiscal_responsibilities: Array<{ code: string }>
   address: { address: string; city: { country_code: string; state_code: string; city_code: string } }
-  phones: Array<{ number: string }>
-  contacts: Array<{ first_name: string; last_name: string; email: string }>
+  phones: Array<{ indicative?: string; number: string }>
+  contacts: Array<{ first_name: string; last_name: string; email: string; phone?: { indicative?: string; number: string } }>
   comments: string
 }
 
@@ -436,6 +436,125 @@ export function armarCliente(l: Pick<LoteVenta, 'codigo' | 'cliente' | 'celular'
     phones: l.celular ? [{ number: l.celular }] : [],
     contacts: l.correo ? [{ first_name: contacto[0].slice(0, 50), last_name: contacto[1].slice(0, 50), email: l.correo.trim() }] : [],
     comments: `Creado desde el registro de tostión (lote ${l.codigo}). Revisar dirección y responsabilidades fiscales.`,
+  }
+}
+
+// ---------- cliente nuevo (formulario del lote → POST /v1/customers) ----------
+
+/** Responsabilidades fiscales que acepta Siigo. R-99-PN es la de casi todas las personas naturales. */
+export const RESPONSABILIDADES_FISCALES = [
+  { code: 'R-99-PN', nombre: 'No aplica (otros)' },
+  { code: 'O-13', nombre: 'Gran contribuyente' },
+  { code: 'O-15', nombre: 'Autorretenedor' },
+  { code: 'O-23', nombre: 'Agente de retención de IVA' },
+  { code: 'O-47', nombre: 'Régimen simple de tributación' },
+] as const
+export type ResponsabilidadFiscal = (typeof RESPONSABILIDADES_FISCALES)[number]['code']
+
+/**
+ * Lo que se pide para crear un cliente en Siigo desde el lote. Siigo exige: tipo de persona y de documento,
+ * identificación, nombre (persona: nombres y apellidos; empresa: razón social), dirección y ciudad.
+ * El celular se pide porque a él va la remisión; el correo es opcional (lo usa la factura electrónica).
+ */
+export interface ClienteNuevo {
+  tipoDoc: 'CC' | 'NIT'
+  /** NIT con o sin dígito de verificación (900123456-7). */
+  numDoc: string
+  /** Persona natural. */
+  nombres: string
+  apellidos: string
+  /** Empresa. */
+  razonSocial: string
+  direccion: string
+  /** Código del departamento (2 dígitos) y de la ciudad (5 dígitos) de la lista de Siigo. */
+  departamento: string
+  ciudad: string
+  /** 10 dígitos, empieza por 3. */
+  celular: string
+  correo: string
+  responsableIva: boolean
+  responsabilidad: ResponsabilidadFiscal
+}
+
+export type ErroresClienteNuevo = Partial<Record<keyof ClienteNuevo, string>>
+
+/** Siigo no acepta caracteres especiales en el nombre: letras (con tildes), números, espacios, punto, coma, guion y &. */
+const NOMBRE_VALIDO = /^[\p{L}\p{N} .,&-]+$/u
+
+/** Errores del cliente nuevo, por campo. Vacío: se puede crear en Siigo. */
+export function erroresClienteNuevo(d: ClienteNuevo): ErroresClienteNuevo {
+  const e: ErroresClienteNuevo = {}
+  const empresa = d.tipoDoc === 'NIT'
+  const doc = d.numDoc.replace(/[\s.]/g, '')
+  if (!doc) e.numDoc = empresa ? 'Escribe el NIT.' : 'Escribe el número de cédula.'
+  else if (!(empresa ? /^\d{5,12}(-\d)?$/ : /^\d{5,12}$/).test(doc)) e.numDoc = empresa ? 'NIT no válido. Ej: 900123456-7' : 'Solo números, sin puntos. Ej: 1094123456'
+  else if (empresa && doc.includes('-') && doc.split('-')[1] !== digitoVerificacion(doc.split('-')[0])) {
+    e.numDoc = `El dígito de verificación no coincide: para ${doc.split('-')[0]} es ${digitoVerificacion(doc.split('-')[0])}.`
+  }
+  const nombre = (campo: 'nombres' | 'apellidos' | 'razonSocial', vacio: string) => {
+    const v = d[campo].trim()
+    if (!v) e[campo] = vacio
+    else if (v.length > 100) e[campo] = 'Máximo 100 letras.'
+    else if (!NOMBRE_VALIDO.test(v)) e[campo] = 'Sin caracteres especiales (solo letras, números, punto, coma, guion y &).'
+  }
+  if (empresa) nombre('razonSocial', 'Escribe la razón social de la empresa.')
+  else {
+    nombre('nombres', 'Escribe los nombres.')
+    nombre('apellidos', 'Escribe los apellidos.')
+  }
+  const dir = d.direccion.trim()
+  if (!dir) e.direccion = 'Escribe la dirección. Ej: Cra 18 # 79A - 42'
+  else if (dir.length > 256) e.direccion = 'Máximo 256 letras.'
+  if (!/^\d{2}$/.test(d.departamento)) e.departamento = 'Elige el departamento.'
+  if (!/^\d{5}$/.test(d.ciudad) || d.ciudad.slice(0, 2) !== d.departamento) e.ciudad = 'Elige la ciudad.'
+  const cel = d.celular.replace(/\D/g, '')
+  if (!cel) e.celular = 'Escribe el celular: a él se envía la remisión.'
+  else if (!/^3\d{9}$/.test(cel)) e.celular = 'Debe tener 10 dígitos y empezar por 3.'
+  const correo = d.correo.trim()
+  if (correo && (correo.length > 100 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo))) e.correo = 'Correo no válido.'
+  return e
+}
+
+/** Nombre como queda en el lote y en la búsqueda. */
+export const nombreClienteNuevo = (d: ClienteNuevo) =>
+  (d.tipoDoc === 'NIT' ? d.razonSocial : `${d.nombres} ${d.apellidos}`).replace(/\s+/g, ' ').trim()
+
+/** Cuerpo de POST /v1/customers con lo del formulario. Lanza un Error con el primer problema si algo falta. */
+export function armarClienteNuevo(d: ClienteNuevo): ClienteSiigo {
+  const errores = Object.values(erroresClienteNuevo(d))
+  if (errores.length) throw new Error(errores[0])
+  const empresa = d.tipoDoc === 'NIT'
+  const id = identificacion(d.numDoc)
+  const celular = d.celular.replace(/\D/g, '')
+  const telefono = { indicative: '57', number: celular }
+  const correo = d.correo.trim()
+  const [contactoNombre, contactoApellido] = empresa ? [d.razonSocial.trim(), ''] : [d.nombres.trim(), d.apellidos.trim()]
+  return {
+    type: 'Customer',
+    person_type: empresa ? 'Company' : 'Person',
+    id_type: empresa ? '31' : '13',
+    identification: id,
+    ...(empresa ? { check_digit: digitoVerificacion(id) } : {}),
+    name: empresa ? [d.razonSocial.trim()] : [d.nombres.trim(), d.apellidos.trim()],
+    vat_responsible: d.responsableIva,
+    fiscal_responsibilities: [{ code: d.responsabilidad }],
+    address: { address: d.direccion.trim(), city: { country_code: 'Co', state_code: d.departamento, city_code: d.ciudad } },
+    phones: [telefono],
+    contacts: correo ? [{ first_name: contactoNombre.slice(0, 50), last_name: contactoApellido.slice(0, 50), email: correo, phone: telefono }] : [],
+    comments: 'Creado desde el registro de tostión al recibir un lote.',
+  }
+}
+
+/** El cliente recién creado, como lo muestra el buscador del lote. */
+export function clienteDeSiigoNuevo(d: ClienteNuevo): ClienteDeSiigo {
+  const id = identificacion(d.numDoc)
+  return {
+    identificacion: id,
+    nombre: nombreClienteNuevo(d),
+    tipoDoc: d.tipoDoc,
+    numDoc: d.tipoDoc === 'NIT' ? `${id}-${digitoVerificacion(id)}` : id,
+    celular: d.celular.replace(/\D/g, ''),
+    correo: d.correo.trim(),
   }
 }
 

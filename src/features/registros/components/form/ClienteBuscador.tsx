@@ -173,7 +173,7 @@ export function ClienteBuscador({ deLotes, siigo, error, onElegir, onCrear, onBl
               className={cx('flex min-h-14 w-full items-center gap-2.5 border-t border-crema px-4 text-left text-base font-bold text-oliva-oscuro',
                 activo === coincidencias.length ? 'bg-oliva-claro' : 'bg-marfil')}>
               <Icon name="mas" size={20} />
-              Crear cliente nuevo: «{q.trim()}»
+              Crear cliente nuevo en Siigo: «{q.trim()}»
             </button>
           )}
         </div>

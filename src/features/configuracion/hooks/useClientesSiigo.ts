@@ -21,6 +21,12 @@ function pedir(forzar = false): Promise<ClienteDeSiigo[]> {
   return enCurso
 }
 
+/** Suma a la lista (sin volver a consultar Siigo) un cliente recién creado allá. */
+function agregar(lista: ClienteDeSiigo[] | null, c: ClienteDeSiigo): ClienteDeSiigo[] {
+  const sin = (lista ?? []).filter((x) => x.identificacion !== c.identificacion)
+  return [...sin, c].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
 /** Clientes de Siigo para el buscador del lote. Si Siigo falla, el buscador sigue con los clientes de la app. */
 export function useClientesSiigo() {
   const [clientes, setClientes] = useState<ClienteDeSiigo[] | null>(cache?.clientes ?? null)
@@ -43,5 +49,10 @@ export function useClientesSiigo() {
     void cargar()
   }, [cargar])
 
-  return { clientes, error, cargando, reintentar: () => cargar(true) }
+  const agregarCliente = useCallback((c: ClienteDeSiigo) => {
+    if (cache) cache = { ...cache, clientes: agregar(cache.clientes, c) }
+    setClientes((l) => agregar(l, c))
+  }, [])
+
+  return { clientes, error, cargando, reintentar: () => cargar(true), agregarCliente }
 }

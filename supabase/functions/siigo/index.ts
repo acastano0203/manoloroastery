@@ -5,6 +5,8 @@
 //   accion "productos"  → bolsas y drips para elegir en el lote: productos de Siigo con inventario, precio y existencias.
 //   accion "catalogo"   → opciones de Configuración › Siigo (comprobantes, vendedores, productos, impuestos).
 //   accion "clientes"   → clientes activos de Siigo, para buscarlos al registrar un lote.
+//   accion "crear-cliente" → crea en Siigo el cliente nuevo del formulario del lote (POST /v1/customers).
+//                         Si el documento ya está en Siigo no lo duplica: devuelve el que hay.
 //   accion "facturas"   → si la cotización de cada lote ya se facturó: la última factura del cliente creada después
 //                         de enviar la cotización (Siigo no enlaza la factura con la cotización). Se anota en el lote.
 //                         También dice si se anuló o si una nota crédito la dejó en 0 (o le quitó una parte).
@@ -18,8 +20,8 @@
 // Desplegar: npx supabase functions deploy siigo
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, notasDeFactura, productosParaBolsas, situacionFactura, tarifaBolsa,
-  type AjustesSiigo, type ClienteSiigoApi, type EstadoVenta, type FacturaSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type NotaCreditoSiigoApi, type ProductoSiigoApi,
+  ajustesDeConfig, armarCliente, armarClienteNuevo, armarCotizacion, clienteDeSiigoNuevo, clientesDeSiigo, identificacion, ivasDeTarifa, leerTarifas, llaveIdempotencia, notasDeFactura, productosParaBolsas, situacionFactura, tarifaBolsa,
+  type AjustesSiigo, type ClienteNuevo, type ClienteSiigoApi, type EstadoVenta, type FacturaSiigoApi, type ImpuestoSiigoApi, type ImpuestosSiigo, type LoteVenta, type NotaCreditoSiigoApi, type ProductoSiigoApi,
 } from '../_shared/siigoVenta.ts'
 
 /** Error para mostrarle al equipo tal cual. `status` es el de Siigo cuando el error viene de allá. */
@@ -304,6 +306,26 @@ async function clientes(siigo: Siigo) {
   return { clientes: clientesDeSiigo(todos) }
 }
 
+/** Crea el cliente del formulario del lote en Siigo. Si ese documento ya existe, devuelve el de Siigo sin crear otro. */
+async function crearCliente(siigo: Siigo, datos: ClienteNuevo | undefined) {
+  if (!datos || typeof datos !== 'object') throw new Aviso('Faltan los datos del cliente.')
+  let cuerpo: ReturnType<typeof armarClienteNuevo>
+  try {
+    cuerpo = armarClienteNuevo(datos)
+  } catch (e) {
+    throw new Aviso(e instanceof Error ? e.message : 'Faltan datos del cliente.')
+  }
+  const hay = await siigo<{ results?: ClienteSiigoApi[] }>('GET', `/v1/customers?identification=${encodeURIComponent(cuerpo.identification)}`)
+  const existente = hay.results?.find((c) => identificacion(c.identification ?? '') === cuerpo.identification)
+  if (existente) {
+    const [c] = clientesDeSiigo([existente])
+    if (!c) throw new Aviso(`El documento ${cuerpo.identification} ya está en Siigo, pero no como cliente activo (puede ser proveedor o estar inactivo). Revísalo allá.`)
+    return { cliente: c, yaExistia: true }
+  }
+  await siigo('POST', '/v1/customers', cuerpo)
+  return { cliente: clienteDeSiigoNuevo(datos), yaExistia: false }
+}
+
 /** Hora de Colombia (UTC-5) sin zona, como la que trae Siigo en metadata.created: "2026-12-02T15:41:34". */
 const horaColombia = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3_600_000).toISOString().slice(0, 19)
 
@@ -443,7 +465,10 @@ async function catalogo(siigo: Siigo) {
 
 // ---------- entrada ----------
 
-interface Pedido { accion?: 'probar' | 'enviar' | 'productos' | 'catalogo' | 'clientes' | 'facturas' | 'pdf'; loteId?: string; nota?: string; loteIds?: string[] }
+interface Pedido {
+  accion?: 'probar' | 'enviar' | 'productos' | 'catalogo' | 'clientes' | 'crear-cliente' | 'facturas' | 'pdf'
+  loteId?: string; nota?: string; loteIds?: string[]; cliente?: ClienteNuevo
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -465,7 +490,7 @@ Deno.serve(async (req) => {
   // Permisos con la sesión de quien llama: enviar y la lista de bolsas son del tablero; los clientes, de quien registra
   // o edita lotes; las facturas, del historial; probar y el catálogo, de configuración. Basta con uno de la lista.
   const permisos = pedido.accion === 'enviar' || pedido.accion === 'productos' ? ['tablero']
-    : pedido.accion === 'clientes' ? ['nuevo_lote', 'tablero']
+    : pedido.accion === 'clientes' || pedido.accion === 'crear-cliente' ? ['nuevo_lote', 'tablero']
     : pedido.accion === 'facturas' || pedido.accion === 'pdf' ? ['historial', 'tablero'] : ['configuracion']
   let puede = false
   for (const p of permisos) {
@@ -493,6 +518,7 @@ Deno.serve(async (req) => {
     if (pedido.accion === 'productos') return responder(200, await productos(siigo))
     if (pedido.accion === 'catalogo') return responder(200, await catalogo(siigo))
     if (pedido.accion === 'clientes') return responder(200, await clientes(siigo))
+    if (pedido.accion === 'crear-cliente') return responder(200, await crearCliente(siigo, pedido.cliente))
     if (pedido.accion === 'facturas') return responder(200, await facturas(admin, siigo, Array.isArray(pedido.loteIds) ? pedido.loteIds : []))
     if (pedido.accion === 'pdf') return responder(200, await pdf(admin, siigo, pedido.loteId, pedido.nota))
     if (pedido.accion === 'enviar') {

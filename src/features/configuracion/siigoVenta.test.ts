@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ajustesDeConfig, armarCliente, armarCotizacion, clientesDeSiigo, desglosarIva, digitoVerificacion, hoyColombia, identificacion,
+  ajustesDeConfig, armarCliente, armarClienteNuevo, armarCotizacion, clienteDeSiigoNuevo, clientesDeSiigo, erroresClienteNuevo, desglosarIva, digitoVerificacion, hoyColombia, identificacion,
   ivasDeTarifa, leerTarifas, librasDelLote, llaveIdempotencia, numeroTxt, partirNombre, productosParaBolsas, situacionFactura,
-  type AjustesSiigo, type ImpuestosSiigo, type LoteVenta,
+  type AjustesSiigo, type ClienteNuevo, type ImpuestosSiigo, type LoteVenta,
 } from '../../../supabase/functions/_shared/siigoVenta'
 
 const ajustes: AjustesSiigo & { documentoId: number; vendedorId: number; impuestos: ImpuestosSiigo } = {
@@ -297,5 +297,44 @@ describe('clientesDeSiigo', () => {
       { person_type: 'Person', identification: '1020304050', name: ['Ana'] },
     ])
     expect(r.map((c) => [c.tipoDoc, c.numDoc])).toEqual([['CC', '1020304050'], ['NIT', '900123456-7']])
+  })
+})
+
+describe('cliente nuevo para Siigo (POST /v1/customers)', () => {
+  const persona: ClienteNuevo = {
+    tipoDoc: 'CC', numDoc: '1.094.123.456', nombres: 'Ana María', apellidos: 'Gómez Ruiz', razonSocial: '',
+    direccion: 'Cra 18 # 79A - 42', departamento: '63', ciudad: '63001', celular: '300 123 4567', correo: 'ana@correo.co',
+    responsableIva: false, responsabilidad: 'R-99-PN',
+  }
+
+  it('arma la persona con nombres y apellidos aparte, dirección, ciudad, celular y contacto', () => {
+    expect(erroresClienteNuevo(persona)).toEqual({})
+    const c = armarClienteNuevo(persona)
+    expect(c).toMatchObject({
+      type: 'Customer', person_type: 'Person', id_type: '13', identification: '1094123456', name: ['Ana María', 'Gómez Ruiz'],
+      vat_responsible: false, fiscal_responsibilities: [{ code: 'R-99-PN' }],
+      address: { address: 'Cra 18 # 79A - 42', city: { country_code: 'Co', state_code: '63', city_code: '63001' } },
+      phones: [{ indicative: '57', number: '3001234567' }],
+      contacts: [{ first_name: 'Ana María', last_name: 'Gómez Ruiz', email: 'ana@correo.co' }],
+    })
+    expect(c.check_digit).toBeUndefined()
+  })
+
+  it('la empresa va con razón social, NIT y el dígito de verificación calculado; sin correo no lleva contacto', () => {
+    const e = { ...persona, tipoDoc: 'NIT' as const, numDoc: '900123456', razonSocial: 'Café Las Brisas S.A.S.', correo: '', responsableIva: true, responsabilidad: 'O-47' as const }
+    const c = armarClienteNuevo(e)
+    expect(c).toMatchObject({ person_type: 'Company', id_type: '31', identification: '900123456', check_digit: '8', name: ['Café Las Brisas S.A.S.'],
+      vat_responsible: true, fiscal_responsibilities: [{ code: 'O-47' }], contacts: [] })
+    expect(clienteDeSiigoNuevo(e)).toEqual({ identificacion: '900123456', nombre: 'Café Las Brisas S.A.S.', tipoDoc: 'NIT', numDoc: '900123456-8', celular: '3001234567', correo: '' })
+  })
+
+  it('pide lo que Siigo exige y revisa el formato', () => {
+    const vacio = { ...persona, numDoc: '', nombres: '', apellidos: '', direccion: '', departamento: '', ciudad: '', celular: '' }
+    expect(Object.keys(erroresClienteNuevo(vacio)).sort()).toEqual(['apellidos', 'celular', 'ciudad', 'departamento', 'direccion', 'nombres', 'numDoc'])
+    expect(erroresClienteNuevo({ ...persona, ciudad: '05001' }).ciudad).toBe('Elige la ciudad.')
+    expect(erroresClienteNuevo({ ...persona, nombres: 'Ana *' }).nombres).toMatch(/caracteres especiales/)
+    expect(erroresClienteNuevo({ ...persona, correo: 'ana@' }).correo).toBe('Correo no válido.')
+    expect(erroresClienteNuevo({ ...persona, tipoDoc: 'NIT', numDoc: '900123456-3', razonSocial: 'X' }).numDoc).toMatch(/para 900123456 es 8/)
+    expect(() => armarClienteNuevo(vacio)).toThrow()
   })
 })
