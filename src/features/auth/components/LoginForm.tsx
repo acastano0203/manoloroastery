@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { buttonClass } from '../../../components/ui/buttonClass'
+import { ClaveInput } from '../../../components/ui/ClaveInput'
 import { Field } from '../../../components/ui/Field'
 import { TextInput } from '../../../components/ui/TextInput'
 import { useAuth } from '../hooks/useAuth'
@@ -37,7 +38,7 @@ export function LoginForm() {
         <TextInput id="correo" type="email" autoComplete="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} />
       </Field>
       <Field label="Contraseña" htmlFor="clave">
-        <TextInput id="clave" type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+        <ClaveInput id="clave" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
       </Field>
       {error && <Alert kind="error">{error}</Alert>}
       <Button type="submit" size="xxl" disabled={enviando} className="font-bold">
