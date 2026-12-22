@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Button } from '../../../components/ui/Button'
 import { FieldError } from '../../../components/ui/FieldError'
 import { Icon } from '../../../components/ui/Icon'
+import { prepararAlarma, sonarAlarma } from '../../../lib/alarma'
 import { cx } from '../../../lib/cx'
 import { dec, kg, parseG, parseKg, parseKgAG } from '../../../lib/format'
 import type { Registro } from '../../registros/types'
@@ -116,7 +117,7 @@ function Cronometro({ t, api }: { t: Tostion; api: TostionesApi }) {
           </div>
         )}
         {!t.iniciadaAt ? (
-          <Button variant="claro" size="xl" onClick={() => void api.ejecutar(() => actualizarTostion(t.id, { iniciadaAt: new Date().toISOString() }))}>
+          <Button variant="claro" size="xl" onClick={() => { prepararAlarma(); void api.ejecutar(() => actualizarTostion(t.id, { iniciadaAt: new Date().toISOString() })) }}>
             <Icon name="adelante" size={22} />
             Cargar café e iniciar
           </Button>
@@ -164,6 +165,9 @@ function Momento({ label, seg, onGuardar }: { label: string; seg: number | null;
   )
 }
 
+/** Segundos antes de cada minuto en que suena la alarma. */
+const SEGUNDOS_AVISO = 10
+
 /**
  * Lectura de cada minuto. Con el cronómetro andando se registra sola cuando marca el minuto, con la temperatura
  * escrita y el aire y la llama elegidos. Sin cronómetro se elige el minuto y se registra a mano.
@@ -190,6 +194,29 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   const [llama, setLlama] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+
+  // Alarma 10 s antes de cada minuto, para alcanzar a escribir la temperatura. Suena una vez por minuto.
+  const [conSonido, setConSonido] = useState(() => localStorage.getItem('tostion-alarma') !== 'no')
+  const restante = minuto * 60 - transcurrido
+  const avisando = corriendo && marca < MINUTO_MAXIMO && restante > 0 && restante <= SEGUNDOS_AVISO
+  const avisoDe = useRef(-1)
+  useEffect(() => {
+    if (!avisando || avisoDe.current === minuto) return
+    avisoDe.current = minuto
+    if (conSonido) sonarAlarma()
+  }, [avisando, minuto, conSonido])
+  // Si se recargó la página a mitad de la tostión, el sonido se habilita con el primer toque.
+  useEffect(() => {
+    if (!corriendo) return
+    document.addEventListener('pointerdown', prepararAlarma)
+    return () => document.removeEventListener('pointerdown', prepararAlarma)
+  }, [corriendo])
+  function cambiarSonido() {
+    const nuevo = !conSonido
+    setConSonido(nuevo)
+    localStorage.setItem('tostion-alarma', nuevo ? 'si' : 'no')
+    if (nuevo) prepararAlarma()
+  }
 
   // Aire y llama vigentes en un minuto: los de la última lectura anterior, o los iniciales.
   const previa = (m: number) => [...completas].reverse().find((l) => l.segundo <= m * 60)
@@ -236,9 +263,16 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
   }
 
   return (
-    <form onSubmit={(e) => void registrar(e)} className="flex flex-col gap-4 rounded-[14px] border-2 border-arena-oscura bg-panel p-4 sm:p-5">
+    <form onSubmit={(e) => void registrar(e)} className={cx('flex flex-col gap-4 rounded-[14px] border-2 bg-panel p-4 transition-colors sm:p-5',
+      avisando ? 'border-amber-400 ring-4 ring-amber-300' : 'border-arena-oscura')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h4 className="m-0 text-lg font-bold text-oliva-oscuro">Minuto {minuto}</h4>
+        {corriendo && (
+          <button type="button" onClick={cambiarSonido} aria-pressed={conSonido}
+            className="h-11 rounded-xl border border-arena-oscura bg-white px-3 text-[15px] font-semibold text-cafe">
+            {conSonido ? 'Alarma: sí' : 'Alarma: no'}
+          </button>
+        )}
         {!corriendo && (
           <div className="flex items-center gap-1" role="group" aria-label="Minuto">
             <button type="button" aria-label="Minuto anterior" onClick={() => setElegido(Math.max(0, minuto - 1))}
@@ -252,6 +286,11 @@ function Captura({ t, completas, api }: { t: Tostion; completas: Lectura[]; api:
       {corriendo && marca < MINUTO_MAXIMO && (
         <p className="m-0 -mt-2 text-[15px] text-cafe">
           Se registra solo cuando el cronómetro marque <strong className="tabular-nums">{minuto}:00</strong> (faltan {mmss(minuto * 60 - transcurrido)}).
+        </p>
+      )}
+      {avisando && (
+        <p role="alert" className="m-0 -mt-2 rounded-lg bg-amber-100 px-3 py-2 text-lg font-bold text-cafe">
+          ¡Faltan {restante} s! Escribe la temperatura del minuto {minuto}.
         </p>
       )}
       {yaHay && <p className="m-0 -mt-2 text-sm text-cafe-suave">Este minuto ya tiene lectura: al registrar se reemplaza.</p>}

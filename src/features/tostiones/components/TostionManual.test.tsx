@@ -5,7 +5,10 @@ import type { Registro } from '../../registros/types'
 import type { TostionesApi } from '../hooks/useTostiones'
 import * as servicio from '../services/tostionesService'
 import type { Tostion } from '../types'
+import * as alarma from '../../../lib/alarma'
 import { TostionManual } from './TostionManual'
+
+vi.mock('../../../lib/alarma', () => ({ prepararAlarma: vi.fn(), sonarAlarma: vi.fn() }))
 
 vi.mock('../services/tostionesService', () => ({
   actualizarTostion: vi.fn(async () => {}), guardarLectura: vi.fn(async () => {}),
@@ -71,6 +74,29 @@ describe('Curva manual', () => {
       await act(() => vi.advanceTimersByTimeAsync(60_000))
       expect(servicio.guardarLectura).toHaveBeenCalledTimes(1)
     } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('suena la alarma 10 s antes de cada minuto, una sola vez, y se puede apagar', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(alarma.sonarAlarma).mockClear()
+      vi.setSystemTime(new Date('2026-10-19T10:02:48Z'))
+      dibujar(tostion({ iniciadaAt: '2026-10-19T10:00:00Z' }))
+      expect(alarma.sonarAlarma).not.toHaveBeenCalled()
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('alert').textContent).toMatch(/Faltan 10 s.*minuto 3/)
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
+      // Apagada, el minuto siguiente avisa en pantalla pero no suena.
+      fireEvent.click(screen.getByRole('button', { name: 'Alarma: sí' }))
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(alarma.sonarAlarma).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('alert').textContent).toMatch(/minuto 4/)
+    } finally {
+      localStorage.removeItem('tostion-alarma')
       vi.useRealTimers()
     }
   })
